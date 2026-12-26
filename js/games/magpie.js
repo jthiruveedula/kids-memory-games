@@ -1,5 +1,5 @@
 import { h, pic, button, nudge, fit } from '../engine/dom.js';
-import { one, shuffle, at } from '../engine/random.js';
+import { int, one, shuffle, at } from '../engine/random.js';
 
 // Per level: objects on the shelf, how many the magpie takes, and the tray's decoys:
 // objects never shown, and objects that are still on the shelf.
@@ -15,6 +15,9 @@ export const POOL = ['sun', 'hat', 'cat', 'bus', 'cup', 'key', 'egg', 'fish', 's
 
 const SORRY = ['Oh! The {x}. Sorry!', 'Oops, the {x} fell in my nest.', 'You got me! Here is the {x}.', 'I only borrowed the {x}.'];
 
+const extra = level => level === 0 ? 1 : at(EXTRA, level);
+const here = level => level === 0 ? 0 : at(HERE, level);
+
 export default {
   id: 'magpie',
   title: 'Magpie Shelf',
@@ -23,8 +26,9 @@ export default {
   tip: 'Put a few spoons and toys on a tray, cover it, take one away, and ask what is gone.',
 
   make(level, rng, pick) {
-    const count = at(COUNT, level), takes = at(TAKEN, level);
-    const all = shuffle(rng, pick(POOL, count + at(EXTRA, level), 'magpie'));
+    // Level 0: two or three things, one goes, two choices (the other was never there).
+    const count = level === 0 ? int(rng, 2, 3) : at(COUNT, level), takes = level === 0 ? 1 : at(TAKEN, level);
+    const all = shuffle(rng, pick(POOL, count + extra(level), 'magpie'));
     const objects = all.slice(0, count);
     const gone = new Set(shuffle(rng, objects).slice(0, takes));
     const taken = objects.filter(x => gone.has(x));
@@ -34,15 +38,16 @@ export default {
       do after = shuffle(rng, before);
       while (!after.some((x, i) => x && x !== objects[i]));
     }
-    const stayed = shuffle(rng, objects.filter(x => !gone.has(x))).slice(0, at(HERE, level));
+    const stayed = shuffle(rng, objects.filter(x => !gone.has(x))).slice(0, here(level));
     return { objects, taken, after, tray: shuffle(rng, [...taken, ...stayed, ...all.slice(count)]) };
   },
 
   verify({ objects, taken, after, tray }, level) {
     const distinct = list => new Set(list).size === list.length;
-    if (objects?.length !== at(COUNT, level) || !distinct(objects)) throw new Error('shelf is wrong');
+    const count = objects?.length;
+    if ((level === 0 ? count !== 2 && count !== 3 : count !== at(COUNT, level)) || !distinct(objects)) throw new Error('shelf is wrong');
     if (objects.some(x => !POOL.includes(x))) throw new Error('unknown object');
-    if (taken?.length !== at(TAKEN, level) || !distinct(taken)) throw new Error('wrong number taken');
+    if (taken?.length !== (level === 0 ? 1 : at(TAKEN, level)) || !distinct(taken)) throw new Error('wrong number taken');
     if (taken.some(x => !objects.includes(x))) throw new Error('took something that was not there');
     if (after?.length !== objects.length) throw new Error('shelf changed size');
     const left = after.filter(Boolean);
@@ -51,22 +56,26 @@ export default {
     const moved = after.some((x, i) => x && x !== objects[i]);
     if (level < REARRANGE_FROM && moved) throw new Error('shelf moved too early');
     if (level >= REARRANGE_FROM && !moved) throw new Error('shelf should be mixed up');
-    if (tray?.length !== taken.length + at(HERE, level) + at(EXTRA, level) || !distinct(tray)) throw new Error('tray is wrong');
+    if (tray?.length !== taken.length + here(level) + extra(level) || !distinct(tray)) throw new Error('tray is wrong');
     if (taken.some(x => !tray.includes(x))) throw new Error('tray is missing an answer');
     if (tray.some(x => !POOL.includes(x))) throw new Error('tray has an unknown object');
-    if (tray.filter(x => left.includes(x)).length !== at(HERE, level)) throw new Error('tray has the wrong shelf objects');
+    if (tray.filter(x => left.includes(x)).length !== here(level)) throw new Error('tray has the wrong shelf objects');
     return true;
   },
 
   mount(ctx, { objects, taken, after, tray }) {
-    const { scope, audio } = ctx;
+    const { scope, audio, level, baby } = ctx;
+    // The youngest get fewer decoys, so big buttons fit.
+    let spare = baby ? Math.max(3, taken.length + 1) - taken.length : tray.length;
+    const offered = tray.filter(x => taken.includes(x) || spare-- > 0);
     const mixed = after.some((x, i) => x && x !== objects[i]);
     const missing = new Set(taken);
     let phase = 'look';
     let slips = 0;           // since the last thing found
     let peeking = false;
 
-    ctx.tell(ctx.first ? 'Say each one. Then tap Ready.' : 'Say them out loud. Tap Ready when you like.');
+    ctx.tell(level === 0 ? 'Look at my things. Then tap the big button.'
+      : ctx.first ? 'Say each one. Then tap Ready.' : 'Say them out loud. Tap Ready when you like.');
 
     // Which gap each missing thing goes back into.
     const owner = new Map();
@@ -79,15 +88,15 @@ export default {
         return button(scope, { class: 'slot', 'aria-label': name }, el => {
           if (phase === 'busy') return;
           audio.note(i % 6, 0.3);
-          nudge(scope, el, 'wiggle');
+          nudge(scope, el, 'nod');
           if (phase === 'look') ctx.tell(`${name[0].toUpperCase()}${name.slice(1)}.`);
         }, pic(name, 'thing'));
       }
       return button(scope, { class: 'slot gap', 'aria-label': 'Empty spot' }, el => {
         audio.tap();
-        nudge(scope, el, 'wiggle');
+        nudge(scope, el, 'nod');
         ctx.tell('Something was here. Find it below.');
-      }, pic(owner.get(i), 'thing ghost'), h('span', { class: 'mystery', 'aria-hidden': 'true' }, '?'));
+      }, pic(owner.get(i), 'thing ghost'), h('span', { class: 'mystery', 'aria-hidden': 'true' }, level === 0 ? '' : '?'));
     };
     const fill = list => shelf.replaceChildren(...list.map(slot));
     fill(objects);
@@ -102,20 +111,47 @@ export default {
       ctx.tell(phase === 'look' ? 'Caw! I love shiny things.' : 'Who, me? Caw!');
     }, pic('magpie'));
     const room = h('div', { class: 'room' }, box, curtain);
-    const ready = button(scope, { class: 'btn ready' }, close, pic('check'), h('span', {}, 'Ready'));
+    const ready = button(scope, { class: 'btn ready', 'aria-label': 'Ready' }, close, pic('check'),
+      level === 0 ? null : h('span', {}, 'Ready'));
     const panel = h('div', { class: 'panel' }, ready);
-    const root = h('div', { class: 'g g-magpie' }, bird, room, panel);
+    const root = h('div', { class: `g g-magpie${baby ? ' baby' : ''}${level === 0 ? ' tiny' : ''}` }, bird, room, panel);
     ctx.stage.append(root);
     // Columns stay fixed for the whole round, so nothing moves unless the magpie moved it.
     const n = objects.length, cols = n > 3 ? Math.ceil(n / 2) : n;
-    fit(scope, box, { cols, rows: n > 3 ? 2 : 1, gap: 8, max: 160 });
+    fit(scope, box, { cols, rows: n > 3 ? 2 : 1, gap: 8, max: n > 3 ? 160 : 200 });
     // The runner parks focus on the stage between rounds: hand it to Ready.
     scope.after(0, () => { if (document.activeElement === ctx.stage) ready.focus({ preventScroll: true }); });
+
+    // Before the curtain: 1 points at Ready, 2 quietens the magpie, 3 says it again.
+    function readyHint(step) {
+      if (phase !== 'look') return;
+      if (step === 2) bird.classList.add('faded');
+      if (step === 3) ctx.tell('Tap the big button.');
+      nudge(scope, ready, 'hinting', 1000);
+    }
+    ctx.guide(readyHint);
+
+    // Finding: 1 points at an answer, 2 fades the others, 3 shows the shadows and glows.
+    function findHint(step) {
+      if (phase !== 'guess') return;
+      const choices = [...panel.querySelectorAll('.choice')];
+      const right = choices.find(c => missing.has(c.dataset.name));
+      if (!right) return;
+      if (step === 2) choices.forEach(c => c.classList.toggle('faded', !missing.has(c.dataset.name)));
+      if (step === 3) {
+        showShadows();
+        right.classList.add('glim');
+        ctx.tell('Try the one that glows.');
+      }
+      nudge(scope, right, 'hinting', 1000);
+    }
 
     async function close() {
       if (phase !== 'look') return;
       const hadFocus = document.activeElement === ready;
       phase = 'busy';
+      ctx.guide(null);
+      bird.classList.remove('faded');
       audio.tap();
       ready.setAttribute('aria-disabled', 'true');
       curtain.classList.add('shut');
@@ -132,22 +168,25 @@ export default {
 
     function question() {
       const n = missing.size;
+      if (level === 0) return 'Which one is gone?';
       return n === 1 ? 'What is missing?' : `${n} things are missing. Which?`;
     }
 
     function guess(moveFocus) {
       phase = 'guess';
-      const choices = tray.map(name => button(scope, { class: 'choice', 'aria-label': name, 'data-name': name }, el => choose(name, el), pic(name, 'thing')));
-      const peek = button(scope, { class: 'btn quiet peek' }, el => {
-        // New help counts as a slip; looking at shadows already there is free.
-        if (phase !== 'guess' || peeking) audio.tap(); else ctx.slip(el);
+      const choices = offered.map(name => button(scope, { class: 'choice', 'aria-label': name, 'data-name': name }, el => choose(name, el), pic(name, 'thing')));
+      const peek = button(scope, { class: 'btn quiet peek', 'aria-label': 'Peek' }, () => {
+        audio.tap();
+        if (phase !== 'guess') return;
+        ctx.helped();
         showShadows();
         ctx.tell('Peek! Look at the shadows.');
-      }, pic('eye'), h('span', {}, 'Peek'));
+      }, pic('eye'), level === 0 ? null : h('span', {}, 'Peek'));
       panel.replaceChildren(h('div', { class: 'tray' }, choices), peek);
       root.classList.add('guessing');
       if (moveFocus) choices[0].focus({ preventScroll: true });
       ctx.tell(mixed ? `I mixed up the rest! ${question()}` : question());
+      ctx.guide(findHint);
     }
 
     function showShadows() {
@@ -159,7 +198,7 @@ export default {
       if (phase !== 'guess') return;
       if (el.getAttribute('aria-disabled')) {
         audio.tap();
-        nudge(scope, el, 'wiggle');
+        nudge(scope, el, 'nod');
         return;
       }
       if (!missing.has(name)) {
@@ -185,7 +224,7 @@ export default {
       slips = 0;
       el.classList.add('used');
       el.append(pic('check', 'tick'));
-      el.classList.remove('glim');
+      panel.querySelectorAll('.choice').forEach(c => c.classList.remove('glim', 'faded', 'hinting'));
       el.setAttribute('aria-disabled', 'true');
       el.setAttribute('aria-label', `${name}, back on the shelf`);
       const i = [...owner].find(([, x]) => x === name)[0];
@@ -197,13 +236,15 @@ export default {
       const sorry = one(ctx.rng, SORRY).replace('{x}', name);
       if (missing.size) {
         ctx.tell(`${sorry} ${missing.size} more.`);
+        ctx.guide(findHint);
         return;
       }
       phase = 'done';
+      ctx.guide(null);
       root.classList.add('done');
       ctx.tell(sorry);
       if (root.contains(document.activeElement)) back.focus({ preventScroll: true });
-      scope.after(1300, () => ctx.win(back));
+      scope.after(1100, () => ctx.win(back));
     }
   },
 };

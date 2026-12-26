@@ -1,5 +1,5 @@
 .g-bottles { container-type: size; overflow: hidden; }
-.g-bottles .bt { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); width: 100%; max-width: 1000px; height: 100%; margin-inline: auto; --slot: clamp(36px, min(13cqw, 10cqh), 76px); --key: clamp(44px, min(14cqw, 11cqh), 76px); }
+.g-bottles .bt { display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); width: 100%; max-width: 1100px; height: 100%; margin-inline: auto; --slot: clamp(36px, min(13cqw, 10cqh), 84px); --key: clamp(44px, min(14cqw, 11cqh), 84px); }
 .g-bottles .bt-scene { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; container-type: size; }
 
 .g-bottles .bt-bottle { position: relative; z-index: 1; display: flex; align-items: center; width: min(96cqw, 520px); height: min(80cqh, 58cqw, 290px); }
@@ -23,26 +23,22 @@
 .g-bottles .bt-slot { display: grid; place-items: center; width: var(--slot); height: var(--slot); border-radius: var(--r-s); border: 2px dashed var(--c-ink-soft); background: var(--c-paper); font-size: calc(var(--slot) * 0.62); font-weight: 800; color: var(--c-ink); }
 .g-bottles .bt-letter { line-height: 1; }
 .g-bottles.is-ghost .bt-slot:not(.is-full) .bt-letter, .g-bottles .bt-slot.is-hint:not(.is-full) .bt-letter { opacity: 0.35; }
-.g-bottles .bt-slot.is-next { border: 3px solid var(--c-focus); }
+.g-bottles .bt-slot.is-next { border: 3px solid var(--k-amber-deep); }
 .g-bottles .bt-slot.is-full { border: 2px solid var(--a-wood); background: var(--a-sand); box-shadow: 0 3px 0 var(--c-shade); }
 .g-bottles .bt-slot.is-full .bt-letter { animation: bt-fly var(--d-mid) var(--ease-out); }
-.g-bottles.is-done .bt-slot .bt-letter { animation: bt-hop var(--d-slow) var(--ease-in-out); }
-.g-bottles .bt-slot:nth-child(2) .bt-letter { animation-delay: 60ms; }
-.g-bottles .bt-slot:nth-child(3) .bt-letter { animation-delay: 120ms; }
-.g-bottles .bt-slot:nth-child(4) .bt-letter { animation-delay: 180ms; }
-.g-bottles .bt-slot:nth-child(5) .bt-letter { animation-delay: 240ms; }
-.g-bottles .bt-slot:nth-child(6) .bt-letter { animation-delay: 300ms; }
 
 .g-bottles .bt-deck { display: grid; place-items: center; width: 100%; }
 .g-bottles .bt-deck > * { grid-area: 1 / 1; }
 .g-bottles .bt-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: calc(var(--cols) * (var(--key) + 6px)); }
 .g-bottles .bt-key { width: var(--key); height: var(--key); min-width: 44px; min-height: 44px; padding: 0; font-family: var(--f-main); font-size: calc(var(--key) * 0.56); font-weight: 800; line-height: 1; color: var(--c-ink); }
-.g-bottles .bt-key:active { transform: scale(0.92); }
+.g-bottles .bt-key:active { opacity: 0.7; }
+.g-bottles.is-baby .bt-key { width: max(var(--tap), var(--key)); height: max(var(--tap), var(--key)); }
+.g-bottles.is-baby .bt-keys { max-width: calc(var(--cols) * (max(var(--tap), var(--key)) + 6px)); }
 .g-bottles .bt-key.is-used { visibility: hidden; }
-.g-bottles .bt-key.is-hint { outline: 4px solid var(--c-action); outline-offset: 1px; animation: bt-hop 1.2s var(--ease-in-out) 3; }
+.g-bottles .bt-key.is-hint { outline: 4px solid var(--k-amber-deep); outline-offset: 1px; }
 .g-bottles.is-looking .bt-keys { visibility: hidden; }
 .g-bottles:not(.is-looking) .bt-ready, .g-bottles.is-done .bt-deck { visibility: hidden; }
-.g-bottles .bt-ready { min-width: 9rem; min-height: 56px; font-size: var(--t-l); }
+.g-bottles .bt-ready { min-width: 9rem; min-height: 72px; font-size: var(--t-l); background: var(--k-amber-deep); border-bottom-color: var(--c-ink); }
 .g-bottles .bt-tools { display: flex; align-items: center; justify-content: center; gap: var(--s-3); min-height: 48px; }
 .g-bottles .bt-hear { min-width: 48px; min-height: 48px; }
 .g-bottles .bt-hear .pic, .g-bottles .bt-hear svg { display: block; width: 30px; height: 30px; }
@@ -51,25 +47,22 @@
 .g-bottles .bt-ready .pic, .g-bottles .bt-again .pic, .g-bottles .bt-ready svg, .g-bottles .bt-again svg { display: block; flex: none; width: 26px; height: 26px; }
 .g-bottles .bt-again[hidden] { display: none; }
 
-.g-bottles .bt-pic.is-wiggle, .g-bottles .bt-ready.is-wiggle, .g-bottles .bt-slot.is-wiggle { animation: bt-wiggle var(--d-slow) var(--ease-in-out); }
-.g-bottles .bt-paper.is-unroll { animation: bt-unroll var(--d-mid) var(--ease-out); }
-.g-bottles .bt-bottle { animation: bt-bob 4s var(--ease-in-out) 1; }
-.g-bottles .bt-bottle.is-sailing { animation: bt-sail 1300ms var(--ease-in) forwards; }
+.g-bottles .is-call { animation: bt-call 1000ms var(--ease-in-out); }
+.g-bottles .is-dim { opacity: 0.35; }
+.g-bottles .bt-paper.is-unroll { animation: bt-unroll var(--d-slow) var(--ease-out); }
+.g-bottles .bt-bottle.is-sailing { animation: bt-sail 1000ms var(--ease-in-out) forwards; }
 
 @container (min-aspect-ratio: 3/2) {
-  .g-bottles .bt { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; --slot: clamp(36px, min(6.5cqw, 17cqh), 76px); --key: clamp(44px, min(7cqw, 18cqh), 76px); }
+  .g-bottles .bt { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; --slot: clamp(36px, min(6.5cqw, 17cqh), 84px); --key: clamp(44px, min(7cqw, 18cqh), 84px); }
 }
 
-@keyframes bt-fly { from { transform: translate(var(--dx, 0), var(--dy, 0)) scale(1.2); } }
-@keyframes bt-hop { 40% { transform: translateY(-7px); } }
-@keyframes bt-wiggle { 25% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
-@keyframes bt-unroll { from { transform: scale(0.9) rotate(-1.2deg); opacity: 0.4; } }
-@keyframes bt-bob { 25% { transform: translateY(-5px) rotate(-1.5deg); } 65% { transform: translateY(3px) rotate(1deg); } }
-@keyframes bt-sail { 15% { transform: translate(-4%, 4px) rotate(-6deg); } 100% { transform: translate(140%, -10px) rotate(8deg) scale(0.6); opacity: 0; } }
+@keyframes bt-fly { from { transform: translate(var(--dx, 0), var(--dy, 0)); } }
+@keyframes bt-call { 50% { transform: scale(1.06); } }
+@keyframes bt-unroll { from { opacity: 0.3; } }
+@keyframes bt-sail { to { transform: translateX(60%); opacity: 0; } }
 @keyframes bt-fade { to { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-bottles .bt-bottle, .g-bottles .bt-slot .bt-letter, .g-bottles.is-done .bt-slot .bt-letter, .g-bottles .bt-key.is-hint,
-  .g-bottles .bt-pic.is-wiggle, .g-bottles .bt-ready.is-wiggle, .g-bottles .bt-slot.is-wiggle, .g-bottles .bt-paper.is-unroll { animation: none; }
-  .g-bottles .bt-bottle.is-sailing { animation: bt-fade 150ms linear forwards; }
+  .g-bottles *, .g-bottles *::before, .g-bottles *::after { animation: none !important; transition: none !important; }
+  .g-bottles .bt-bottle.is-sailing { animation: bt-fade 150ms linear forwards !important; }
 }

@@ -34,3 +34,6 @@
 
 .art { display: block; width: 100%; height: 100%; }
 .pic { display: block; width: var(--pic, 100%); height: var(--pic, 100%); min-width: 0; min-height: 0; pointer-events: none; }
+
+/* Story pictures stay clean: a part not found yet is left out, not ghosted. */
+.page-art .piece.is-missing { display: none; }

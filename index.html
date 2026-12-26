@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title>The Whale Who Forgot</title>
-  <meta name="description" content="Eight gentle memory and thinking games for children aged 4 to 10. Help Oona the old whale get her memories back. No ads, no accounts, works offline.">
+  <meta name="description" content="Practise remembering, matching and paying attention in short, gentle games. Ages 2 to 10. No ads, no accounts, no tracking.">
   <meta name="theme-color" content="#1d3461">
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Whale Who Forgot">
-  <meta property="og:description" content="Eight gentle memory and thinking games for children aged 4 to 10.">
+  <meta property="og:description" content="Short, gentle games for ages 2 to 10.">
   <meta property="og:image" content="https://jthiruveedula.github.io/kids-memory-games/images/home/share.jpg">
   <meta property="og:image:alt" content="A lion cub, elephant, owl, giraffe and turtle playing with puzzle pieces and bubbles.">
   <meta name="twitter:card" content="summary_large_image">
@@ -20,16 +20,6 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/views.css">
-  <link rel="stylesheet" href="css/scenes.css">
-  <link rel="stylesheet" href="css/games/shells.css">
-  <link rel="stylesheet" href="css/games/frogs.css">
-  <link rel="stylesheet" href="css/games/fireflies.css">
-  <link rel="stylesheet" href="css/games/magpie.css">
-  <link rel="stylesheet" href="css/games/bridge.css">
-  <link rel="stylesheet" href="css/games/crab.css">
-  <link rel="stylesheet" href="css/games/bottles.css">
-  <link rel="stylesheet" href="css/games/moth.css">
   <link rel="stylesheet" href="css/home.css">
   <script src="js/boot.js"></script>
   <script type="module" src="js/main.js"></script>
@@ -40,26 +30,42 @@
       <div class="world">
         <picture class="layer sky">
           <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-sky-phone.webp" width="900" height="765">
-          <img src="images/home/hero-sky-wide.webp" width="1600" height="680" alt="" fetchpriority="high" decoding="sync">
+          <img src="images/home/hero-sky-wide.webp" width="1600" height="680" alt="" decoding="async">
         </picture>
         <picture class="layer hills">
           <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-hills-phone.webp" width="900" height="765">
-          <img src="images/home/hero-hills-wide.webp" width="1600" height="680" alt="" fetchpriority="high" decoding="sync">
+          <img src="images/home/hero-hills-wide.webp" width="1600" height="680" alt="" decoding="async">
         </picture>
         <picture class="layer friends">
           <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-friends-phone.webp" width="900" height="765">
           <img src="images/home/hero-friends-wide.webp" width="1600" height="680" alt="Animal friends in the middle of a game: flipping cards, popping shape bubbles and spinning puzzle pieces." fetchpriority="high" decoding="sync">
         </picture>
         <svg class="wave low" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
+        <span class="sound-slot"></span>
+        <a class="grown-link" href="#/grownups">For grown-ups</a>
       </div>
       <div class="welcome">
         <div>
           <h1 tabindex="-1">The Whale Who Forgot</h1>
-          <p>Eight memory and thinking games for ages 4 to 10.</p>
+          <p>Practise remembering, matching and paying attention in short, gentle games. Ages 2 to 10.</p>
         </div>
         <a class="btn big" href="#/">Play</a>
       </div>
     </header>
+
+    <section class="play" aria-labelledby="play-title">
+      <h2 id="play-title" class="sr-only">Pick an adventure</h2>
+      <ul class="games">
+        <li><a class="game shells" href="#/play/shells"><img src="images/home/game-shells.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Shell Pairs</b> <span>Matching</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
+        <li><a class="game frogs" href="#/play/frogs"><img src="images/home/game-frogs.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Frog Choir</b> <span>Listening</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
+        <li><a class="game fireflies" href="#/play/fireflies"><img src="images/home/game-fireflies.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Firefly Path</b> <span>Remembering</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
+        <li><a class="game magpie" href="#/play/magpie" data-pic="magpie"><span class="card-words"><b>Magpie Shelf</b> <span>Noticing</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
+        <li><a class="game bridge" href="#/play/bridge" data-pic="apple"><span class="card-words"><b>Plank Bridge</b> <span>Counting</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
+        <li><a class="game crab" href="#/play/crab"><img src="images/home/game-crab.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Crab Code</b> <span>Planning</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
+        <li><a class="game bottles" href="#/play/bottles"><img src="images/home/game-bottles.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Bottle Words</b> <span>Spelling</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
+        <li><a class="game moth" href="#/play/moth"><img src="images/home/game-moth.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Mirror Moth</b> <span>Patterns</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
+      </ul>
+    </section>
 
     <section class="learn" aria-labelledby="learn-title">
       <div class="scene">
@@ -106,18 +112,6 @@
         <h2 id="hunt-title">Shapes are hiding</h2>
         <p class="lead">Find the glowing circle, square, star and footprints.</p>
         <p class="found" id="hunt-found" role="status"></p>
-        <h2>Pick an adventure</h2>
-        <p class="lead">Each game practises a different kind of thinking, and gets harder only as your child gets better.</p>
-        <ul class="games">
-          <li><a class="game shells" href="#/play/shells"><img src="images/home/game-shells.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Shell Pairs</b> <span>Remember where things are</span></span></a></li>
-          <li><a class="game frogs" href="#/play/frogs"><img src="images/home/game-frogs.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Frog Choir</b> <span>Repeat a tune, then backwards</span></span></a></li>
-          <li><a class="game fireflies" href="#/play/fireflies"><img src="images/home/game-fireflies.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Firefly Path</b> <span>Remember a route in order</span></span></a></li>
-          <li><a class="game magpie" href="#/play/magpie" data-pic="magpie"><span class="words"><b>Magpie Shelf</b> <span>Notice what is missing</span></span></a></li>
-          <li><a class="game bridge" href="#/play/bridge" data-pic="apple"><span class="words"><b>Plank Bridge</b> <span>Pair numbers to make a total</span></span></a></li>
-          <li><a class="game crab" href="#/play/crab"><img src="images/home/game-crab.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Crab Code</b> <span>Plan steps, fix the wrong one</span></span></a></li>
-          <li><a class="game bottles" href="#/play/bottles"><img src="images/home/game-bottles.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Bottle Words</b> <span>Spell words from memory</span></span></a></li>
-          <li><a class="game moth" href="#/play/moth"><img src="images/home/game-moth.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="words"><b>Mirror Moth</b> <span>Mirror a pattern</span></span></a></li>
-        </ul>
       </div>
     </section>
 
@@ -140,15 +134,27 @@
         <a class="btn big" href="#/">Play</a>
         <h3>For grown-ups</h3>
         <ul class="facts">
-          <li>No ads, no accounts, nothing to buy.</li>
+          <li>No ads, no accounts, no tracking, nothing to buy.</li>
           <li>Progress stays on this device.</li>
           <li>After the first visit, the games work without internet.</li>
         </ul>
+        <a class="grown-more" href="#/grownups">Settings and progress for grown-ups</a>
       </div>
     </section>
   </div>
   <main id="app"></main>
   <canvas id="fx" aria-hidden="true"></canvas>
   <noscript><p>The games need JavaScript. Please turn it on to play.</p></noscript>
+  <!-- Not needed for the front page, so kept out of the head: they must not hold up its first paint. -->
+  <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/scenes.css">
+  <link rel="stylesheet" href="css/games/shells.css">
+  <link rel="stylesheet" href="css/games/frogs.css">
+  <link rel="stylesheet" href="css/games/fireflies.css">
+  <link rel="stylesheet" href="css/games/magpie.css">
+  <link rel="stylesheet" href="css/games/bridge.css">
+  <link rel="stylesheet" href="css/games/crab.css">
+  <link rel="stylesheet" href="css/games/bottles.css">
+  <link rel="stylesheet" href="css/games/moth.css">
 </body>
 </html>

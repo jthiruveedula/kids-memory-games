@@ -100,6 +100,15 @@ test('the front page links to every game and loads only the hero early', () => {
   }
 });
 
+test('the front page offers grown-ups a way in, says what it keeps, and hurries one picture only', () => {
+  assert.equal(html.match(/fetchpriority="high"/g).length, 1);
+  assert.match(html, /href="#\/grownups"/);
+  assert.match(html, /no ads, no accounts, no tracking/i);
+  assert.match(html, /Progress stays on this device/);
+  const head = html.slice(0, html.indexOf('</head>'));
+  assert.ok(!/css\/games\//.test(head), 'game styles must not hold up the first paint');
+});
+
 test('colours and fonts live in tokens.css only', () => {
   for (const f of files.filter(f => f.endsWith('.css') && f !== 'css/tokens.css')) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');

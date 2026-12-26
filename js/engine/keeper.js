@@ -7,7 +7,13 @@ import { shuffle } from './random.js';
 export const DAY = 86400000;
 export const MAX_LEVEL = 10;
 export const PIECES = 3; // memory pieces per place
-export const START = { little: 1, middle: 3, big: 5 };
+// Ages 2, 3, 4 to 5, 6 to 7, 8 to 10.
+export const START = { two: 0, three: 1, little: 1, middle: 3, big: 5 };
+export const isBaby = size => size === 'two' || size === 'three';
+// Games gentle enough for ages 2 and 3. For them these start at level 0 or 1 and never pass level 1.
+export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
+  'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push', 'paint']);
+const gentle = (size, id) => isBaby(size) && TODDLER.has(id);
 const BOX_DAYS = [0, 1, 3, 7, 16]; // Leitner boxes
 const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to the minute
 const JOURNAL_MAX = 240;
@@ -15,15 +21,33 @@ const JOURNAL_KEEP = 80;
 
 export const blank = (size = 'little') => ({ size, games: {}, items: {}, days: {} });
 
-const freshGame = size => ({ level: START[size] ?? 1, streak: 0, rough: 0, rounds: 0, clean: 0, trips: 0, last: 0 });
-export const gameOf = (state, id) => state.games[id] ?? freshGame(state.size);
+const freshGame = (size, id) => ({ level: gentle(size, id) ? START[size] : Math.max(1, START[size] ?? 1), day: 0, streak: 0, rough: 0, rounds: 0, clean: 0, trips: 0, last: 0 });
+export const gameOf = (state, id) => state.games[id] ?? freshGame(state.size, id);
 
 // Pure: returns a new state.
 export function apply(state, ev) {
   if (ev.k === 'round') {
     const g = { ...gameOf(state, ev.g) };
     g.rounds++;
-    if (ev.s === 0) {
+    const today = Math.floor(ev.t / DAY);
+    if (gentle(state.size, ev.g)) {
+      // Slow and kind: up only after four clean rounds that began on an earlier day.
+      if (ev.s === 0) g.clean++;
+      if (ev.s === 0 && !ev.h) {
+        g.rough = 0;
+        if (!g.streak) g.day = today;
+        g.streak = Math.min(4, g.streak + 1);
+        if (g.streak >= 4 && g.day < today) { g.level = Math.min(1, g.level + 1); g.streak = 0; }
+      } else if (ev.s > 0) {
+        g.streak = Math.max(0, g.streak - 1);
+        g.rough = ev.s >= 2 ? g.rough + 1 : 0;
+        if (ev.s >= 3 || g.rough >= 2) { g.level = Math.max(0, g.level - 1); g.rough = 0; }
+      }
+    } else if (ev.s === 0 && ev.h) {
+      // Asking for help is a good strategy: never a step down, not yet a step up.
+      g.clean++;
+      g.rough = 0;
+    } else if (ev.s === 0) {
       g.clean++;
       g.rough = 0;
       if (++g.streak >= 2) { g.level = Math.min(MAX_LEVEL, g.level + 1); g.streak = 0; }

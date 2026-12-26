@@ -68,13 +68,36 @@ A pool is an array of strings; item key = `prefix + ':' + entry` (`read:` for re
 - `scope` (this round only), `level`, `rng`, `audio` (`tap() good() soft() win() note(i,dur) say(text)`).
 - `tell(text, {say = true})`: Pim's bubble; replaces the text, announces it and speaks it. Call it first in `mount`.
   Bubble text at most about 60 characters.
-- `slip(el)`: child tried something that did not fit: counts it, soft sound, gentle wobble on el. Never call it for exploring.
+- `slip(el)`: child tried something that did not fit: counts it, soft sound, `.try-again` look on el (a dip in opacity and a dashed edge, no movement). Never call it for exploring or for asking for help.
 - `good(el)`: small success sound and sparkle. `mark(itemKey, ok)`: record a learnt item for spaced repetition.
 - `win(el)`: round solved. The runner celebrates and moves on, so finish your own animation first.
 - `first`: true when the child has never completed a trip here: be extra explicit in `tell`.
 Shared classes available in games: `.btn` (primary pill), `.btn.quiet`, `.tile` (soft square button with `--cell` size),
 `.row` (centred wrapping flex). Icon-only buttons: `.icon-btn`.
 Difficulty may never depend on speed. After two slips on one step, show a helping hint.
+
+### Toddler rules (these win over anything older in this file)
+- **Level 0** is for ages 2 and 3. The toddler games (`shells frogs fireflies magpie` and everything in `PLAYS`) must make, verify and
+  mount level 0. The other games start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
+  load beyond 2 items at first. Everything is said aloud and also shown by the picture itself.
+- `ctx.baby`: true when a two or three year old plays or the level is 0. Use it for size and pace, not to change the puzzle.
+- `ctx.helped()`: the child used help (peek, replay, show me). Never counts as a slip, never resets progress.
+- `ctx.guide(fn)`: call when it becomes the child's turn. The runner calls `fn(1)` (point: pulse the target once),
+  `fn(2)` (narrow: fade what does not matter) and `fn(3)` (show how) after waiting or repeated misses. `ctx.guide(null)`
+  while the game itself is demonstrating. Hints pulse at most to scale 1.06 over 1000 ms.
+- Targets: 72px (`var(--tap)`) or more for main targets when `ctx.baby`; nothing tappable below 44px at any level or width. When things do
+  not fit, show fewer or use pages: never shrink. `fit()` has a floor of 44.
+- No shake, wobble, zoom, spin or overshoot. No animation shorter than 250 ms except a blink. At most 3 things move at once, and a tap
+  target never moves while it can be tapped. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
+- After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
+- No timers, scores, stars, streaks, red crosses or buzzers. A wrong tap never undoes earlier right ones.
+- One lead colour per game from `--k-*`, on a pastel paper. At most 3 saturated fills on a screen. Colour never carries meaning alone.
+- Sound: `audio.tap() good() soft() win() note(i,dur)` play in the game's own voice (chosen by the runner). Extra: `horn() vroom(dur)
+  roll(dur,up) thud() bounce(i) splash() creak(deep) whale() canSay`. Every sound has something to see with it.
+- `hold(scope, props, ms, fn, ...kids)` in `js/engine/dom.js` makes a hold-to-press button for grown-ups.
+- Optional module fields: `free` (a sandbox: one endless mount, no dots; the game shows its own big done button that calls `win`), `top`
+  (highest level), `voice` (`cars maths physics colour`), `paper` (same four), `close` (ending line), `ask`
+  (something to talk about), `scene()` (SVG markup for the ending). Games in `PLAYS` use these; they are not in the whale's book.
 
 ## App shell
 `index.html`, `js/main.js` (hash router), `js/trip.js` (runs 4 rounds, builds ctx), `js/views/{map,book,who,grownups}.js`,

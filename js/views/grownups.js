@@ -1,6 +1,7 @@
 // For parents: what each game practises, settings, players and backups.
 import { button, h, pic } from '../engine/dom.js';
-import { gameOf, isMisty } from '../engine/keeper.js';
+import { gameOf, isBaby, isMisty } from '../engine/keeper.js';
+import { PLAYS } from '../games/index.js';
 import { seeded } from '../engine/random.js';
 import { NOT_SAVING } from './map.js';
 import { profileForm } from './who.js';
@@ -44,11 +45,13 @@ function gate(body, scope, open) {
   const sc = scope.child();
   const from = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
   let product = 0;
-  const answer = h('input', { type: 'text', inputmode: 'numeric', id: 'gate-answer', autocomplete: 'off', maxlength: '3' });
+  const answer = h('input', { type: 'text', inputmode: 'numeric', id: 'gate-answer', autocomplete: 'off', maxlength: '4' });
   const label = h('label', { for: 'gate-answer' });
   const note = h('p', { class: 'note', role: 'status' });
   const ask = () => {
-    const a = from(6, 9), b = from(13, 19);
+    // Two digits by two digits, never a round number: too much for a young child to work out.
+    const digits = () => from(1, 2) * 10 + from(3, 9);
+    const a = digits(), b = digits();
     product = a * b;
     label.textContent = `To open, type the answer to ${a} × ${b}`;
     answer.value = '';
@@ -70,7 +73,7 @@ function gate(body, scope, open) {
 // Each game names its own item prefixes, so ask its puzzle maker which it uses.
 function prefixes(game) {
   const found = new Set([`${game.id}:`]);
-  for (let level = 1; level <= 10; level++) {
+  for (let level = 0; level <= 10; level++) {
     try {
       game.make(level, seeded(level), (pool, n, prefix) => { found.add(`${prefix}:`); return pool.slice(0, n); });
     } catch { /* a game that cannot say has no review list */ }
@@ -89,6 +92,7 @@ function dashboard(body, scope, app) {
     const b = button(sc, { class: 'btn quiet switch', 'aria-pressed': String(store.settings[key]) }, () => {
       store.set(key, !store.settings[key]);
       app.audio.hush();
+      app.audio.unlock(); // the quiet setting takes hold here
       paint();
     });
     const paint = () => {
@@ -99,9 +103,20 @@ function dashboard(body, scope, app) {
     return b;
   };
 
-  const progress = games.map(game => {
+  // Ages 2 and 3 get plain words about what was played and finished: no levels and no scores.
+  const baby = isBaby(state.size);
+  const times = n => (n === 0 ? 'not yet' : n === 1 ? 'once' : `${n} times`);
+  const progress = [...games, ...PLAYS.filter(p => Object.hasOwn(state.games, p.id))].map(game => {
     const g = gameOf(state, game.id);
-    const mine = NO_ITEMS.has(game.id) ? [] : prefixes(game);
+    if (baby) {
+      return h('section', { class: 'report' },
+        h('h3', {}, `${game.title}, ${game.place}`),
+        h('dl', {},
+          h('dt', {}, 'Played'), h('dd', {}, times(g.rounds)),
+          h('dt', {}, 'Finished'), h('dd', {}, times(g.trips))),
+        game.tip && h('p', {}, `Try at home: ${game.tip}`));
+    }
+    const mine = NO_ITEMS.has(game.id) || !game.make ? [] : prefixes(game);
     const due = Object.entries(state.items).filter(([k, v]) => v.due <= now && mine.some(p => k.startsWith(p))).length;
     const review = [
       due && `${due} ${due === 1 ? 'thing' : 'things'} to practise again`,
@@ -111,10 +126,10 @@ function dashboard(body, scope, app) {
       h('h3', {}, `${game.title}, ${game.place}`),
       h('p', {}, SKILL[game.id]?.(game.skill, g.level) ?? game.skill),
       h('dl', {},
-        h('dt', {}, 'Level'), h('dd', {}, `${g.level} of 10, ${WORDS[g.level - 1]}`),
+        h('dt', {}, 'Level'), h('dd', {}, g.level ? `${g.level} of 10, ${WORDS[g.level - 1]}` : 'first steps'),
         h('dt', {}, 'Rounds played'), h('dd', {}, String(g.rounds)),
         h('dt', {}, 'Next'), h('dd', {}, review)),
-      h('p', {}, `Try at home: ${game.tip}`));
+      game.tip && h('p', {}, `Try at home: ${game.tip}`));
   });
 
   const lists = learned(state.items);
@@ -148,6 +163,12 @@ function dashboard(body, scope, app) {
     adder.querySelector('input').focus();
   }, 'Add player'));
   offer();
+  const editor = h('div', { class: 'adder' });
+  const change = () => editor.replaceChildren(button(sc, { class: 'btn quiet' }, () => {
+    editor.replaceChildren(profileForm(sc, app, again, store.profile), button(sc, { class: 'btn quiet' }, change, 'Cancel'));
+    editor.querySelector('input').focus();
+  }, `Change ${store.profile.name}`));
+  change();
 
   const out = h('textarea', { id: 'code-out', readonly: true, rows: '3', spellcheck: 'false' });
   const copied = h('p', { class: 'note', role: 'status' });
@@ -172,15 +193,15 @@ function dashboard(body, scope, app) {
   body.replaceChildren(
     ...(store.volatile ? [h('p', { class: 'warn not-saved', role: 'status' }, NOT_SAVING)] : []),
     h('h2', {}, 'Sound'),
-    h('div', { class: 'row start' }, toggle('sound', 'Sound'), toggle('voice', 'Reading aloud')),
+    h('div', { class: 'row start' }, toggle('sound', 'Sound'), toggle('quiet', 'Quieter sounds'), toggle('voice', 'Reading aloud')),
     h('h2', {}, `${store.profile.name}'s games`),
     h('div', { class: 'reports' }, progress),
     h('h2', {}, 'Words and sums'), ...words,
-    h('h2', {}, 'Players'), players, adder,
+    h('h2', {}, 'Players'), players, editor, adder,
     h('h2', {}, 'Backup'),
     h('p', {}, 'The code holds this player’s progress. Keep it to move to another device.'),
     h('label', { for: 'code-out' }, 'Your backup code'), out, copy, copied,
     h('label', { for: 'code-in' }, 'Paste a backup code'), into, load, imported,
     h('h2', {}, 'Privacy'),
-    h('p', {}, 'All data stays in this browser. There are no accounts, no adverts and no tracking, and nothing is sent anywhere.'));
+    h('p', {}, 'No ads, no accounts and no tracking. Progress stays on this device.'));
 }

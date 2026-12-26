@@ -1,6 +1,7 @@
 // The island: a living map whose places are real buttons.
 import { button, draw, h, pic } from '../engine/dom.js';
 import { gameOf, isMisty, pieces, PIECES, suggest, totalPieces } from '../engine/keeper.js';
+import { PLAYS } from '../games/index.js';
 import { mapScene, SPOTS, MAP } from '../scenes.js';
 import { OONA_SAYS } from '../story.js';
 
@@ -49,6 +50,16 @@ export function map(view, scope, app) {
   });
 
   const field = h('nav', { class: 'map-field', 'aria-label': 'Places on the island' }, scene, places.map(p => p.el));
+  const machines = PLAYS.length > 0 && h('nav', { class: 'machines', 'aria-label': 'Little machines' },
+    h('h2', {}, 'Little machines'),
+    h('ul', {}, PLAYS.map(p => {
+      const link = h('a', { class: 'machine', href: `#/play/${p.id}` },
+        p.art ? draw(p.art(), 'machine-art') : h('span', { class: 'machine-art initial', 'aria-hidden': 'true' }, p.title[0]),
+        h('span', {}, p.title));
+      scope.on(link, 'click', () => app.audio.tap());
+      return h('li', {}, link);
+    })));
+
   const player = store.profile;
   const link = (glyph, label, hash, cls) => app.iconButton(scope, glyph, label, () => app.go(hash), cls);
 
@@ -62,6 +73,7 @@ export function map(view, scope, app) {
       button(scope, { class: 'btn quiet front' }, () => app.go(''), 'Front page')),
     ...(store.volatile ? [h('p', { class: 'warn not-saved', role: 'status' }, NOT_SAVING)] : []),
     field,
+    ...(machines ? [machines] : []),
     h('p', { class: 'oona-line' }, OONA_SAYS(total)));
 
   let shape = null;

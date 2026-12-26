@@ -1,17 +1,16 @@
 .g-moth { container-type: size; }
 .g-moth .mo { display: flex; flex-direction: column; gap: var(--s-2); width: 100%; height: 100%; }
 .g-moth .mo-pool { flex: 1; min-height: 0; min-width: 0; display: grid; place-items: center; }
-.g-moth .mo-moth { display: flex; align-items: center; justify-content: center; --cell: 48px; --pad: 6px; }
+.g-moth .mo-moth { display: flex; align-items: center; justify-content: center; --cell: 48px; --pad: 3px; }
 .g-moth .mo-moth.is-tb { flex-direction: column; }
 
 .g-moth .mo-wing { position: relative; padding: var(--pad); }
-.g-moth .mo-shape { position: absolute; inset: calc(-1 * var(--flare, 4px)) -4px; display: block; }
-.g-moth .mo-freckle { fill: var(--a-sand); }
+.g-moth .mo-shape { position: absolute; inset: 0; display: block; }
 .g-moth .mo-shape svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.g-moth .mo-shape path { fill: var(--a-plum); stroke: var(--c-ink); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.g-moth .mo-shape path { fill: color-mix(in oklab, var(--k-berry) 22%, var(--c-paper)); stroke: var(--k-berry); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .g-moth .is-lr .mo-given .mo-shape { transform: scaleX(-1); }
 /* Top and bottom wings: the same outline turned a quarter, then mirrored in the pool. */
-.g-moth .is-tb .mo-shape { inset: auto; top: 50%; left: 50%; width: calc(var(--depth) * var(--cell) + 2 * var(--pad)); height: calc(var(--span) * var(--cell) + 2 * var(--pad) + 2 * var(--flare, 4px)); }
+.g-moth .is-tb .mo-shape { inset: auto; top: 50%; left: 50%; width: calc(var(--depth) * var(--cell) + 2 * var(--pad)); height: calc(var(--span) * var(--cell) + 2 * var(--pad)); }
 .g-moth .is-tb .mo-given .mo-shape { transform: translate(-50%, -50%) rotate(-90deg); }
 .g-moth .is-tb .mo-paint .mo-shape { transform: translate(-50%, -50%) rotate(90deg) scaleX(-1); }
 
@@ -25,62 +24,58 @@
 .g-moth .mo-cell { position: relative; isolation: isolate; display: grid; place-items: center; width: var(--cell); height: var(--cell); margin: 0; padding: 0; border: 0; background: none; font-family: var(--f-main); color: var(--c-ink); --round: 46%; }
 .g-moth .mo-cell::before { content: ''; position: absolute; z-index: -1; inset: 2px; border-radius: var(--round); background: var(--c-paper); box-shadow: inset 0 -3px 0 var(--c-shade); }
 .g-moth .mo-cell.v1::before, .g-moth .mo-pot.v1 { background: var(--a-sun); }
-.g-moth .mo-cell.v2::before, .g-moth .mo-pot.v2 { background: var(--a-red); }
+.g-moth .mo-cell.v2::before, .g-moth .mo-pot.v2 { background: var(--k-berry); }
 .g-moth .mo-cell.v3::before, .g-moth .mo-pot.v3 { background: var(--a-sea); }
 .g-moth .is-lr .mo-paint .is-tip::before { border-top-right-radius: 85%; }
 .g-moth .is-lr .mo-paint .is-tail::before { border-bottom-right-radius: 85%; }
 .g-moth .is-lr .mo-given .is-tip::before { border-top-left-radius: 85%; }
 .g-moth .is-lr .mo-given .is-tail::before { border-bottom-left-radius: 85%; }
 .g-moth button.mo-cell { cursor: pointer; touch-action: manipulation; }
-.g-moth button.mo-cell:active::before { transform: scale(0.88); }
+.g-moth button.mo-cell:active::before { opacity: 0.7; }
 .g-moth .mo-mark { display: grid; place-items: center; width: 56%; height: 56%; pointer-events: none; font-size: var(--t-xl); font-weight: 800; line-height: 1; }
 .g-moth .mo-mark svg { display: block; width: 100%; height: 100%; fill: var(--c-ink); }
 .g-moth .v2 .mo-mark svg, .g-moth .v3 .mo-mark svg { fill: var(--c-on-sea); }
 .g-moth .mo-cell.is-off::before { border: 3px dashed var(--c-ink); }
-.g-moth .mo-cell.is-off { animation: mo-wobble var(--d-slow) var(--ease-in-out); }
 .g-moth .mo-cell.is-twin::before, .g-moth .mo-cell.is-hint::before { border: 4px solid var(--c-focus); box-shadow: 0 0 0 4px var(--c-focus-halo); }
-.g-moth .mo-cell.is-twin, .g-moth .mo-cell.is-hint { animation: mo-pulse 1s var(--ease-in-out) 3; }
+.g-moth .is-call { animation: mo-call 1000ms var(--ease-in-out); }
+.g-moth .is-dim { opacity: 0.35; }
 .g-moth .mo-cell.is-hint:not(.v0) .mo-mark { opacity: 0.55; }
-.g-moth .mo-cell.is-pop { animation: mo-pop var(--d-mid) var(--ease-out); }
+.g-moth .mo-cell.is-pop { animation: mo-fade var(--d-slow) var(--ease-out); }
 
-.g-moth .mo-body { position: relative; z-index: 1; flex: none; align-self: stretch; width: 16px; }
-.g-moth .mo-belly-box { position: absolute; top: 0; bottom: 0; left: -4px; width: 24px; }
+.g-moth .mo-body { position: relative; z-index: 1; flex: none; align-self: stretch; width: 12px; }
+.g-moth .mo-belly-box { position: absolute; top: 0; bottom: 0; left: -4px; width: 20px; }
 .g-moth .mo-belly-box svg { display: block; width: 100%; height: 100%; }
 .g-moth .mo-head-box { position: absolute; left: 50%; top: calc(-1 * var(--head, 24px)); width: 76px; height: 57px; transform: translateX(-50%); pointer-events: none; }
 .g-moth .mo-head-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .g-moth .mo-belly, .g-moth .mo-head { fill: var(--a-wood); stroke: var(--c-ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .g-moth .mo-rings, .g-moth .mo-feeler, .g-moth .mo-fluff, .g-moth .mo-smile { fill: none; stroke: var(--c-ink); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .g-moth .mo-eye { fill: var(--c-ink); }
-.g-moth .is-tb .mo-body { width: auto; height: 16px; }
-.g-moth .is-tb .mo-belly-box { left: calc(50% - 12px); top: calc(50% - (var(--span) * var(--cell)) / 2 - var(--pad)); bottom: auto; height: calc(var(--span) * var(--cell) + 2 * var(--pad)); transform: rotate(90deg); }
+.g-moth .is-tb .mo-body { width: auto; height: 12px; }
+.g-moth .is-tb .mo-belly-box { left: calc(50% - 10px); top: calc(50% - (var(--span) * var(--cell)) / 2 - var(--pad)); bottom: auto; height: calc(var(--span) * var(--cell) + 2 * var(--pad)); transform: rotate(90deg); }
 .g-moth .is-tb .mo-head-box { left: -34px; top: 50%; transform: translate(0, -50%) rotate(-90deg); margin-left: -8px; }
 
 .g-moth .is-lr .mo-given { transform-origin: 100% 50%; }
 .g-moth .is-tb .mo-given { transform-origin: 50% 100%; }
 .g-moth.is-folded .mo-given { align-self: stretch; }
 .g-moth.is-folded .mo-given .mo-grid { display: none; }
-.g-moth.is-folded .is-lr .mo-given { width: 24px; animation: mo-fold-x var(--d-slow) var(--ease-out); }
-.g-moth.is-folded .is-tb .mo-given { height: 24px; animation: mo-fold-y var(--d-slow) var(--ease-out); }
+.g-moth.is-folded .is-lr .mo-given { width: 24px; animation: mo-fade var(--d-slow) var(--ease-out); }
+.g-moth.is-folded .is-tb .mo-given { height: 24px; animation: mo-fade var(--d-slow) var(--ease-out); }
 .g-moth.is-folded .is-tb .mo-given .mo-shape { inset: 4px 0; width: 100%; height: 16px; transform: none; }
 .g-moth.is-folded .is-lr .mo-given .mo-shape { inset: 0 4px; }
 
-.g-moth.is-done .is-lr .mo-wing { animation: mo-flap-x 520ms var(--ease-in-out) 3; }
-.g-moth.is-done .is-lr .mo-given { transform-origin: 100% 50%; }
-.g-moth.is-done .is-lr .mo-paint { transform-origin: 0 50%; }
-.g-moth.is-done .is-tb .mo-wing { animation: mo-flap-y 520ms var(--ease-in-out) 3; }
-.g-moth.is-done .is-tb .mo-paint { transform-origin: 50% 0; }
-.g-moth.is-done .mo-moth { animation: mo-rise 1700ms var(--ease-in-out); }
+.g-moth.is-done .mo-moth { animation: mo-glide 900ms var(--ease-in-out) forwards; }
 
 .g-moth .mo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; min-height: 56px; }
 .g-moth .mo-pots, .g-moth .mo-acts { display: flex; align-items: center; gap: 6px; }
 .g-moth .mo-pot { width: 48px; height: 48px; min-width: 48px; padding: var(--s-2); border-radius: var(--r-pill); border: 3px solid var(--c-paper); display: grid; place-items: center; }
 .g-moth .mo-pot .mo-mark { width: 100%; height: 100%; }
-.g-moth .mo-pot[aria-pressed="true"] { border-color: var(--c-ink); transform: translateY(-4px) scale(1.12); box-shadow: 0 4px 0 var(--c-shade); }
+.g-moth .mo-pot[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: 0 0 0 3px var(--k-berry); }
+.g-moth.is-baby .mo-pot, .g-moth.is-baby .mo-peek { width: var(--tap); height: var(--tap); min-width: var(--tap); }
 .g-moth .mo-peek { width: 48px; height: 48px; }
 .g-moth .mo-peek .pic, .g-moth .mo-peek svg { display: block; width: 30px; height: 30px; }
 .g-moth .mo-ready, .g-moth .mo-check { min-height: 48px; min-width: 4.5rem; padding-inline: var(--s-4); }
 .g-moth .mo-ready[hidden], .g-moth .mo-check[hidden], .g-moth .mo-peek[hidden] { display: none; }
-.g-moth .mo-ready.is-wiggle { animation: mo-wobble var(--d-slow) var(--ease-in-out); }
+.g-moth .mo-ready { min-height: 56px; background: var(--k-berry); border-bottom-color: var(--c-ink); }
 .g-moth.is-done .mo-bar { visibility: hidden; }
 
 @container (min-aspect-ratio: 3/2) {
@@ -89,17 +84,10 @@
   .g-moth .mo-pots { flex-direction: column; }
 }
 
-@keyframes mo-fold-x { from { transform: scaleX(4); opacity: 0.4; } }
-@keyframes mo-fold-y { from { transform: scaleY(4); opacity: 0.4; } }
-@keyframes mo-pop { from { transform: scale(0.75); } }
-@keyframes mo-wobble { 25% { transform: rotate(-9deg); } 60% { transform: rotate(7deg); } }
-@keyframes mo-pulse { 50% { transform: scale(1.1); } }
-@keyframes mo-flap-x { 50% { transform: scaleX(0.62); } }
-@keyframes mo-flap-y { 50% { transform: scaleY(0.62); } }
-@keyframes mo-rise { 45% { transform: translateY(-14px) rotate(-3deg); } 75% { transform: translateY(-6px) rotate(3deg); } }
+@keyframes mo-fade { from { opacity: 0.4; } }
+@keyframes mo-call { 50% { transform: scale(1.06); } }
+@keyframes mo-glide { to { transform: translateY(-14px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-moth .mo-cell.is-off, .g-moth .mo-cell.is-twin, .g-moth .mo-cell.is-hint, .g-moth .mo-cell.is-pop, .g-moth .mo-ready.is-wiggle,
-  .g-moth.is-done .mo-wing, .g-moth.is-done .mo-moth { animation: none; }
-  .g-moth.is-folded .is-lr .mo-given, .g-moth.is-folded .is-tb .mo-given { animation: none; }
+  .g-moth *, .g-moth *::before, .g-moth *::after { animation: none !important; transition: none !important; }
 }

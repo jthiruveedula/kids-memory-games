@@ -1,4 +1,4 @@
-import { h, pic, button, nudge, fit } from '../engine/dom.js';
+import { h, pic, button, nudge } from '../engine/dom.js';
 import { at, int, shuffle } from '../engine/random.js';
 
 // size, shortest-program range, rocks, needs shell, uses turns
@@ -85,6 +85,14 @@ export function hint(puzzle, program) {
   return { at: n, card: left[0] };
 }
 
+// What a child should do next: plan, run it and watch, then mend the first wrong card.
+// `ran` is true when this very plan has already been tried.
+export function advise(puzzle, program, ran) {
+  const { at: n, card } = hint(puzzle, program);
+  const kind = !program.length ? 'plan' : n < program.length ? (ran ? 'fix' : 'run') : card ? 'next' : 'play';
+  return { kind, at: n, card };
+}
+
 function make(level, rng) {
   const [cols, rows, lo, hi, count, needShell, turns] = at(LEVELS, level);
   for (let tries = 0; tries < 2000; tries++) {
@@ -126,9 +134,10 @@ function mount(ctx, puzzle) {
   const { scope, audio } = ctx;
   const { cols, rows, turns, slots } = puzzle;
   let program = [], history = [], busy = false, won = false, fails = 0, bad = -1, selected = -1;
+  let ran = false, hurry = false, wake = null, page = 0, size = slots;
 
   const place = pos => ({ '--x': pos % cols, '--y': Math.floor(pos / cols) });
-  const board = h('div', { class: 'cr-board', role: 'img' });
+  const board = h('div', { class: 'cr-board', role: 'img', style: { '--cols': cols } });
   for (let i = 0; i < cols * rows; i++) {
     board.append(h('span', { class: 'cr-cell' },
       puzzle.rocks.includes(i) ? pic('rock', 'cr-rock') : null,
@@ -153,7 +162,10 @@ function mount(ctx, puzzle) {
     if (!program.length) return;
     change([]); audio.tap();
   }, pic('trash'));
-  const panel = h('div', { class: 'cr-panel' }, line,
+  const turnPage = d => () => { audio.tap(); page += d; paint(); };
+  const prevBtn = act('icon-btn cr-page', 'Earlier cards', turnPage(-1), pic('left'));
+  const nextBtn = act('icon-btn cr-page', 'Later cards', turnPage(1), pic('right'));
+  const panel = h('div', { class: 'cr-panel' }, h('div', { class: 'cr-line' }, prevBtn, line, nextBtn),
     h('div', { class: 'cr-palette', role: 'group', 'aria-label': 'Arrow cards' }, cards),
     h('div', { class: 'cr-actions' }, undoBtn, playBtn, clearBtn));
   const root = h('div', { class: 'g g-crab' }, sand, panel);
@@ -181,6 +193,17 @@ function mount(ctx, puzzle) {
     ].join(' '));
   }
 
+  // Long plans are shown a page at a time, so cards never get small.
+  function paint() {
+    const pages = Math.ceil(slots / size);
+    page = Math.max(0, Math.min(page, pages - 1));
+    [...line.children].forEach((li, i) => { li.hidden = Math.floor(i / size) !== page; });
+    for (const b of [prevBtn, nextBtn]) b.hidden = pages < 2;
+    prevBtn.setAttribute('aria-disabled', String(busy || page === 0));
+    nextBtn.setAttribute('aria-disabled', String(busy || page === pages - 1));
+  }
+  const showCard = i => { page = Math.floor(Math.max(0, Math.min(i, slots - 1)) / size); paint(); };
+
   function draw() {
     // the cards are rebuilt, so put keyboard focus back where it was
     const held = [...line.children].findIndex(li => li.contains(document.activeElement));
@@ -193,104 +216,146 @@ function mount(ctx, puzzle) {
       card.setAttribute('aria-pressed', String(on));
       return h('li', { class: 'cr-slot full' }, card);
     }));
+    paint();
     if (held >= 0) focusCard(held);
   }
 
-  const focusCard = i => (line.querySelectorAll('button')[Math.min(i, program.length - 1)] ?? cards[0]).focus();
+  function focusCard(i) {
+    const k = Math.min(i, program.length - 1);
+    if (k < 0) return cards[0].focus();
+    showCard(k);
+    line.children[k].firstChild.focus();
+  }
 
   // First tap picks a card to change, a second tap takes it out.
   function tapCard(i) {
     audio.tap();
     if (selected === i) {
-      change(program.filter((_, k) => k !== i));
+      change(program.filter((_, k) => k !== i), i);
       return focusCard(i);
     }
     selected = i;
     clearHint();
     draw();
     focusCard(i);
-    if (fails >= 2 && hint(puzzle, program).at === i) helping();
+    if (fails >= 2 && hint(puzzle, program).at === i) tips(3);
     else ctx.tell('Pick a new arrow, or tap it again to remove.');
   }
 
   // Redraw, and replace whatever Pim last said about the old plan.
-  function refresh() {
+  function refresh(touched = program.length - 1) {
     bad = -1;
     selected = -1;
+    ran = false;
     clearHint();
     draw();
-    if (fails >= 2) helping();
+    showCard(touched);
+    if (fails >= 2) tips(3);
     else ctx.tell(program.length ? 'Press Play to try it.' : goal, { say: false });
   }
 
-  function change(next) {
+  function change(next, touched) {
     history.push(program);
     program = next;
-    refresh();
+    refresh(touched);
   }
 
   function clearHint() {
-    for (const el of root.querySelectorAll('.cr-hint')) el.classList.remove('cr-hint');
+    for (const c of ['cr-hint', 'cr-dim', 'cr-point-at', 'cr-end']) {
+      for (const el of root.querySelectorAll(`.${c}`)) el.classList.remove(c);
+    }
   }
 
   function add(c) {
     const i = selected >= 0 ? selected : program.length;
     if (i >= slots) {
-      nudge(scope, line, 'cr-shake', 400); audio.soft();
+      nudge(scope, line, 'try-again'); audio.soft();
       ctx.tell('The plan is full. Tap a card to change it.');
       return;
     }
     const next = [...program];
     next[i] = c;
     audio.note((i + 1) % 5, 0.16);
-    change(next);
-    nudge(scope, line.children[i], 'cr-pop', 300);
+    change(next, i);
   }
 
-  function helping() {
+  // 1 points, 2 fades the rest and marks where the good part of the plan ends, 3 shows the tap.
+  function tips(level) {
+    if (busy || won) return;
     clearHint();
-    const { at: n, card } = hint(puzzle, program);
-    if (n < program.length && selected !== n) {
-      line.children[n].classList.add('cr-hint');
-      ctx.tell(`Tap card ${n + 1} to change it.`);
-    } else if (card) {
-      cards[commands(puzzle).indexOf(card)].classList.add('cr-hint');
-      ctx.tell(n < program.length ? `Now tap ${word(puzzle, card)}.` : `Next, try ${word(puzzle, card)}.`);
-    } else {
-      playBtn.classList.add('cr-hint');
-      ctx.tell('Your plan is ready. Press Play!');
+    const { kind, at: n, card } = advise(puzzle, program, ran);
+    const arrow = card && cards[commands(puzzle).indexOf(card)];
+    if (kind === 'fix' || kind === 'next') showCard(n);
+    const slot = line.children[Math.min(n, slots - 1)];
+    const wrong = slot?.firstChild;
+    const target = kind === 'run' || kind === 'play' ? playBtn : kind === 'fix' && selected !== n ? slot : arrow;
+    if (level === 1) {
+      for (const el of kind === 'plan' ? cards : [target]) nudge(scope, el, 'cr-point-at', 1000);
+      ctx.tell(kind === 'plan' ? 'Plan first. Find home, then tap arrows.'
+        : kind === 'run' ? 'Try your plan. Press Play and watch.'
+          : kind === 'fix' ? `Watch card ${n + 1}. It goes wrong there.`
+            : kind === 'next' ? 'Where does your plan end? Add more.' : 'Your plan is ready. Press Play!');
+      return;
     }
+    if (kind === 'run' || kind === 'play') {
+      target.classList.add('cr-hint');
+      ctx.tell(level === 2 ? 'Run it to find out.' : 'Press Play!');
+      return;
+    }
+    // where the good cards leave the crab
+    const end = program.slice(0, n).reduce((s, c) => step(puzzle, s, c), begin(puzzle));
+    board.children[end.pos].classList.add('cr-end');
+    if (level === 2) {
+      for (const el of cards) if (el !== arrow) el.classList.add('cr-dim');
+      [...line.children].forEach((li, i) => { if (kind === 'fix' && i !== n) li.classList.add('cr-dim'); });
+      if (kind === 'fix' && wrong) slot.classList.add('cr-hint');
+      ctx.tell(kind === 'fix' ? `Cards before ${n + 1} are good. Fix card ${n + 1}.` : 'Look at the ring. What comes next?');
+      return;
+    }
+    target.classList.add('cr-hint');
+    ctx.tell(target === slot ? `Tap card ${n + 1} to change it.` : `Now tap ${word(puzzle, card)}.`);
   }
 
   function lock(on) {
     busy = on;
     root.classList.toggle('running', on);
     for (const b of panel.querySelectorAll('button')) b.setAttribute('aria-disabled', String(on));
+    paint();
   }
+
+  // A wait that a tap ends at once; after that tap the rest of the run is instant.
+  const pause = ms => (hurry ? Promise.resolve() : new Promise(done => {
+    wake = done;
+    scope.after(ms, done);
+  }));
+  scope.on(root, 'click', e => {
+    if (!busy || won) return;
+    e.stopPropagation();
+    hurry = true;
+    wake?.();
+  }, true);
 
   async function play() {
     if (!program.length) {
-      cards.forEach(c => nudge(scope, c, 'cr-pop', 300));
+      cards.forEach(c => nudge(scope, c, 'cr-point-at', 1000));
       ctx.tell('Tap an arrow first. Then press Play.');
       return;
     }
     const run = simulate(puzzle, program);
-    bad = -1; selected = -1; clearHint(); draw(); lock(true);
-    ctx.tell('Off we go!', { say: false });
+    ctx.guide(null);
+    bad = -1; selected = -1; ran = true; hurry = false; clearHint(); draw(); lock(true);
+    ctx.tell('Off we go! Tap to go faster.', { say: false });
     let had = begin(puzzle).shell;
     for (let i = 0; i < run.trace.length; i++) {
       const state = run.trace[i];
       const card = line.children[i];
+      showCard(i);
       card.classList.add('cr-now');
-      await scope.wait(150);
       show(state);
-      if (state.bump) {
-        crab.style.setProperty('--bx', STEP[state.dir][0]);
-        crab.style.setProperty('--by', STEP[state.dir][1]);
-        nudge(scope, crab, 'cr-bonk', 450);
-      } else audio.note(i % 5, 0.15);
+      if (state.bump) nudge(scope, crab, 'try-again');
+      else if (!hurry) audio.note(i % 5, 0.15);
       if (state.shell && !had) { had = true; ctx.good(crab); }
-      await scope.wait(430);
+      await pause(360);
       card.classList.remove('cr-now');
     }
     if (run.ok) return finish();
@@ -299,17 +364,17 @@ function mount(ctx, puzzle) {
     const helpNext = fails >= 2;
     bad = helpNext ? hint(puzzle, program).at : run.failAt;
     draw();
-    const target = line.children[Math.min(bad, slots - 1)];
-    ctx.slip(target);
+    showCard(bad);
+    ctx.slip(line.children[Math.min(bad, slots - 1)]);
     const missedShell = !had && run.trace.at(-1).pos === puzzle.home;
     ctx.tell(run.reason === 'bump' ? (helpNext ? 'Bonk!' : `Bonk! Look at card ${bad + 1}.`)
       : missedShell ? 'Get the shell first, then go home.'
         : bad === program.length ? 'Good start! Add more cards.' : helpNext ? 'Not home yet.' : `Not home yet. Look at card ${bad + 1}.`);
-    await scope.wait(700);
+    await pause(900);
     show(begin(puzzle));
-    await scope.wait(350);
     lock(false);
-    if (fails >= 2) helping();
+    ctx.guide(tips);
+    if (helpNext) tips(3);
   }
 
   function finish() {
@@ -319,23 +384,46 @@ function mount(ctx, puzzle) {
     crab.classList.add('cr-dance');
     ctx.good(crab);
     ctx.tell('Hooray! The crab is home.');
-    scope.after(1100, () => ctx.win(crab));
+    scope.after(hurry ? 400 : 900, () => ctx.win(crab));
   }
 
-  fit(scope, sand, { cols, rows, gap: 4, max: 110 });
-  const ro = new ResizeObserver(() => {
+  // Choose card size, pages and board cell so board and controls sit together and fit.
+  function layout() {
     const W = root.clientWidth, H = root.clientHeight;
+    if (!W || !H) return;
     // side by side when the stage is wide, or too short to stack (phone on its side)
     const wide = W > H * 1.25 || (H < 440 && W >= 380);
+    const tight = wide && W < 560;
+    const big = W >= 700 && H >= 520;
+    const card = big ? (ctx.baby ? 72 : 64) : H < 480 || W < 360 || tight ? 44 : 48;
+    let per = wide ? (tight ? 4 : 5) : Math.min(6, Math.floor((W - 4) / (card + 4)));
+    const most = wide ? Math.max(1, Math.floor((H - card - 80) / (card + 4))) : H < 500 ? 1 : H < 640 ? 2 : 3;
+    if (slots > per * most) per = Math.min(per, Math.floor((W - 100) / (card + 4)));
+    per = Math.max(2, per);
+    const lines = Math.min(most, Math.ceil(slots / per));
+    size = per * lines;
     root.classList.toggle('wide', wide);
-    root.classList.toggle('tight', wide && W < 560);
-  });
+    root.classList.toggle('tight', tight);
+    root.classList.toggle('big', big);
+    root.style.setProperty('--card', `${card}px`);
+    root.style.setProperty('--per', per);
+    root.style.setProperty('--lines', lines);
+    showCard(selected >= 0 ? selected : program.length - 1);
+    const gap = wide ? (tight ? 8 : 24) : 8;
+    const availW = wide ? W - panel.offsetWidth - gap : W;
+    const availH = wide ? H : H - panel.offsetHeight - gap;
+    const cell = Math.min(140, Math.floor((availW - 4 * (cols - 1)) / cols), Math.floor((availH - 4 * (rows - 1)) / rows));
+    board.style.setProperty('--cell', `${Math.max(24, cell)}px`);
+  }
+  const ro = new ResizeObserver(layout);
   ro.observe(root);
   scope.add(() => ro.disconnect());
   show(begin(puzzle));
   describe();
   draw();
-  ctx.tell(turns ? `${goal} The point shows where he faces.` : ctx.first ? `${goal} Tap arrows, then Play.` : goal);
+  layout();
+  ctx.tell(turns ? `${goal} The point shows the way it faces.` : ctx.first ? `${goal} Tap arrows, then Play.` : goal);
+  ctx.guide(tips);
 }
 
 export default {

@@ -51,9 +51,13 @@ function faces(kind, v) {
   return [{ t: 'text', v }, { t: 'num', v: String(answer(v)) }];
 }
 
+// Level 0 is for the youngest: two pairs, pictures only.
+const kindFor = level => level === 0 ? 'shell' : at(KINDS, level);
+const pairsFor = level => level === 0 ? 2 : at(PAIRS, level);
+
 function make(level, rng, pick) {
-  const kind = at(KINDS, level);
-  const { prefix, list } = values(kind, level, at(PAIRS, level), rng, pick);
+  const kind = kindFor(level);
+  const { prefix, list } = values(kind, level, pairsFor(level), rng, pick);
   const cards = list.flatMap((v, pair) => faces(kind, v).map(face => ({ pair, key: `${prefix}:${v}`, face })));
   // A turn of the whole beach so partners do not tend to sit side by side.
   let out = shuffle(rng, cards);
@@ -65,8 +69,8 @@ function make(level, rng, pick) {
 
 function verify(puzzle, level) {
   const fail = why => { throw new Error(`shells: ${why}`); };
-  if (puzzle.kind !== at(KINDS, level)) fail('wrong match kind for this level');
-  const n = at(PAIRS, level);
+  if (puzzle.kind !== kindFor(level)) fail('wrong match kind for this level');
+  const n = pairsFor(level);
   if (puzzle.cards?.length !== n * 2) fail('wrong number of cards');
   const keys = new Set(), answers = new Set();
   for (let pair = 0; pair < n; pair++) {
@@ -149,12 +153,32 @@ function mount(ctx, puzzle) {
   };
   const set = (i, cls, on) => { els[i].classList.toggle(cls, on); label(i); };
   const partner = i => cards.findIndex((c, j) => j !== i && c.pair === cards[i].pair);
-  const unhint = () => els.forEach(el => el.classList.remove('is-hint'));
+  const unhint = () => els.forEach(el => el.classList.remove('is-hint', 'is-point', 'is-dim'));
   const paw = pair => cards.forEach((c, i) => {
     if (c.pair !== pair) return;
     els[i].classList.add('is-paw');
     helped.add(pair);
   });
+
+  // 1 points at the friend, 2 fades the rest, 3 puts a paw on it.
+  function hint(step) {
+    const first = open.length ? open[0] : cards.findIndex((_, i) => !found.has(i));
+    if (done || first < 0) return;
+    const { pair } = cards[first];
+    const targets = cards.map((_, i) => i).filter(i => cards[i].pair === pair && !open.includes(i) && !found.has(i));
+    if (!targets.length) return;
+    unhint();
+    if (open.length || step > 1) helped.add(pair);
+    if (step === 1) { els[targets[0]].classList.add('is-point'); return; }
+    els.forEach((el, i) => {
+      if (targets.includes(i)) el.classList.add('is-hint');
+      else if (!open.includes(i) && !found.has(i)) el.classList.add('is-dim');
+    });
+    if (step > 2) {
+      targets.forEach(i => els[i].classList.add('is-paw'));
+      ctx.tell('Tap the paw.');
+    }
+  }
 
   function close() {
     cancelClose();
@@ -164,10 +188,10 @@ function mount(ctx, puzzle) {
   }
 
   function tap(i) {
-    if (done) { nudge(scope, els[i], 'is-wiggle'); audio.tap(); return; }
+    if (done) { nudge(scope, els[i], 'is-seen'); audio.tap(); return; }
     // Found and already-open shells still answer a tap, so nothing feels dead.
     if (found.has(i) || open.includes(i)) {
-      nudge(scope, els[i], 'is-wiggle');
+      nudge(scope, els[i], 'is-seen');
       audio.tap();
       if (cards[i].face.t !== 'pic') audio.say(spoken(cards[i].face));
       return;
@@ -227,20 +251,23 @@ function mount(ctx, puzzle) {
 
   function finish() {
     done = true;
+    ctx.guide(null);
+    unhint();
     ctx.tell('You found every pair!');
-    els.forEach((el, i) => scope.after(250 + i * 60, () => nudge(scope, el, 'is-wiggle')));
-    scope.after(450 + els.length * 60 + 450, () => ctx.win(board));
+    scope.after(900, () => ctx.win(board));
   }
 
   cards.forEach((_, i) => label(i));
   board.append(...els);
   ctx.stage.append(root);
-  fit(scope, board, { n: cards.length, gap: 8, max: 160 });
-  if (ctx.first && ctx.level === 1 && !greeted.has(ctx.stage)) {
+  // A tighter gap keeps 72px shells for little hands on a full beach.
+  fit(scope, board, { n: cards.length, gap: ctx.baby && cards.length > 12 ? 2 : 8, max: 260 });
+  if (ctx.first && ctx.level <= 1 && !greeted.has(ctx.stage)) {
     greeted.add(ctx.stage);
     paw(cards[0].pair);
     ctx.tell('Tap the two paws.');
   } else ctx.tell(ASK[kind][ctx.first ? 1 : 0]);
+  ctx.guide(hint);
   // The app moves focus to the stage between rounds; hand it on to a real control.
   scope.after(0, () => { if (document.activeElement === ctx.stage) els[0].focus({ preventScroll: true }); });
 }

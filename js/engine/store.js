@@ -1,5 +1,5 @@
 // Storage. Lives entirely in this browser: there is no server and nothing is sent anywhere.
-import { apply, blank, compact, DAY, fold, START } from './keeper.js';
+import { apply, blank, compact, DAY, fold, gameOf, START } from './keeper.js';
 
 const ROOT = 'oona:v1';
 const AVATARS = ['cat', 'frog', 'duck', 'snail', 'crab', 'fish', 'moth', 'puffin'];
@@ -19,7 +19,7 @@ export function cleanRecord(raw) {
   const snap = blank(size);
   for (const [id, g] of entries(raw.snap.games)) {
     snap.games[id] = {
-      level: Math.round(num(g?.level, 1, 10, 1)), streak: num(g?.streak, 0, 1, 0), rough: num(g?.rough, 0, 1, 0), rounds: num(g?.rounds, 0, 1e7, 0),
+      level: Math.round(num(g?.level, 0, 10, 1)), day: num(g?.day, 0, 1e6, 0), streak: num(g?.streak, 0, 4, 0), rough: num(g?.rough, 0, 1, 0), rounds: num(g?.rounds, 0, 1e7, 0),
       clean: num(g?.clean, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0),
     };
   }
@@ -30,7 +30,7 @@ export function cleanRecord(raw) {
       (e.k === 'round' && SAFE.test(e.g) && Number.isFinite(e.s)) ||
       (e.k === 'trip' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
-  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0) }));
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0), ...(e.h ? { h: 1 } : {}) }));
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
@@ -47,7 +47,7 @@ export class Store {
   #disk; #records = new Map(); #states = new Map(); #raw = new Map();
   #saved = new Set(); #unsaved = new Set(); #lost = new Set(); #gone = null;
   volatile = false;
-  settings = { sound: true, voice: true };
+  settings = { sound: true, voice: true, quiet: false };
   current = null;
   constructor(disk) {
     this.#disk = disk;
@@ -67,7 +67,7 @@ export class Store {
   #sync() {
     let idx;
     try { idx = JSON.parse(this.#disk.getItem(ROOT)) ?? {}; } catch { return; }
-    for (const k of ['sound', 'voice']) if (typeof idx.settings?.[k] === 'boolean') this.settings[k] = idx.settings[k];
+    for (const k of ['sound', 'voice', 'quiet']) if (typeof idx.settings?.[k] === 'boolean') this.settings[k] = idx.settings[k];
     const ids = Array.isArray(idx.ids) ? idx.ids : [];
     this.#lost.clear();
     for (const id of ids) {
@@ -124,6 +124,25 @@ export class Store {
     return id;
   }
   create({ name, avatar, size }) { return this.#put(cleanRecord({ name, avatar, snap: blank(size), journal: [] })); }
+  // Changes the current child's name, picture or age. A new age starts every game afresh at that
+  // age's level; pictures found, days played and what is remembered all stay.
+  edit({ name, avatar, size }) {
+    this.refresh();
+    const rec = this.#records.get(this.current);
+    if (!rec) return;
+    const snap = structuredClone(this.state);
+    if (size && size !== snap.size) {
+      snap.size = size;
+      const start = blank(size);
+      for (const [id, g] of Object.entries(snap.games)) Object.assign(g, { level: gameOf(start, id).level, streak: 0, rough: 0, day: 0 });
+    }
+    const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, snap, journal: [] });
+    if (!next) return;
+    this.#records.set(this.current, next);
+    this.#states.delete(this.current);
+    this.#saveRecord(this.current);
+    this.#saveIndex();
+  }
   select(id) { this.refresh(); if (this.#records.has(id)) { this.current = id; this.#saveIndex(); } }
   remove(id) {
     this.refresh();

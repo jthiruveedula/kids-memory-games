@@ -197,155 +197,107 @@ function book(label, shown, bg, pieces) {
   return `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="${label.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${bg}${groups}</svg>`;
 }
 
+// One clear picture per game: a flat background and three solid parts that never cover each other
+// by accident. Parts not found yet are not drawn at all (css/art.css).
+const ground = (c, y = 214) => P(c, `M0 ${y}Q200 ${y - 20} 400 ${y}V260H0Z`);
+const gift = (x, y, w, h) => R('red', x, y, w, h, 5) + R('sun', x + w / 2 - 6, y, 12, h) + R('sun', x - 3, y + 8, w + 6, 10, 4) +
+  L('ink', `M${x + w / 2} ${y}q-20-22-16-2M${x + w / 2} ${y}q20-22 16-2`, 5);
+
 const PAGES = {
   shells: () => ({
-    bg: paper('shells') + C('sun', 200, 70, 46) + water(130) +
-      P('sand', 'M0 200C70 178 130 206 200 196C270 186 320 160 400 176V260H0Z'),
+    bg: paper('shells') + ground('sand'),
     pieces: [
-      // little Oona with her heap of shells
-      oona(78, 120, 0.620, { old: false }) +
-        many([['shell3', 26, 204, 0.360], ['shell5', 56, 222, 0.400], ['shell2', 90, 204, 0.400], ['shell4', 118, 226, 0.340], ['shell6', 34, 238, 0.320], ['shell', 74, 188, 0.380]], (n, x, y, s) => place(n, x, y, s)),
-      // the best one, handed over
-      L('foam', 'M122 100Q182 56 196 118', 5) + sparkle(158, 136, 1.200) + sparkle(236, 140, 0.900) + sparkle(204, 100, 0.700) +
-        place('shell', 197, 150, 0.580) + place('crab', 196, 204, 0.660),
-      // the crab, much later, wearing it
-      E('wood', 322, 228, 62, 10) + place('crab', 320, 186, 1.140) + G('rotate(8 320 122)', place('shell', 320, 126, 0.900)) +
-        sparkle(266, 110, 1) + sparkle(378, 130, 1.200),
+      // little Oona and her shells
+      oona(92, 172, 0.660, { old: false, flip: true }) + place('shell5', 64, 232, 0.480) + place('shell2', 118, 232, 0.480),
+      // the crab
+      place('crab', 290, 180, 1.700),
+      // wearing the best one as a hat
+      place('shell', 290, 98, 1.100),
     ],
   }),
   frogs: () => ({
-    bg: paper('frogs') + C('sun', 205, 46, 30) + water(160),
+    bg: paper('frogs') + water(204),
     pieces: [
-      // spring: asleep on her back
-      oona(76, 172, 0.660, { eye: 'closed' }) +
-        many([[52, 130, 0.400], [96, 134, 0.340]], (x, y, s) => place('frog', x, y, s) + L('leaf', `M${x - 9} ${y - 6}h6M${x + 3} ${y - 6}h6`, 3)) +
-        zed(108, 100, 0.900) + zed(124, 82, 1.300) +
-        many([[24, 34, 0.300], [66, 58, 0.220], [26, 86, 0.200], [112, 30, 0.240]], (x, y, s) => place('flower', x, y, s)),
-      // awake, far out: nothing but sea, a speck of land behind
-      P('plum', 'M136 160q12-14 26-8q10-8 22 8Z') + L('plum', 'M160 152v-14M160 138l-9 4M160 138l9 4', 3) + L('sea', 'M158 118q8-8 16 0q8-8 16 0M214 96q7-7 14 0q7-7 14 0', 3) +
-        E('moss', 204, 218, 44, 12) + place('frog', 204, 184, 0.780) + place('frog2', 160, 214, 0.480) +
-        L('ink', 'M204 138v-18M180 144l-10-14M228 144l10-14', 4),
+      // two frogs on her back
+      oona(196, 188, 1.150) + place('frog', 160, 114, 0.640) + place('frog2', 236, 116, 0.640),
+      // land, far behind
+      P('sand', 'M312 206Q350 170 396 206Z') + place('tree', 356, 164, 0.560),
       // the sea song
-      oona(326, 180, 0.720, { spout: true }) + notes(300, 84, 1.100) + notes(362, 56, 0.900, 'red') + notes(262, 46, 0.800, 'plum') +
-        place('frog3', 318, 138, 0.440) + place('frog', 356, 138, 0.460),
+      notes(64, 66, 1.600) + notes(322, 58, 1.300),
     ],
   }),
   fireflies: () => ({
-    bg: paper('fireflies') + water(176, 'sea2') +
-      many([[30, 30], [92, 56], [176, 24], [250, 44], [372, 28], [134, 90], [316, 76]], (x, y) => C('foam', x, y, 2)),
+    bg: paper('fireflies') + water(188, 'sea2'),
     pieces: [
-      // no moon: only dark clouds and a worried Oona
-      `<g>${P('navy', 'M10 66C-6 66-2 42 18 44C20 22 56 18 66 36C80 24 108 32 104 48C128 46 130 68 110 68Z')}${P('navy', 'M84 104C70 104 72 88 88 88C92 72 118 72 124 88C142 86 144 104 130 104Z')}</g>` +
-        oona(72, 186, 0.640, { eye: 'sad', smile: false, flip: true }),
+      // Oona against a big pale moon, so the dark whale reads on the night sky
+      C('foam', 108, 156, 84) + oona(110, 190, 0.880, { flip: true }),
       // the line of light
-      many([[136, 188], [158, 168], [184, 158], [212, 154], [238, 140], [256, 118], [278, 104]], (x, y) => C('amber', x, y, 10) + C('sun', x, y, 6.500) + C('foam', x, y, 3)) +
-        place('firefly', 168, 122, 0.460) + place('firefly', 232, 90, 0.400, true) +
-        L('amber', 'M140 206h20M188 188h24M232 176h18', 4),
+      many([[186, 132], [214, 108], [246, 94], [280, 88]], (x, y) => C('amber', x, y, 13) + C('sun', x, y, 9) + C('foam', x, y, 4)),
       // home
-      P('moss', 'M262 196C272 144 302 120 336 130C366 110 396 130 400 140V200Z') + P('leaf', 'M250 200C290 172 350 178 400 166V206Z') +
-        place('tree', 376, 118, 0.520) + place('house', 326, 118, 0.800) + place('lantern', 280, 160, 0.340) +
-        C('sun', 318, 130, 7) + oona(292, 216, 0.460, { flip: true }),
+      P('leaf', 'M278 214Q340 134 404 176V214Z') + place('house', 348, 140, 0.900),
     ],
   }),
   magpie: () => ({
-    bg: paper('magpie') + C('sun', 200, 130, 92) + water(196) ,
+    bg: paper('magpie') + ground('leaf', 230),
     pieces: [
       // off with the spoon
-      place('magpie', 68, 66, 0.940, true) + G('rotate(70 110 86)', place('spoon', 110, 92, 0.560)) +
-        L('wood', 'M14 108q22 6 40-6M8 86q10 2 18-2M30 126q16 2 30-10', 4),
-      // hat, key, bell in the nest
-      L('wood', 'M150 144H256', 9) + place('hat', 170, 84, 0.560) + place('key', 214, 90, 0.500) + place('bell', 246, 80, 0.480) +
-        P('wood', 'M150 100Q204 118 260 100Q252 144 204 144T150 100Z') + L('amber', 'M154 108Q204 128 256 108M168 124Q204 140 242 122M180 134l40-18M196 112l36 24', 3.500),
-      // birthday: everything back, wrapped
-      oona(298, 204, 0.860) +
-        many([[268, 134, 34, 32, 'red', 'sun'], [306, 120, 38, 46, 'sea', 'pink'], [348, 138, 30, 28, 'plum', 'sun']], (x, y, w, h, c, r) =>
-          R(c, x, y, w, h, 4) + R(r, x + w / 2 - 4, y, 8, h) + R(r, x - 2, y + 6, w + 4, 6, 3) +
-          L(r, `M${x + w / 2} ${y}q-18-18-12-2M${x + w / 2} ${y}q18-18 12-2`, 5)) +
-        place('candle', 325, 92, 0.440) + place('magpie', 372, 96, 0.580) + sparkle(276, 100, 1) + sparkle(366, 40, 1.200, 'red') +
-        L('red', 'M272 62l8 12M296 40l2 14M346 66l-8 12', 5),
+      place('magpie', 78, 80, 1.300, true) + place('spoon', 158, 92, 0.700),
+      // a hat, a key and a bell
+      place('hat', 214, 62, 0.660) + place('key', 286, 62, 0.660) + place('bell', 356, 62, 0.660),
+      // the birthday: all given back, wrapped
+      oona(176, 196, 0.920) + gift(312, 168, 66, 56),
     ],
   }),
   bridge: () => ({
-    bg: paper('bridge') + water(186) +
-      P('leaf', 'M0 160C40 146 100 148 142 160L134 186L148 204L130 236V260H0Z') +
-      P('leaf', 'M400 160C360 146 300 148 258 160L268 186L254 206L272 236V260H400Z') +
-      P('moss', 'M0 226C50 214 100 232 130 236V260H0ZM400 226C350 214 300 232 272 236V260H400Z') +
-      place('tree', 28, 130, 0.640) + place('tree', 376, 130, 0.640),
+    bg: paper('bridge') + water(200) +
+      P('leaf', 'M0 180H128L112 260H0Z') + P('leaf', 'M400 180H272L288 260H400Z'),
     pieces: [
       // the storm
-      P('navy', 'M118 66C90 66 94 30 124 34C128 4 178-2 192 22C210 2 252 10 250 34C290 26 300 66 270 66Z') +
-        P('stone', 'M140 70C120 70 126 50 146 52C152 36 184 38 188 52C206 44 224 58 214 70Z') +
-        P('sun', 'M196 56L168 112H190L176 160L226 94H202L220 56Z') +
-        L('sea', 'M118 84l-10 20M140 92l-8 16M252 82l-10 20M278 84l-8 16', 4) + L('ink', 'M200 176l-10 16l16 14l-14 18', 5),
-      // everyone carries one plank
-      place('frog', 58, 178, 0.480) + G('rotate(-8 58 148)', R('wood', 26, 144, 66, 11, 4)) +
-        place('crab', 112, 182, 0.460) + G('rotate(6 112 154)', R('amber', 82, 150, 62, 11, 4)) +
-        place('puffin', 326, 168, 0.620, true) + G('rotate(-5 326 134)', R('wood', 294, 132, 68, 11, 4)),
-      // soup on the finished bridge
-      many([[132], [156], [180], [204], [228], [252]], x => R('amber', x, 188, 21, 13, 3)) + L('wood', 'M134 201Q200 230 266 201', 8) +
-        P('red', 'M170 160H232Q228 190 201 190T170 160Z') + E('foam', 201, 160, 31, 7) + E('amber', 201, 161, 25, 4.500) +
-        L('foam', 'M188 148q-8-9 0-18M204 146q-8-9 0-18M220 148q-8-9 0-18', 5) +
-        place('spoon', 242, 164, 0.340) + place('cup', 146, 172, 0.260) + place('cup', 260, 178, 0.260, true),
+      P('navy', 'M150 72C122 72 126 36 156 40C160 10 210 4 224 28C242 14 284 24 278 48C308 46 308 72 282 72Z') +
+        P('sun', 'M208 58L186 104H206L194 140L238 88H216L232 58Z'),
+      // planks across
+      many([[120], [153], [186], [219], [252]], x => R('wood', x, 180, 28, 20, 4)),
+      // soup to share
+      P('red', 'M168 148H232Q228 180 200 180T168 148Z') + E('amber', 200, 148, 32, 7) +
+        place('frog', 62, 150, 0.740) + place('crab', 338, 154, 0.740),
     ],
   }),
   crab: () => ({
-    bg: paper('crab') + C('sun', 200, 54, 28) + water(150) +
-      P('navy', 'M-30 260C-30 130 70 96 190 96C270 96 330 114 352 138C368 118 372 100 368 84C352 82 338 70 340 52C358 52 370 62 374 76C380 60 392 50 410 52C408 72 396 84 382 86C396 160 390 220 380 260Z') +
-      P('leaf', 'M-10 260C-6 150 90 112 190 112C300 112 366 160 368 260Z') +
-      P('sand', 'M0 228C90 192 170 232 250 206C300 192 350 204 366 224L368 260H0Z') +
-      many([[20, 150], [384, 140], [392, 168]], (x, y) => C('stone', x, y, 3.500)),
+    bg: paper('crab') + ground('sand', 224),
     pieces: [
-      // lost
-      place('crab', 62, 208, 0.860) + L('red', 'M46 128C46 108 80 108 78 128C76 142 62 140 62 154', 8) + C('red', 62, 170, 5) +
-        place('tree', 40, 130, 0.520) + place('tree', 120, 104, 0.600) + place('mushroom', 120, 168, 0.400),
+      // a crab, lost
+      place('crab', 102, 180, 1.500),
       // left, left, forward
-      `<g>${R('foam', 142, 92, 118, 46, 12)}</g>` +
-        place('turn-left', 163, 115, 0.340) + place('turn-left', 201, 115, 0.340) + place('up', 239, 115, 0.340) +
-        P('foam', 'M188 137L200 156L210 137Z') + place('puffin', 208, 190, 0.660, true) +
-        L('wood', 'M118 232h14M148 236h14M178 232h12', 6),
+      R('navy', 18, 28, 180, 66, 14) + R('foam', 24, 34, 168, 54, 10) +
+        place('turn-left', 52, 61, 0.460) + place('turn-left', 108, 61, 0.460) + place('up', 164, 61, 0.460),
       // the first map
-      G('rotate(5 332 180)', R('wood', 270, 134, 124, 100, 8), R('foam', 270, 130, 124, 98, 8),
-        P('sea', 'M284 190C284 160 330 156 354 174C362 168 366 160 366 154L376 160L384 152C386 170 376 180 366 184C360 206 290 214 284 190Z'),
-        P('leaf', 'M300 174C308 146 350 148 356 176C338 170 318 170 300 174Z'), C('foam', 296, 188, 3.500),
-        L('red', 'M298 214h24v-16M322 198h22', 3.500), L('red', 'M340 160l12 12m0-12l-12 12', 4.500)) +
-        G('rotate(40 376 224)', R('amber', 370, 196, 12, 48, 3), P('ink', 'M370 244h12l-6 14Z')),
+      R('wood', 228, 54, 156, 134, 10) + R('foam', 236, 62, 140, 118, 6) +
+        P('sea', 'M250 128C250 92 310 88 340 112C354 104 356 92 354 82L364 92L374 82C378 106 368 124 354 126C346 156 256 164 250 128Z') +
+        L('red', 'M270 130h36v-22M306 108h22', 5) + L('red', 'M328 98l18 18m0-18l-18 18', 6),
     ],
   }),
   bottles: () => ({
-    bg: paper('bottles') + C('sun', 262, 70, 30) + water(166),
+    bg: paper('bottles') + water(208),
     pieces: [
-      // no hands: paper and pencil float by
-      oona(76, 168, 0.680, { eye: 'sad', smile: false, flip: true }) +
-        G('rotate(-12 50 78)', R('foam', 26, 50, 48, 58, 4), L('stone', 'M34 64h32M34 76h32M34 88h18', 3.500)) +
-        G('rotate(40 102 78)', R('amber', 96, 46, 12, 52, 3), R('pink', 96, 40, 12, 10, 4), P('ink', 'M96 98h12l-6 14Z')),
-      // hummed into bottles
-      notes(152, 96, 0.900) + notes(188, 130, 0.700, 'plum') + L('foam', 'M140 130Q180 66 212 138', 4) +
-        G('rotate(14 214 178)', place('bottle', 214, 176, 0.880)) + notes(214, 190, 0.360, 'red') +
-        L('sky', 'M178 214q12-8 24 0t24 0t24 0', 5),
+      // no hands to write with
+      oona(108, 188, 0.900, { flip: true }),
+      // a hummed letter in a bottle
+      notes(214, 92, 1.300) + G('rotate(18 250 184)', place('bottle', 250, 184, 1.100)),
       // HELLO from far away
-      P('sand', 'M276 216C290 170 340 160 400 162V232H276Z') + place('tree', 386, 128, 0.520) +
-        C('wood', 306, 138, 18) + P('red', 'M286 196Q290 154 308 154T328 196Z') + P('amber', 'M284 134Q306 100 330 134Z') +
-        C('ink', 300, 140, 2.600) + C('ink', 314, 140, 2.600) + L('ink', 'M300 148q7 7 14 0', 2.500) + L('red', 'M324 168Q346 160 350 140', 8) +
-        R('foam', 286, 46, 108, 46, 14) + P('foam', 'M314 90L318 112L338 90Z') +
-        '<text class="sc-word" x="340" y="79" font-size="28" text-anchor="middle">HELLO</text>',
+      R('navy', 254, 26, 134, 70, 18) + R('foam', 259, 31, 124, 60, 14) + P('navy', 'M326 92L352 124L354 92Z') +
+        '<text class="sc-word" x="321" y="74" font-size="36" text-anchor="middle">HELLO</text>' +
+        P('sand', 'M304 210Q350 168 400 204V210Z') + place('tree', 362, 168, 0.560),
     ],
   }),
   moth: () => ({
-    bg: paper('moth') + C('sun', 318, 56, 34) + water(150) + E('sky', 96, 206, 108, 46),
+    bg: paper('moth') + E('sky', 156, 206, 148, 48),
     pieces: [
-      // lands by the water
-      P('leaf', 'M0 150C40 128 90 140 120 156C90 170 30 172 0 180Z') + place('rock', 56, 144, 0.620) +
-        place('moth', 74, 92, 0.920) + L('plum', 'M18 40q26-4 34 16', 3) + place('flower', 14, 134, 0.400),
+      // a moth by the water
+      place('moth', 156, 90, 1.450) + place('rock', 36, 178, 0.640),
       // only her reflection
-      G('translate(98 205) scale(0.920 -0.680) translate(-50 -50)', P('plum', 'M48 36C34 16 4 18 5 38C6 58 30 60 48 52ZM52 36C66 16 96 18 95 38C94 58 70 60 52 52Z'),
-        P('wood', 'M48 52C30 50 14 62 20 78C28 92 46 80 48 62ZM52 52C70 50 86 62 80 78C72 92 54 80 52 62Z'),
-        E('sand', 50, 58, 10, 29), C('sand', 50, 36, 13), C('ink', 45, 35, 3.400), C('ink', 55, 35, 3.400)) +
-        L('foam', 'M38 186h34M112 200h40M50 228h22M124 232h24', 4),
-      // Oona holds still; two dance above her
-      oona(300, 196, 0.940) + L('foam', 'M198 232h38M352 240h36', 4) +
-        L('plum', 'M252 114C240 60 304 40 322 78S380 108 372 60', 3) +
-        place('moth', 262, 100, 0.520) + G('rotate(16 352 72)', place('moth', 352, 72, 0.520)) +
-        sparkle(306, 112, 0.900) + sparkle(232, 54, 1.100) + sparkle(386, 120, 0.800),
+      G('translate(156 206) scale(0.950 -0.620)', place('moth', 0, 0, 1)),
+      // Oona holds very still
+      oona(326, 208, 0.600) + sparkle(266, 60, 1.700, 'plum') + sparkle(44, 68, 1.400, 'plum'),
     ],
   }),
 };
@@ -387,8 +339,5 @@ export const introScene = n =>
 
 export const finale = () =>
   `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="${FINALE.join(' ')}">` +
-  sky() + C('amber', 200, 150, 118) + C('sun', 200, 150, 94) +
-  many([[34, 100, 'shell'], [62, 52, 'frog'], [126, 30, 'firefly'], [164, 52, 'magpie'], [236, 52, 'spoon'], [274, 30, 'crab'], [338, 52, 'bottle'], [366, 100, 'moth']], (x, y, n) =>
-    C('foam', x, y, 23) + place(n, x, y, 0.350)) +
-  water(192) + oona(200, 188, 1.320, { spout: false }) + islet(188, 136, 1) + place('puffin', 92, 130, 0.440) +
-  sparkle(98, 80, 1) + sparkle(312, 92, 1.200) + water(234, 'sea2') + '</svg>';
+  sky() + C('sun', 200, 128, 112) + water(206) + oona(196, 178, 1.480) + islet(182, 116, 1.150) +
+  sparkle(52, 56, 1.600) + sparkle(348, 52, 1.900) + '</svg>';

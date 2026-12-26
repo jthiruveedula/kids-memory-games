@@ -92,7 +92,11 @@ function mount(ctx, puzzle) {
   const row = h('div', { class: 'br-laid' });
   deck.append(row);
   const walker = pic(friend, 'br-walker');
+  const need = h('div', { class: 'br-need', 'aria-hidden': 'true' }, h('span'));
+  deck.append(need);
   const scene = h('div', { class: 'br-scene' },
+    h('div', { class: 'br-hill' }), pic('sun', 'br-sun'), pic('cloud', 'br-cloud'), pic('cloud', 'br-cloud br-cloud2'),
+    pic('tree', 'br-tree'), pic('house', 'br-house'), pic('fish', 'br-fish'),
     h('div', { class: 'br-bank br-left' }), deck, h('div', { class: 'br-bank br-right' }), walker);
   const tray = h('div', { class: 'br-tray', role: 'group', 'aria-label': 'Planks' });
   const spare = planks.map((n, i) => {
@@ -112,6 +116,30 @@ function mount(ctx, puzzle) {
     eq.replaceChildren(...parts.flatMap((p, k) => [k ? h('span', {}, '+') : null, h('span', { class: p === '?' ? 'br-ask' : 'br-part' }, p)]).filter(Boolean),
       h('span', {}, '='), h('span', { class: 'br-total' }, String(gap)));
     lift.setAttribute('aria-disabled', String(!laid.length || done));
+    // the empty part of the gap, drawn as well as counted
+    need.hidden = !space();
+    need.style.setProperty('--at', gap - space());
+    need.style.setProperty('--n', space());
+    need.firstChild.textContent = `${space()} left`;
+  }
+
+  // A plank laid against the gap: it shows what fits, or how far it sticks out.
+  let ghostEl = null;
+  function noGhost() {
+    ghostEl?.remove();
+    ghostEl = null;
+    deck.classList.remove('br-toolong');
+  }
+  function ghost(n, ms) {
+    noGhost();
+    const left = space(), over = n - left;
+    const el = h('div', { class: 'br-ghost', 'aria-hidden': 'true', style: { '--at': gap - left, '--n': n, '--fit': left } },
+      Array.from({ length: n }, (_, k) => h('span', { class: k < left ? 'br-cell' : 'br-cell br-out' })),
+      over > 0 ? h('span', { class: 'br-overby' }, `${over} too long`) : null);
+    ghostEl = el;
+    deck.append(el);
+    if (over > 0) deck.classList.add('br-toolong');
+    if (ms) scope.after(ms, () => { if (ghostEl === el) noGhost(); });
   }
 
   // Slide an element in from where its twin used to be.
@@ -122,13 +150,30 @@ function mount(ctx, puzzle) {
     nudge(scope, el, 'br-glide', 320);
   }
 
-  function hint() {
-    for (const el of root.querySelectorAll('.br-hint')) el.classList.remove('br-hint');
-    if (slips < 2 || done) return false;
-    const path = space() && fill(planks, space(), free());
-    if (path) spare[path[0]].classList.add('br-hint');
-    else lift.classList.add('br-hint');
-    return true;
+  function clearHints() {
+    for (const c of ['br-hint', 'br-dim', 'br-point']) for (const el of root.querySelectorAll(`.${c}`)) el.classList.remove(c);
+    noGhost();
+  }
+
+  // 1 points at a plank, 2 fades the others, 3 shows it lying in the gap.
+  function tips(step) {
+    if (done) return;
+    clearHints();
+    const path = fill(planks, space(), free());
+    if (!path) {
+      lift.classList.add('br-hint');
+      return ctx.tell('Lift the last plank.');
+    }
+    const i = path[0];
+    if (step === 1) {
+      nudge(scope, spare[i], 'br-point', 1000);
+      return ctx.tell(`${space()} to fill. Which plank fits?`);
+    }
+    for (const k of free()) if (!path.includes(k)) spare[k].classList.add('br-dim');
+    if (step === 2) return ctx.tell('These planks can fill the space.');
+    spare[i].classList.add('br-hint');
+    ghost(planks[i]);
+    ctx.tell(`Try the ${planks[i]} plank.`);
   }
 
   // Speaks up when the planks already laid can no longer lead to a full bridge.
@@ -138,7 +183,6 @@ function mount(ctx, puzzle) {
     const dead = left > 0 && !fill(planks, left, free());
     const speak = none || (dead && (slipped || slips >= 2));
     lift.classList.toggle('br-want', speak);
-    hint();
     if (speak) ctx.tell(none ? 'No plank fits now. Lift the last plank.' : 'Lift the last plank.');
     return speak;
   }
@@ -149,12 +193,13 @@ function mount(ctx, puzzle) {
     if (planks[i] > left) {
       slips++; clean = false;
       ctx.slip(b);
-      nudge(scope, b, 'br-bump', 400);
-      nudge(scope, deck, 'br-full', 600);
-      if (!check(true)) ctx.tell(`Too long. There ${left === 1 ? 'is 1 space' : `are ${left} spaces`} left.`);
+      nudge(scope, deck, 'br-full', 1000);
+      ghost(planks[i], 2500);
+      if (!check(true)) ctx.tell(`Too long by ${planks[i] - left}. ${left} ${left === 1 ? 'space' : 'spaces'} left.`);
       return;
     }
     const from = b.firstChild.getBoundingClientRect();
+    clearHints();
     laid.push(i);
     b.classList.add('used');
     b.disabled = true;
@@ -169,6 +214,7 @@ function mount(ctx, puzzle) {
   }
 
   function take(k) {
+    clearHints();
     const [i] = laid.splice(k, 1);
     const piece = row.children[k];
     const from = piece.firstChild.getBoundingClientRect();
@@ -188,7 +234,8 @@ function mount(ctx, puzzle) {
   function finish() {
     done = true;
     equation();
-    hint();
+    ctx.guide(null);
+    clearHints();
     lift.classList.remove('br-want');
     for (const b of [...spare, ...row.children]) b.setAttribute('aria-disabled', 'true');
     if (!clean || usedPair(laid.map(i => planks[i]), bond, gap)) ctx.mark(`bridge:${bond}+${gap - bond}`, clean);
@@ -198,12 +245,12 @@ function mount(ctx, puzzle) {
     if (!focused || focused === document.body || root.contains(focused)) row.lastElementChild.focus({ preventScroll: true });
     const nums = laid.map(i => planks[i]);
     ctx.tell(`${nums.slice(0, -1).join(', ')} and ${nums.at(-1)} make ${gap}!`);
-    scope.after(700, () => {
+    scope.after(200, () => {
       walker.style.setProperty('--walk', `${scene.clientWidth - walker.offsetWidth - 2 * walker.offsetLeft}px`);
       walker.classList.add('br-go');
-      [0, 2, 3, 2, 4].forEach((n, k) => scope.after(k * 280, () => audio.note(n, 0.2)));
+      [0, 2, 3, 2, 4].forEach((n, k) => scope.after(k * 200, () => audio.note(n, 0.2)));
     });
-    scope.after(2500, () => {
+    scope.after(1400, () => {
       ctx.win(walker);
       // a thought to take away, spoken only, after the cheer
       if (anotherWay(planks, gap)) scope.after(1200, () => audio.say('Can you make it another way?'));
@@ -215,7 +262,7 @@ function mount(ctx, puzzle) {
     const W = root.clientWidth, H = root.clientHeight;
     if (!W) return;
     const total = planks.reduce((s, n) => s + Math.max(n, 2.5), 0);
-    const unit = Math.min(H > 480 ? 64 : 44, (W - 72) / gap, (W * (W < 500 ? 2.2 : 1.6)) / total);
+    const unit = Math.min(H > 480 ? 72 : 44, (W - 72) / gap, (W * (W < 500 ? 2.2 : 1.6)) / total);
     let u = Math.max(12, Math.floor(unit));
     root.style.setProperty('--u', `${u}px`);
     // short screens: shrink until the last row of planks is on screen
@@ -229,6 +276,7 @@ function mount(ctx, puzzle) {
   size();
   equation();
   ctx.tell(ctx.first ? `Tap planks to fill ${gap} spaces so the ${friend} can cross.` : `Fill the gap so the ${friend} can cross.`);
+  ctx.guide(tips);
 }
 
 export default {

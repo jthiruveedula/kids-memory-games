@@ -42,13 +42,33 @@ export function fit(scope, box, { cols, rows, n, gap = 10, max = 150, ratio = 1,
       const waste = n ? c * r - n : 0;
       if (cell - waste * 3 > (best.score ?? -1e9)) best = { cell, c, r, score: cell - waste * 3 };
     }
-    box.style.setProperty('--cell', `${Math.floor(best.cell)}px`);
+    box.style.setProperty('--cell', `${Math.max(44, Math.floor(best.cell))}px`);
     box.style.setProperty('--cols', best.c);
     box.style.setProperty('--gap', `${gap}px`);
-    onSize?.(Math.floor(best.cell), best.c);
+    onSize?.(Math.max(44, Math.floor(best.cell)), best.c);
   };
   const ro = new ResizeObserver(run);
   ro.observe(box);
   scope.add(() => ro.disconnect());
   run();
+}
+
+// A button for grown-ups: it only acts after being held for `ms`. A small child's tap does nothing.
+export function hold(scope, props, ms, fn, ...kids) {
+  const b = h('button', { type: 'button', ...props }, ...kids, h('span', { class: 'hold-fill', 'aria-hidden': 'true' }));
+  b.classList.add('hold');
+  let timer = 0;
+  const start = () => {
+    if (timer) return;
+    b.classList.add('holding');
+    timer = setTimeout(() => { stop(); if (b.isConnected) fn(b); }, ms);
+  };
+  const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove('holding'); };
+  const key = e => e.key === 'Enter' || e.key === ' ';
+  scope.on(b, 'pointerdown', start);
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) scope.on(b, ev, stop);
+  scope.on(b, 'keydown', e => { if (key(e)) { e.preventDefault(); start(); } });
+  scope.on(b, 'keyup', e => { if (key(e)) stop(); });
+  scope.on(b, 'contextmenu', e => e.preventDefault());
+  return b;
 }

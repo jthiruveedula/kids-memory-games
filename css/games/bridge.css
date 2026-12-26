@@ -1,4 +1,4 @@
-.g-bridge { --u: 24px; --deck: 52px; justify-content: space-evenly; }
+.g-bridge { --u: 24px; --deck: 52px; --lift: 12px; justify-content: center; }
 .g-bridge .br-top { display: flex; align-items: center; justify-content: center; gap: var(--s-3); }
 .g-bridge .br-eq {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2);
@@ -6,37 +6,71 @@
   background: var(--c-paper); color: var(--c-ink); font-size: var(--t-l); font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .g-bridge .br-ask { min-width: 1.5em; border: 3px dashed var(--c-ink-soft); border-radius: var(--r-s); text-align: center; }
-.g-bridge .br-lift { min-width: 48px; min-height: 48px; }
+.g-bridge .br-lift { min-width: 48px; min-height: 48px; background: var(--k-teal); color: var(--c-paper); border-bottom-color: var(--c-ink); }
 .g-bridge .br-lift[aria-disabled="true"] { opacity: 0.35; }
 .g-bridge .br-lift .pic { display: block; width: 28px; height: 28px; margin: auto; }
 
 .g-bridge .br-scene {
-  position: relative; display: flex; align-items: flex-end; align-self: stretch;
-  flex: 0 1 190px; min-height: 108px;
+  position: relative; display: flex; align-items: flex-end; align-self: stretch; overflow: hidden;
+  flex: 1 1 0; min-height: 108px; max-height: 460px; border-radius: var(--r-l); container-type: size;
+  background: var(--a-foam);
 }
 .g-bridge .br-scene::before {
-  content: ""; position: absolute; inset: auto 0 0; height: 34px; background: var(--a-sea); border-radius: var(--r-m);
+  content: ""; position: absolute; inset: auto 0 0; height: calc(var(--lift) + 30px); background: var(--a-sea);
+}
+.g-bridge .br-hill {
+  position: absolute; left: -10%; right: -10%; bottom: calc(var(--lift) + 30px); height: 46%; border-radius: 50% 50% 0 0; background: var(--p-frogs);
+}
+.g-bridge .br-sun, .g-bridge .br-cloud, .g-bridge .br-tree, .g-bridge .br-house, .g-bridge .br-fish {
+  position: absolute; width: 56px; height: 56px; pointer-events: none;
+}
+.g-bridge .br-scene .pic svg { display: block; width: 100%; height: 100%; }
+.g-bridge .br-sun { top: 6%; right: 7%; width: 18cqh; height: 18cqh; }
+.g-bridge .br-cloud { top: 4%; left: 14%; width: 24cqh; height: 24cqh; }
+.g-bridge .br-cloud2 { top: 14%; left: 56%; width: 17cqh; height: 17cqh; }
+.g-bridge .br-tree { right: 3%; bottom: calc(var(--deck) + var(--lift) - 4px); width: 40cqh; height: 40cqh; }
+.g-bridge .br-house { left: 11%; bottom: calc(var(--deck) + var(--lift) - 4px); width: 30cqh; height: 30cqh; }
+.g-bridge .br-fish { left: 46%; bottom: 0; width: calc(var(--lift) + 16px); height: calc(var(--lift) + 16px); }
+/* small scenes keep only the sun and clouds, or nothing */
+@container (max-width: 640px) { .g-bridge .br-tree, .g-bridge .br-house { display: none; } }
+@container (max-height: 180px) {
+  .g-bridge .br-sun, .g-bridge .br-cloud, .g-bridge .br-tree, .g-bridge .br-house, .g-bridge .br-fish { display: none; }
 }
 .g-bridge .br-bank {
-  position: relative; flex: 1 1 0; min-width: 0; height: calc(var(--deck) + 8px);
-  background: var(--a-moss); border-top: 8px solid var(--a-leaf);
+  position: relative; flex: 1 1 0; min-width: 0; height: calc(var(--deck) + var(--lift));
+  background: var(--a-moss); border-top: 8px solid var(--a-leaf); box-sizing: border-box;
 }
-.g-bridge .br-left { border-radius: var(--r-s) var(--r-m) 0 var(--r-s); }
-.g-bridge .br-right { border-radius: var(--r-m) var(--r-s) var(--r-s) 0; }
+.g-bridge .br-left { border-radius: 0 var(--r-m) 0 0; }
+.g-bridge .br-right { border-radius: var(--r-m) 0 0 0; }
 .g-bridge .br-deck {
-  position: relative; flex: none; height: var(--deck); margin-bottom: 8px;
+  position: relative; flex: none; height: var(--deck); margin-bottom: var(--lift); background: var(--a-foam);
 }
+.g-bridge .br-need {
+  position: absolute; bottom: calc(100% + 4px); left: calc(var(--u) * var(--at)); width: calc(var(--u) * var(--n));
+  display: flex; justify-content: center; height: 12px; box-sizing: border-box; pointer-events: none;
+  border: 3px solid var(--c-ink); border-bottom: 0;
+}
+.g-bridge .br-need[hidden], .g-bridge .br-toolong .br-need { display: none; }
+.g-bridge .br-need span, .g-bridge .br-overby {
+  position: absolute; bottom: 12px; white-space: nowrap; padding: 0 var(--s-2); border-radius: var(--r-pill);
+  background: var(--c-paper); color: var(--c-ink); font-size: var(--t-s); font-weight: 800;
+}
+.g-bridge .br-ghost {
+  position: absolute; top: 0; left: calc(var(--u) * var(--at)); width: calc(var(--u) * var(--n)); height: var(--deck);
+  display: flex; z-index: 3; pointer-events: none;
+}
+.g-bridge .br-cell { flex: 1; box-sizing: border-box; border: 3px dashed var(--c-ink); }
+.g-bridge .br-out { background: var(--c-try); border-style: solid; }
+.g-bridge .br-overby { left: calc(var(--u) * var(--fit)); translate: -50% 0; bottom: calc(100% + 4px); border: 2px solid var(--c-try); }
 .g-bridge .br-marks { display: flex; height: 100%; }
 .g-bridge .br-marks span {
   width: var(--u); border: 2px dashed var(--c-ink-soft); border-inline-width: 1px; box-sizing: border-box;
 }
 .g-bridge .br-laid { position: absolute; inset: 0; display: flex; }
 .g-bridge .br-walker {
-  position: absolute; left: var(--s-1); bottom: calc(var(--deck) + 8px); width: 56px; height: 56px;
+  position: absolute; left: var(--s-1); bottom: calc(var(--deck) + var(--lift)); width: 56px; height: 56px; z-index: 2;
 }
-.g-bridge .br-walker svg { display: block; width: 100%; height: 100%; }
-.g-bridge .br-walker.br-go { transform: translateX(var(--walk)); transition: transform 1500ms var(--ease-in-out); }
-.g-bridge .br-walker.br-go svg { animation: br-waddle 300ms var(--ease-in-out) 5 alternate; }
+.g-bridge .br-walker.br-go { transform: translateX(var(--walk)); transition: transform 1100ms var(--ease-in-out); }
 
 .g-bridge .br-tray {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2) var(--s-3); align-self: stretch;
@@ -51,7 +85,7 @@
   border: 2px solid var(--a-ink); border-radius: 6px; overflow: hidden; background: var(--a-sand);
   box-shadow: 0 3px 0 var(--c-shade); pointer-events: none;
 }
-.g-bridge .br-units { display: flex; flex: 1; background: var(--a-wood); }
+.g-bridge .br-units { display: flex; flex: 1; background: var(--k-teal); }
 .g-bridge .br-unit { flex: 1; display: grid; place-items: center; }
 .g-bridge .br-unit + .br-unit { border-left: 2px solid var(--a-ink); }
 .g-bridge .br-unit::after {
@@ -59,34 +93,38 @@
 }
 .g-bridge .br-num { font-size: var(--t-m); font-weight: 800; line-height: 1.25; text-align: center; }
 .g-bridge .br-plank.used { visibility: hidden; }
-.g-bridge .br-plank:active .br-wood { transform: scale(0.96); }
+.g-bridge .br-plank:active .br-wood { transform: translateY(2px); }
+.g-bridge .br-dim { opacity: 0.4; }
 
 .g-bridge .br-glide { animation: br-glide var(--d-mid) var(--ease-out); z-index: 2; position: relative; }
-.g-bridge .br-bump { animation: br-bump 400ms var(--ease-in-out); }
-.g-bridge .br-full .br-marks { animation: br-blink 300ms var(--ease-in-out) 2; }
+.g-bridge .br-full .br-marks { animation: br-blink 1000ms var(--ease-in-out); }
 .g-bridge .br-hint .br-wood, .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want {
-  outline: 4px dashed var(--c-ink); outline-offset: 2px; animation: br-breathe 900ms var(--ease-in-out) infinite alternate;
+  outline: 4px dashed var(--c-ink); outline-offset: 2px; animation: br-breathe 1000ms var(--ease-in-out) infinite alternate;
 }
+.g-bridge .br-point .br-wood { animation: br-breathe 500ms var(--ease-in-out) 2 alternate; }
 
 @keyframes br-glide { from { transform: translate(var(--dx), var(--dy)); } }
-@keyframes br-bump { 30% { transform: translateY(-14px); } 55% { transform: translateY(-4px) rotate(-3deg); } 80% { transform: rotate(2deg); } }
-@keyframes br-blink { 50% { opacity: 0.3; } }
-@keyframes br-breathe { to { transform: scale(1.07); } }
-@keyframes br-waddle { from { transform: rotate(-7deg); } to { transform: translateY(-6px) rotate(7deg); } }
+@keyframes br-blink { 50% { opacity: 0.55; } }
+@keyframes br-breathe { to { transform: scale(1.06); } }
 @keyframes br-fade { from { opacity: 0; } }
 
+@media (min-width: 700px) and (min-height: 600px) {
+  .g-bridge { --deck: 72px; --lift: 48px; }
+  .g-bridge .br-walker { width: 104px; height: 104px; }
+  .g-bridge .br-num { font-size: var(--t-l); }
+}
 @media (max-height: 480px) {
-  .g-bridge { --deck: 44px; gap: var(--s-1); }
+  .g-bridge { --deck: 44px; --lift: 8px; gap: var(--s-1); }
   .g-bridge .br-eq { font-size: var(--t-m); }
   .g-bridge .br-lift { min-width: 44px; min-height: 44px; }
-  .g-bridge .br-scene { flex-basis: 96px; min-height: 90px; }
+  .g-bridge .br-scene { min-height: 96px; }
   .g-bridge .br-walker { width: 40px; height: 40px; }
   .g-bridge .br-tray { row-gap: var(--s-1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .g-bridge .br-glide, .g-bridge .br-bump { animation: br-fade 140ms; }
+  .g-bridge .br-glide { animation: br-fade 140ms; }
   .g-bridge .br-walker.br-go { transition: none; animation: br-fade 140ms; }
-  .g-bridge .br-walker.br-go svg, .g-bridge .br-full .br-marks, .g-bridge .br-hint .br-wood,
+  .g-bridge .br-full .br-marks, .g-bridge .br-hint .br-wood, .g-bridge .br-point .br-wood,
   .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want { animation: none; }
   .g-bridge .br-plank:active .br-wood { transform: none; }
 }
