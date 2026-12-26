@@ -28,6 +28,8 @@ textarea { width: 100%; resize: vertical; overflow-wrap: anywhere; }
 .row.start { justify-content: flex-start; }
 .pic { display: inline-block; line-height: 0; }
 .pic > svg { display: block; width: 100%; height: 100%; }
+/* A picture beside words needs its own size, or it grows to fill the button. Low weight, so any game can still set another. */
+:where(.btn) > .pic { flex: none; width: 30px; height: 30px; }
 .tile .pic { width: 78%; height: 78%; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
