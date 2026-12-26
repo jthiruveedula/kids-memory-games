@@ -14,8 +14,8 @@ test('the page has a strict content security policy and no inline code', () => {
   const csp = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i)?.[1] ?? '';
   for (const part of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "base-uri 'none'", "form-action 'none'"]) assert.ok(csp.includes(part), part);
   assert.ok(!/unsafe|\*|https?:/.test(csp));
-  assert.ok(html.indexOf('Content-Security-Policy') < html.search(/<(script|link)/), 'policy comes before any resource');
-  for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) assert.ok(/src="/.test(attrs) && !body.trim());
+  assert.ok(html.indexOf('Content-Security-Policy') < html.search(/<(script|link)/i), 'policy comes before any resource');
+  for (const [, attrs, body] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script[^>]*>/gi)) assert.ok(/src="/.test(attrs) && !body.trim());
   assert.ok(!/<style|\sstyle=|\son\w+=/i.test(html));
 });
 
