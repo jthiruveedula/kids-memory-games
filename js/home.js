@@ -1,5 +1,6 @@
 // The front page: index.html works on its own, this adds depth on scroll and the shape hunt.
-import { button, pic } from './engine/dom.js';
+import { button, draw, pic } from './engine/dom.js';
+import { place } from './art.js';
 
 const $ = (sel, from = document) => from.querySelector(sel);
 const SHAPES = [['circle', 'Circle, in the magnifying glass'], ['square', 'Square, behind the waterfall'], ['star', 'Star, on the door'], ['steps', 'Footprints, on the stepping stones']];
@@ -7,8 +8,24 @@ const SHAPES = [['circle', 'Circle, in the magnifying glass'], ['square', 'Squar
 const DEPTH = { sky: 0.16, hills: 0.05, friends: -0.03 };
 const clamp = v => Math.min(1, Math.max(0, v));
 
+// Two games have no painted card, so theirs is a scene built from the game drawings, framed 4:3 like the rest.
+const box = (c, x, y, w, h, r = 0) => `<rect class="f-${c}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`;
+const SCENES = {
+  magpie: () => box('sand', 0, 0, 560, 420) + box('wood', 30, 176, 500, 24, 10) + box('wood', 30, 356, 500, 24, 10) +
+    place('cup', 110, 126, 1.05) + place('key', 280, 128, 1.05) + place('bell', 450, 126, 1.05) + place('shell', 110, 306, 1.05) +
+    '<circle class="s-wood" cx="265" cy="304" r="44" fill="none" stroke-width="8" stroke-dasharray="18 16"/>' +
+    place('magpie', 440, 272, 1.8, true),
+  apple: () => box('sky', 0, 0, 560, 420) + place('sun', 470, 74, 1.1) + box('sea', 0, 300, 560, 120) +
+    box('moss', -30, 230, 190, 220, 40) + box('moss', 400, 230, 190, 220, 40) +
+    [158, 220, 344].map(x => box('wood', x, 232, 54, 26, 6)).join('') +
+    place('tree', 62, 150, 1.8) + place('puffin', 190, 180, 1.1) + place('apple', 470, 190, 0.9) + place('apple', 525, 204, 0.7),
+};
+const scene = name => draw(`<svg class="art" viewBox="0 0 560 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${SCENES[name]()}</svg>`);
+
 function decorate(root) {
-  for (const a of root.querySelectorAll('.game[data-pic]')) a.prepend(pic(a.dataset.pic));
+  for (const a of root.querySelectorAll('.game[data-pic]')) a.prepend(scene(a.dataset.pic));
+  // Oona floats over the painted world.
+  $('.world', root).append(pic('whale', 'hero-whale'));
   root.dataset.ready = '';
 }
 
@@ -27,13 +44,16 @@ function hunt(scope, root) {
   say();
 }
 
-export function home(scope) {
+export function home(scope, app) {
   const root = $('#home');
   if (!('ready' in root.dataset)) decorate(root);
   hunt(scope, root);
+  const sound = $('.sound-slot', root);
+  sound.replaceChildren(app.soundButton(scope));
+  scope.add(() => sound.replaceChildren());
 
   const layers = Object.entries(DEPTH).map(([name, depth]) => [$(`.layer.${name}`, root), depth]);
-  const drifts = [...root.querySelectorAll('.drift')];
+  const drifts = [...root.querySelectorAll('.drift:not(#hunt-picture)') /* the hunt holds things to tap */];
   const dusk = $('.dusk', root);
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const small = matchMedia('(max-width: 700px), (max-height: 460px)');

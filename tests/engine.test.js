@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { Scope } from '../js/engine/scope.js';
 import { seeded, int, shuffle, sample } from '../js/engine/random.js';
 import * as K from '../js/engine/keeper.js';
-import { Store, cleanRecord } from '../js/engine/store.js';
+import { Store, cleanRecord, AVATARS } from '../js/engine/store.js';
+import { fit } from '../js/engine/dom.js';
 
 const T = 20000 * K.DAY;
 const round = (s, g = 'shells', t = T) => ({ k: 'round', t, g, s });
@@ -215,4 +216,84 @@ test('children with the same name are numbered', () => {
   const s = new Store(disk());
   for (let i = 0; i < 3; i++) s.create(child('Explorer'));
   assert.deepEqual(s.profiles.map(p => p.name), ['Explorer', 'Explorer 2', 'Explorer 3']);
+});
+
+const play = (size, rounds, g = 'shells') => K.gameOf(K.fold(K.blank(size), rounds), g);
+const clean = (day, n = 1) => Array.from({ length: n }, () => round(0, 'shells', T + day * K.DAY));
+
+test('ages two and three start gently, and only in the gentle games', () => {
+  assert.equal(play('two', []).level, 0);
+  assert.equal(play('three', []).level, 1);
+  assert.equal(play('two', [], 'moth').level, 1);
+});
+
+test('a small child goes up only after four clean unaided rounds begun on an earlier day', () => {
+  assert.equal(play('two', clean(0, 12)).level, 0);
+  assert.equal(play('two', [...clean(0, 3), ...clean(1)]).level, 1);
+  assert.equal(play('two', [...clean(0, 4), ...clean(1)]).level, 1);
+  assert.equal(play('two', [...clean(0, 2), ...clean(1)]).level, 0);
+});
+
+test('a small child never passes level 1 or drops below 0', () => {
+  const many = Array.from({ length: 10 }, (_, d) => clean(d, 4)).flat();
+  assert.equal(play('two', many).level, 1);
+  assert.equal(play('three', Array.from({ length: 9 }, () => round(9))).level, 0);
+});
+
+test('helped rounds neither raise nor lower a small child', () => {
+  const helped = day => ({ ...round(0, 'shells', T + day * K.DAY), h: 1 });
+  const g = play('two', [...clean(0, 3), helped(1), helped(2)]);
+  assert.deepEqual([g.level, g.streak, g.clean], [0, 3, 5]);
+});
+
+test('level 0 and the quiet setting survive a reload and a backup code', () => {
+  const d = disk();
+  const a = new Store(d);
+  a.create({ name: 'A', avatar: 'cat', size: 'two' });
+  a.log({ ...round(0), h: 1 });
+  assert.equal(a.settings.quiet, false);
+  a.set('quiet', true);
+  const b = new Store(d);
+  assert.equal(b.settings.quiet, true);
+  assert.equal(K.gameOf(b.state, 'shells').level, 0);
+  const c = new Store(disk());
+  assert.ok(c.importCode(b.exportCode()));
+  assert.deepEqual(c.state, a.state);
+});
+
+test('every listed picture can be chosen', () => {
+  assert.equal(new Set(AVATARS).size, 8);
+  const s = new Store(disk());
+  for (const avatar of AVATARS) {
+    s.create({ name: avatar, avatar, size: 'little' });
+    assert.equal(s.profile.avatar, avatar);
+  }
+});
+
+test('editing a child keeps what was found; only a new age restarts levels', () => {
+  const d = disk();
+  const s = new Store(d);
+  s.create(child('Ann'));
+  s.log(round(0)); s.log(round(0)); s.log(trip);
+  s.edit({ name: 'Bea', avatar: 'duck' });
+  assert.deepEqual([s.profile.name, s.profile.avatar, s.state.games.shells.level], ['Bea', 'duck', 2]);
+  s.edit({ size: 'two' });
+  const g = new Store(d).state.games.shells;
+  assert.deepEqual([g.level, g.streak, g.trips, g.rounds], [0, 0, 1, 2]);
+  assert.equal(new Store(d).state.size, 'two');
+});
+
+test('fitted cells are never smaller than 44 pixels', () => {
+  const real = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  try {
+    const css = {};
+    let seen;
+    const box = { clientWidth: 100, clientHeight: 100, style: { setProperty: (k, v) => (css[k] = v) } };
+    fit({ add() {} }, box, { cols: 6, rows: 6, onSize: c => (seen = c) });
+    assert.equal(css['--cell'], '44px');
+    assert.equal(seen, 44);
+  } finally {
+    globalThis.ResizeObserver = real;
+  }
 });

@@ -20,8 +20,10 @@ textarea { width: 100%; resize: vertical; overflow-wrap: anywhere; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 52px; min-width: 52px; padding: var(--s-2) var(--s-5); border: 0; border-bottom: 4px solid var(--c-action-2); border-radius: var(--r-pill); background: var(--c-action); color: var(--c-on-action); font-size: var(--t-m); font-weight: 700; white-space: nowrap; }
 .btn.quiet { background: var(--c-paper); color: var(--c-ink); border: 2px solid var(--c-ink-soft); border-bottom-width: 4px; }
 .icon-btn { flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-bottom: 3px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); }
-.icon-btn.cue { animation: cue 1.6s var(--ease-in-out) 6; }
-@keyframes cue { 50% { transform: scale(1.18); } }
+.icon-btn.listen { width: 64px; height: 64px; }
+.icon-btn.listen .pic { width: 40px; height: 40px; }
+.icon-btn.cue { box-shadow: 0 0 0 4px var(--c-correct); animation: cue 1s var(--ease-in-out) 3; }
+@keyframes cue { 50% { transform: scale(1.06); } }
 .icon-btn .pic { width: 30px; height: 30px; }
 .tile { display: grid; place-items: center; width: var(--cell, 64px); height: var(--cell, 64px); min-width: 44px; min-height: 44px; border: 0; border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); }
 .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-3); }
@@ -44,12 +46,28 @@ textarea { width: 100%; resize: vertical; overflow-wrap: anywhere; }
 #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
 noscript { display: block; padding: var(--s-5); }
 
-.wobble { animation: wobble 420ms var(--ease-in-out); }
-@keyframes wobble { 20% { transform: translateX(-6px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+/* On a phone the picture and the round dots say where you are; the title stays for screen readers. */
+@media (max-width: 600px) {
+  .trip-bar { justify-content: space-between; }
+  .trip-bar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* A miss: a soft dip and a dashed edge. Nothing shakes, nothing moves. */
+.try-again { outline: 3px dashed var(--c-try); outline-offset: 2px; animation: try-again 500ms var(--ease-in-out); }
+@keyframes try-again { 50% { opacity: 0.55; } }
+
+/* A grown-up holds the button until it fills. */
+.hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; white-space: normal; }
+.hold-fill { position: absolute; inset: 0; background: var(--c-correct); opacity: 0.45; transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.hold.holding .hold-fill { transform: scaleX(1); transition: transform var(--hold, 3s) linear; }
 
 /* trip */
 .trip-view { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--paper); }
 .trip-view.dark { color: var(--c-on-sea); }
+.trip-view.baby .btn, .trip-view.done .btn { min-height: var(--tap); min-width: var(--tap); }
+.trip-view.night { background: var(--n-bg); color: var(--n-text); }
+.trip-view.night .btn { background: var(--n-card); color: var(--n-text); border-color: var(--n-soft); }
+.trip-view.night .btn:not(.quiet) { background: var(--n-moon); color: var(--c-ink); border-color: var(--n-soft); }
 .trip-bar h1 { font-size: var(--t-m); }
 .rounds { display: flex; gap: var(--s-2); align-items: center; }
 .round-pip { width: 14px; height: 14px; border-radius: var(--r-pill); border: 2px solid currentColor; }
@@ -79,7 +97,6 @@ noscript { display: block; padding: var(--s-5); }
 
 @media (prefers-reduced-motion: reduce) {
   .icon-btn.cue { animation: none; outline: 3px solid var(--c-focus-halo); }
-  .wobble { animation: blink 150ms linear; }
   .cheer.show { animation: blink 150ms linear; }
 }
 @keyframes blink { 50% { opacity: 0.6; } }

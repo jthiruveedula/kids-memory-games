@@ -32,21 +32,21 @@
   display: grid;
   place-items: center;
   border-radius: var(--r-m);
-  border: 3px solid var(--a-wood);
+  border: 3px solid var(--k-coral);
   box-sizing: border-box;
-  transition: transform var(--d-fast) var(--ease-in);
+  transition: transform var(--d-mid) var(--ease-in);
 }
 .g-shells .shells-back { background: var(--a-sand); box-shadow: 0 4px 0 var(--c-shade); }
 .g-shells .shells-front {
   background: var(--c-paper);
-  border-color: var(--a-sea);
+  border-color: var(--k-coral);
   transform: scaleX(0);
 }
 /* the flip: one side folds away, then the other unfolds */
 .g-shells .shells-card:not(.is-open, .is-found) .shells-back,
 .g-shells .shells-card:is(.is-open, .is-found) .shells-front {
   transform: scaleX(1);
-  transition: transform var(--d-mid) var(--ease-out) var(--d-fast);
+  transition: transform var(--d-mid) var(--ease-out) var(--d-mid);
 }
 .g-shells .shells-card:is(.is-open, .is-found) .shells-back { transform: scaleX(0); }
 .g-shells .shells-card:active:not(.is-found) { transform: scale(0.95); }
@@ -77,11 +77,10 @@
   box-sizing: border-box;
   padding: 2px;
   opacity: 0;
-  transform: scale(0.4);
-  transition: opacity var(--d-mid) var(--ease-out) var(--d-mid), transform var(--d-mid) var(--ease-out) var(--d-mid);
+  transition: opacity var(--d-mid) var(--ease-out) var(--d-mid);
 }
 .g-shells .shells-check .pic { display: block; width: 100%; height: 100%; }
-.g-shells .shells-card.is-found .shells-check { opacity: 1; transform: scale(1); }
+.g-shells .shells-card.is-found .shells-check { opacity: 1; }
 /* the helping paw on a first visit */
 .g-shells .shells-paw {
   display: none;
@@ -100,21 +99,22 @@
 }
 .g-shells .shells-paw .pic { width: 100%; height: 100%; }
 .g-shells .shells-card.is-paw:not(.is-open, .is-found) .shells-paw { display: block; }
-/* hint: a thick dashed ring that breathes */
-.g-shells .shells-card.is-hint::after {
+/* hints: point (one pulse), then fade the others and keep the ring */
+.g-shells .shells-card.is-hint::after,
+.g-shells .shells-card.is-point::after {
   content: '';
   position: absolute;
   inset: -4px;
   border: 4px dashed var(--c-ink);
   border-radius: var(--r-l);
-  animation: shells-breathe 1.2s var(--ease-in-out) infinite;
+  pointer-events: none;
+  animation: shells-breathe 1s var(--ease-in-out);
 }
-.g-shells .shells-card.is-wiggle { animation: shells-wiggle var(--d-slow) var(--ease-in-out); }
-@keyframes shells-wiggle {
-  25% { transform: rotate(-6deg); }
-  60% { transform: rotate(5deg); }
-}
-@keyframes shells-breathe { 50% { transform: scale(1.08); opacity: 0.6; } }
+.g-shells .shells-card.is-hint::after { animation-iteration-count: infinite; }
+.g-shells .shells-card.is-dim { opacity: 0.4; }
+.g-shells .shells-card.is-seen { animation: shells-seen 500ms var(--ease-in-out); }
+@keyframes shells-seen { 50% { opacity: 0.6; } }
+@keyframes shells-breathe { 50% { transform: scale(1.06); opacity: 0.6; } }
 
 @media (prefers-reduced-motion: reduce) {
   .g-shells .shells-back,
@@ -126,8 +126,9 @@
   }
   .g-shells .shells-card:not(.is-open, .is-found) .shells-front,
   .g-shells .shells-card:is(.is-open, .is-found) .shells-back { opacity: 0; transform: none; }
-  .g-shells .shells-check { transform: none; transition: opacity var(--d-fast) linear; }
-  .g-shells .shells-card.is-hint::after { animation: none; }
-  .g-shells .shells-card.is-wiggle { animation: none; }
+  .g-shells .shells-check { transition: opacity var(--d-fast) linear; }
+  .g-shells .shells-card.is-hint::after,
+  .g-shells .shells-card.is-point::after,
+  .g-shells .shells-card.is-seen { animation: none; }
   .g-shells .shells-card:active:not(.is-found) { transform: none; }
 }

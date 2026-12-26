@@ -48,7 +48,7 @@ function mount(ctx, { word, tiles }) {
   const ghost = level < START.middle;
   const blind = level >= 8;
   const Word = word[0].toUpperCase() + word.slice(1);
-  let looking = !blind, filled = 0, misses = 0, peeked = false, missed = false, slipped = false, done = false;
+  let looking = !blind, filled = 0, misses = 0, peeked = false, missed = false, done = false;
 
   const picture = h('div', { class: 'bt-pic', role: 'img', 'aria-label': word }, pic(word));
   const written = h('p', { class: 'bt-word' }, word);
@@ -62,17 +62,17 @@ function mount(ctx, { word, tiles }) {
   const slots = [...word].map(c => h('span', { class: 'bt-slot' }, h('span', { class: 'bt-letter' }, ghost ? c : '')));
   const row = h('div', { class: 'bt-slots', role: 'group' }, slots);
   const keys = tiles.map(c => button(scope, { class: 'tile bt-key', 'aria-label': `letter ${c}` }, (b, e) => choose(b, e.detail === 0), c));
-  const pad = h('div', { class: 'bt-keys', style: { '--cols': keys.length > 6 ? Math.ceil(keys.length / 2) : keys.length } }, keys);
+  const pad = h('div', { class: 'bt-keys', style: { '--cols': keys.length > (ctx.baby ? 3 : 6) ? Math.ceil(keys.length / 2) : keys.length } }, keys);
   const ready = button(scope, { class: 'btn bt-ready' }, (b, e) => hide(e.detail === 0), pic('check'), 'Ready');
   const deck = h('div', { class: 'bt-deck' }, pad, ready);
   const again = button(scope, { class: 'btn quiet bt-again' }, (b, e) => look(e.detail === 0), pic('eye'), 'Look again');
   const hear = button(scope, { class: 'icon-btn bt-hear', 'aria-label': 'Hear the word' }, () => {
     audio.tap();
     audio.say(word);
-    nudge(scope, picture, 'is-wiggle', 600);
+    nudge(scope, picture, 'is-call', 1000);
   }, pic('speaker'));
   const tools = h('div', { class: 'bt-tools' }, hear, !ghost && again);
-  const root = h('div', { class: `g g-bottles${ghost ? ' is-ghost' : ''}` },
+  const root = h('div', { class: `g g-bottles${ghost ? ' is-ghost' : ''}${ctx.baby ? ' is-baby' : ''}` },
     h('div', { class: 'bt' }, scene, h('div', { class: 'bt-work' }, row, deck, tools)));
   ctx.stage.append(root);
 
@@ -94,11 +94,29 @@ function mount(ctx, { word, tiles }) {
     slots[filled].firstChild.textContent = word[filled];
   }
 
+  const unguide = () => [ready, hear, again, ...keys].forEach(el => el.classList.remove('is-call', 'is-dim'));
+
+  // 1 point, 2 fade the rest, 3 show the letter in its place.
+  function guide(step) {
+    unguide();
+    if (done) return;
+    const target = looking ? ready : keys.find(k => !k.classList.contains('is-used') && k.textContent === word[filled]);
+    if (!target) return;
+    target.classList.add('is-call');
+    if (step > 1) [hear, again, ...keys].forEach(el => el.classList.toggle('is-dim', el !== target));
+    if (step > 2) {
+      if (!looking) hint();
+      ctx.tell(looking ? 'Tap Ready.' : 'Tap the glowing letter.');
+    }
+  }
+
   function hide(byKey) {
     if (done) return;
     looking = false;
     audio.tap();
+    unguide();
     paint();
+    ctx.guide(guide);
     ctx.tell(ghost ? 'Tap the letters. Copy the word.' : 'Now you build the word.');
     if (byKey) keys.find(k => !k.classList.contains('is-used'))?.focus();
   }
@@ -107,8 +125,11 @@ function mount(ctx, { word, tiles }) {
     if (done) return;
     looking = true;
     peeked = true;
-    if (!slipped) { slipped = true; ctx.slip(again); } else audio.tap();
+    ctx.helped();
+    audio.tap();
+    unguide();
     paint();
+    ctx.guide(guide);
     nudge(scope, paper, 'is-unroll', 500);
     ctx.tell('Looking is fine. Tap Ready when you know it.');
     if (byKey) ready.focus();
@@ -124,6 +145,7 @@ function mount(ctx, { word, tiles }) {
       if (misses >= 2) { hint(); ctx.tell('Try the glowing letter.'); }
       return;
     }
+    unguide();
     const onKey = byKey || document.activeElement === key;
     const from = key.getBoundingClientRect();
     keys.forEach(k => k.classList.remove('is-hint'));
@@ -148,6 +170,7 @@ function mount(ctx, { word, tiles }) {
 
   async function finish(slot) {
     done = true;
+    ctx.guide(null);
     ctx.mark(`spell:${word}`, !peeked && !missed);
     ctx.good(slot);
     // Asked before the letters and buttons hide, which would drop keyboard focus onto the page.
@@ -158,19 +181,19 @@ function mount(ctx, { word, tiles }) {
     if (keepFocus) hear.focus({ preventScroll: true });
     root.classList.remove('is-hidden');
     ctx.tell(`${Word}! Off it sails.`);
-    await scope.wait(900);
+    await scope.wait(300);
     bottle.classList.add('is-sailing');
-    await scope.wait(1300);
+    await scope.wait(1000);
     ctx.win(row);
   }
 
   scope.on(window, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !/^[a-z]$/i.test(e.key) || done) return;
     const c = e.key.toLowerCase();
-    if (looking) { nudge(scope, ready, 'is-wiggle', 600); return; }
+    if (looking) { nudge(scope, ready, 'is-call', 1000); return; }
     const key = keys.find(k => !k.classList.contains('is-used') && k.textContent === c);
     if (key) choose(key, false);
-    else { audio.tap(); nudge(scope, slots[filled], 'is-wiggle', 600); }
+    else { audio.tap(); nudge(scope, slots[filled], 'is-call', 1000); }
   });
 
   paint();
@@ -179,6 +202,7 @@ function mount(ctx, { word, tiles }) {
     ctx.tell('Spell the picture. The speaker says it.', { say: false });
     audio.say(`Spell ${word}`);
   }
+  ctx.guide(guide);
 }
 
 export default {

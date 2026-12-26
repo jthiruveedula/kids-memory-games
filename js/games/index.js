@@ -8,3 +8,6 @@ import bottles from './bottles.js';
 import moth from './moth.js';
 
 export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, moth];
+
+/* Small machines to play with. They are not part of the whale's story. */
+export const PLAYS = [];

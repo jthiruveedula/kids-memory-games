@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded, sample } from '../js/engine/random.js';
 import bridge, { fill, anotherWay, usedPair } from '../js/games/bridge.js';
-import crab, { begin, step, solve, simulate, hint } from '../js/games/crab.js';
+import crab, { begin, step, solve, simulate, hint, advise } from '../js/games/crab.js';
 
 for (const game of [bridge, crab]) {
   test(`${game.id}: every level and seed is solvable and JSON safe`, () => {
@@ -85,6 +85,14 @@ test('crab: the shell must be collected before home counts', () => {
 test('crab: hint keeps the good start and names the next card', () => {
   assert.deepEqual(hint(flat, ['right', 'down']), { at: 1, card: 'right' });
   assert.deepEqual(hint(flat, []), { at: 0, card: 'right' });
+});
+
+test('crab: advice follows plan, run, mend', () => {
+  assert.equal(advise(flat, [], false).kind, 'plan');
+  assert.deepEqual(advise(flat, ['right', 'down'], false), { kind: 'run', at: 1, card: 'right' });
+  assert.equal(advise(flat, ['right', 'down'], true).kind, 'fix');
+  assert.equal(advise(flat, ['right'], true).kind, 'next');
+  assert.equal(advise(flat, ['right', 'right'], false).kind, 'play');
 });
 
 test('crab: verify rejects broken puzzles', () => {

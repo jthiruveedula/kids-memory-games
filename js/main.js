@@ -1,13 +1,13 @@
 // Hash router. Every view gets a Scope that is disposed when the route changes.
 import { Scope } from './engine/scope.js';
-import { Store } from './engine/store.js';
+import { AVATARS, Store } from './engine/store.js';
 import { Audio } from './engine/audio.js';
 import { initFx } from './engine/fx.js';
 import { button, h, pic } from './engine/dom.js';
-import { GAMES } from './games/index.js';
+import { GAMES, PLAYS } from './games/index.js';
 import { map } from './views/map.js';
 import { book } from './views/book.js';
-import { who, firstRun } from './views/who.js';
+import { who } from './views/who.js';
 import { grownups } from './views/grownups.js';
 import { trip } from './trip.js';
 import { home } from './home.js';
@@ -72,7 +72,7 @@ function render(focus) {
   if (atHome) {
     root.replaceChildren();
     app.title('');
-    home(scope);
+    home(scope, app);
     if (homeTop !== null) scrollTo(0, homeTop);
     if (focus) document.querySelector('#home h1').focus({ preventScroll: true });
     return;
@@ -81,9 +81,10 @@ function render(focus) {
   const view = h('div', { class: 'view' });
   root.replaceChildren(view);
   scrollTo(0, 0);
-  const game = name === 'play' ? GAMES.find(g => g.id === id) : null;
-  if (!store.profile) firstRun(view, scope, app);
-  else if (game) trip(view, scope, app, game);
+  const game = name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
+  // Play comes first: a name and an age can be set later by a grown-up.
+  if (!store.profile) store.create({ name: 'Explorer', avatar: AVATARS[0], size: 'two' });
+  if (game) trip(view, scope, app, game);
   else if (name === 'book') book(view, scope, app);
   else if (name === 'who') who(view, scope, app);
   else if (name === 'grownups') grownups(view, scope, app);

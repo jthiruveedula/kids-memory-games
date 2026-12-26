@@ -28,6 +28,28 @@ const build = (game, level) => {
   return game.make(level, rng, (pool, n) => sample(rng, pool, n));
 };
 
+test('level 0: shells is two picture pairs, frogs two frogs and two notes', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    for (const game of [shells, frogs]) {
+      const rng = seeded(seed);
+      const p = game.make(0, rng, (pool, n) => sample(rng, pool, n));
+      assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+      assert.equal(game.verify(p, 0), true);
+      if (game === shells) {
+        assert.equal(p.cards.length, 4);
+        assert.ok(p.cards.every(c => c.face.t === 'pic' && c.key.startsWith('shell:')));
+      } else {
+        assert.equal(p.frogs.length, 2);
+        assert.equal(p.seq.length, 2);
+        assert.equal(new Set(p.seq).size, 2);
+        assert.equal(p.backwards, false);
+      }
+    }
+  }
+  assert.throws(() => shells.verify(build(shells, 1), 0), /shells:/);
+  assert.throws(() => frogs.verify(build(frogs, 1), 0), /frogs:/);
+});
+
 test('shells: verify rejects broken puzzles', () => {
   for (let level = 1; level <= 10; level++) {
     const p = build(shells, level);

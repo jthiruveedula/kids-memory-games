@@ -23,7 +23,7 @@
 .g-frogs.is-singing .frogs-sign { background: var(--c-paper); }
 .g-frogs .frogs-sign-pic,
 .g-frogs .frogs-sign-pic .pic { display: block; width: 24px; height: 24px; }
-.g-frogs .frogs-sign.is-on { animation: frogs-shake var(--d-slow) var(--ease-in-out); }
+.g-frogs .frogs-sign.is-on { animation: frogs-blink 500ms var(--ease-in-out); }
 .g-frogs .frogs-trail,
 .g-frogs .frogs-dots { display: flex; align-items: center; gap: var(--s-1); }
 .g-frogs .frogs-arrow { width: 28px; height: 28px; display: block; }
@@ -34,10 +34,10 @@
   border: 3px dashed var(--c-ink);
   border-radius: var(--r-pill);
   background: var(--c-paper);
-  transition: transform var(--d-fast) var(--ease-out);
+  transition: transform var(--d-mid) var(--ease-out);
 }
-.g-frogs .frogs-dot.is-heard { border-style: solid; background: var(--a-sun); transform: scale(1.15); }
-.g-frogs .frogs-dot.is-next { border-style: solid; border-width: 4px; transform: scale(1.15); }
+.g-frogs .frogs-dot.is-heard { border-style: solid; background: var(--a-sun); transform: scale(1.06); }
+.g-frogs .frogs-dot.is-next { border-style: solid; border-width: 4px; border-color: var(--k-leaf); }
 .g-frogs .frogs-dot.is-filled { border-style: solid; }
 .g-frogs .frogs-dot .pic { display: block; width: 100%; height: 100%; }
 
@@ -76,7 +76,7 @@
   position: absolute;
   inset: 55% 2% 3%;
   border-radius: 50%;
-  background: var(--a-moss);
+  background: var(--k-leaf);
   border: 3px solid var(--c-ink);
   transition: transform var(--d-mid) var(--ease-out);
 }
@@ -98,8 +98,8 @@
   transition: transform var(--d-mid) var(--ease-out);
 }
 .g-frogs .frogs-art { display: block; width: 100%; height: 100%; }
-.g-frogs .frogs-pad.is-on .frogs-body { transform: scale(1.18, 1.14); transition-duration: var(--d-fast); }
-.g-frogs .frogs-pad.is-on .frogs-lily { transform: scale(1.1); }
+.g-frogs .frogs-pad.is-on .frogs-body { transform: scale(1.06); }
+.g-frogs .frogs-pad.is-on .frogs-lily { background: var(--a-sun); }
 .g-frogs .frogs-note {
   position: absolute;
   top: 0;
@@ -107,15 +107,13 @@
   width: 36%;
   height: 36%;
   opacity: 0;
-  transform: translateY(40%) scale(0.6);
-  transition: opacity var(--d-fast) var(--ease-out), transform var(--d-mid) var(--ease-out);
+  transition: opacity var(--d-mid) var(--ease-out);
   pointer-events: none;
 }
-.g-frogs .frogs-pad.is-on .frogs-note { opacity: 1; transform: none; }
+.g-frogs .frogs-pad.is-on .frogs-note { opacity: 1; }
 .g-frogs .frogs-pad:active .frogs-body { transform: scale(0.94); }
 .g-frogs.is-singing .frogs-pad { cursor: default; }
 .g-frogs.is-singing .frogs-pad:not(.is-on) .frogs-body { opacity: 0.8; }
-.g-frogs .frogs-pad.is-shy .frogs-body { animation: frogs-shake var(--d-slow) var(--ease-in-out); }
 .g-frogs .frogs-paw {
   position: absolute;
   left: 50%;
@@ -132,29 +130,37 @@
   pointer-events: none;
 }
 .g-frogs .frogs-paw .pic { display: block; width: 100%; height: 100%; }
-.g-frogs .frogs-pad.is-hint .frogs-paw { opacity: 1; animation: frogs-point 1.2s var(--ease-in-out) infinite; }
+.g-frogs .frogs-pad.is-hint .frogs-paw { opacity: 1; animation: frogs-point 1s var(--ease-in-out) infinite; }
+.g-frogs .frogs-pad.is-point::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px dashed var(--c-ink);
+  border-radius: var(--r-l);
+  pointer-events: none;
+  animation: frogs-point 1s var(--ease-in-out);
+}
+.g-frogs .frogs-pad.is-dim { opacity: 0.4; }
 .g-frogs .frogs-again { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; flex: none; }
 .g-frogs .frogs-again-pic { display: block; width: 24px; height: 24px; }
 .g-frogs.is-singing .frogs-again { opacity: 0.55; }
+.g-frogs.is-baby .frogs-again { min-width: var(--tap); min-height: var(--tap); }
+/* no words for the youngest: kept for screen readers only */
+.g-frogs.is-little .frogs-sign-text,
+.g-frogs.is-little .frogs-again-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-@keyframes frogs-shake {
-  30% { transform: rotate(-5deg); }
-  70% { transform: rotate(5deg); }
-}
-@keyframes frogs-point { 50% { transform: translateY(-20%); } }
+@keyframes frogs-blink { 50% { opacity: 0.6; } }
+@keyframes frogs-point { 50% { transform: scale(1.06); } }
 
 @media (prefers-reduced-motion: reduce) {
   .g-frogs .frogs-dot,
   .g-frogs .frogs-lily,
   .g-frogs .frogs-body { transition: none; }
   .g-frogs .frogs-dot.is-heard,
-  .g-frogs .frogs-dot.is-next,
   .g-frogs .frogs-pad.is-on .frogs-body,
-  .g-frogs .frogs-pad.is-on .frogs-lily,
   .g-frogs .frogs-pad:active .frogs-body { transform: none; }
-  .g-frogs .frogs-note { transform: none; transition: opacity var(--d-fast) linear; }
-  .g-frogs .frogs-pad.is-on .frogs-lily { background: var(--a-sun); }
+  .g-frogs .frogs-note { transition: opacity var(--d-fast) linear; }
   .g-frogs .frogs-sign.is-on,
-  .g-frogs .frogs-pad.is-shy .frogs-body,
+  .g-frogs .frogs-pad.is-point::after,
   .g-frogs .frogs-pad.is-hint .frogs-paw { animation: none; }
 }

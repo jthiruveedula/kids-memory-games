@@ -41,3 +41,21 @@ test('moth: verify rejects broken puzzles', () => {
   assert.throws(() => moth.verify({ ...p, cells: p.cells.map(() => 0) }, 6));
   assert.throws(() => moth.verify({ ...p, cells: [9, ...p.cells.slice(1)] }, 6));
 });
+
+test('bottles and moth: asking for help is never a slip', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const id of ['bottles', 'moth']) {
+    const code = await readFile(new URL(`../js/games/${id}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(code, /ctx\.slip\((again|peek)\)/);
+    assert.match(code, /ctx\.helped\(\)/);
+  }
+});
+
+test('bottles and moth: 44px targets fit a 296px stage at every level', () => {
+  for (let level = 1; level <= 10; level++) {
+    const n = fresh(bottles, level).tiles.length;
+    const cols = n > 6 ? Math.ceil(n / 2) : n;
+    assert.ok(cols * 44 + (cols - 1) * 6 <= 296);
+    assert.ok(2 * fresh(moth, level).depth * 44 + 32 <= 296);
+  }
+});

@@ -8,11 +8,15 @@ const LENGTH = [2, 3, 3, 4, 5, 6, 4, 5, 6, 7];
 const BACKWARDS_FROM = 7;
 const NAMES = ['frog1', 'frog2', 'frog3', 'frog4', 'frog5', 'frog6'];
 
+// Level 0 is for the youngest: two frogs, two notes.
+const frogsFor = level => level === 0 ? 2 : at(FROGS, level);
+const lengthFor = level => level === 0 ? 2 : at(LENGTH, level);
+
 function make(level, rng) {
-  const frogs = NAMES.slice(0, at(FROGS, level));
+  const frogs = NAMES.slice(0, frogsFor(level));
   const all = frogs.map((_, i) => i);
   const seq = [];
-  for (let i = 0; i < at(LENGTH, level); i++) {
+  for (let i = 0; i < lengthFor(level); i++) {
     // Little ones never get the same frog twice running; older ones never three times.
     const last = seq[i - 1];
     const banned = level <= 4 || last === seq[i - 2] ? last : undefined;
@@ -27,9 +31,9 @@ const answer = p => p.backwards ? [...p.seq].reverse() : p.seq;
 function verify(puzzle, level) {
   const fail = why => { throw new Error(`frogs: ${why}`); };
   const { frogs, seq, backwards } = puzzle;
-  if (frogs?.length !== at(FROGS, level)) fail('wrong number of frogs');
+  if (frogs?.length !== frogsFor(level)) fail('wrong number of frogs');
   if (new Set(frogs).size !== frogs.length || !frogs.every(f => NAMES.includes(f))) fail('unknown or repeated frog');
-  if (seq?.length !== at(LENGTH, level)) fail('wrong song length');
+  if (seq?.length !== lengthFor(level)) fail('wrong song length');
   if (!seq.every(i => Number.isInteger(i) && i >= 0 && i < frogs.length)) fail('the song names a missing frog');
   if (new Set(seq).size < 2) fail('the song needs at least two frogs');
   if (backwards !== level >= BACKWARDS_FROM) fail('wrong direction for this level');
@@ -46,21 +50,24 @@ function mount(ctx, puzzle) {
   const { frogs, seq, backwards } = puzzle;
   const want = answer(puzzle);
   let step = 0, slips = 0, singing = true, done = false, song = scope.child();
-  let lastFrog = -1, lastAt = 0;
+  let lastFrog = -1, lastAt = 0, hinted = 0;
+  const little = ctx.level === 0;
 
   const signPic = h('span', { class: 'frogs-sign-pic' });
-  const signText = h('span', {});
+  const signText = h('span', { class: 'frogs-sign-text' });
   const sign = h('p', { class: 'frogs-sign' }, signPic, signText);
   // One dot per note. It fills left to right, or right to left when singing backwards.
   const dots = seq.map(() => h('span', { class: 'frogs-dot' }));
   const trail = h('div', { class: `frogs-trail${backwards ? ' is-back' : ''}`, role: 'img' },
     backwards && draw(svg('left'), 'frogs-arrow'),
     h('span', { class: 'frogs-dots' }, dots),
-    !backwards && draw(svg('right'), 'frogs-arrow'));
+    !backwards && !little && draw(svg('right'), 'frogs-arrow'));
   const again = button(scope, { class: 'btn quiet frogs-again' }, () => {
     if (singing || done) { bounce(sign); audio.tap(); return; }
+    // Hearing it again is help: progress stays where it is.
+    ctx.helped();
     sing(300);
-  }, draw(svg('replay'), 'frogs-again-pic'), h('span', {}, 'Hear it again'));
+  }, draw(svg('replay'), 'frogs-again-pic'), h('span', { class: 'frogs-again-text' }, 'Hear it again'));
 
   // The board is measured; the lilies inside it wrap to the columns that fit chose.
   const board = h('div', { class: 'frogs-board' });
@@ -72,7 +79,7 @@ function mount(ctx, puzzle) {
     h('span', { class: 'frogs-body' }, draw(svg(name), 'frogs-art')),
     draw(NOTE, 'frogs-note'),
     h('span', { class: 'frogs-paw' }, draw(svg('paw')))));
-  const root = h('div', { class: 'g g-frogs' },
+  const root = h('div', { class: `g g-frogs${little ? ' is-little' : ''}${ctx.baby ? ' is-baby' : ''}` },
     h('div', { class: 'frogs-top' }, sign, trail), board, again);
 
   // Restart a one-shot class even when the same thing is tapped very fast.
@@ -94,7 +101,20 @@ function mount(ctx, puzzle) {
     root.classList.toggle('is-singing', singing);
     signPic.replaceChildren(draw(svg(singing ? 'eye' : 'paw')));
     signText.textContent = singing ? (backwards ? 'Listen, then backwards' : 'Listen and look') : backwards ? 'Your turn: backwards' : 'Your turn';
-    for (const el of [...pads, again]) el.setAttribute('aria-disabled', String(singing));
+    again.setAttribute('aria-disabled', String(singing));
+    // No hints while the frogs are the ones singing.
+    ctx.guide(singing || done ? null : hint);
+  }
+
+  // 1 points at the next frog, 2 fades the others, 3 sings it and puts a paw on it.
+  function hint(stage) {
+    if (singing || done) return;
+    hinted = stage;
+    progress();
+    if (stage > 2) {
+      croak(want[step]);
+      ctx.tell('Tap the frog with the paw.');
+    }
   }
 
   function progress() {
@@ -107,15 +127,30 @@ function mount(ctx, puzzle) {
       d.replaceChildren(...(filled ? [draw(svg(frogs[want[k]]))] : []));
     });
     trail.setAttribute('aria-label', `${backwards ? 'Backwards' : 'Same order'}: ${step} of ${seq.length} frogs`);
-    pads.forEach((p, i) => p.classList.toggle('is-hint', !singing && !done && slips >= 2 && want[step] === i));
+    const mine = !singing && !done;
+    pads.forEach((p, i) => {
+      const next = want[step] === i;
+      p.classList.toggle('is-point', mine && hinted === 1 && next);
+      p.classList.toggle('is-dim', mine && hinted >= 2 && !next);
+      p.classList.toggle('is-hint', mine && (hinted >= 3 || slips >= 2) && next);
+    });
   }
 
+  const yourTurn = () => {
+    dots.forEach(d => d.classList.remove('is-heard'));
+    turn(false);
+    progress();
+    ctx.tell(slips >= 2 ? 'Tap the frog with the paw.'
+      : backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
+  };
+
+  // Plays the whole song. The frogs already sung back stay sung.
   async function sing(lead) {
     song.dispose();
     song = scope.child();
     const mine = song;
-    step = 0;
     lastFrog = -1;
+    dots.forEach(d => d.classList.remove('is-heard'));
     turn(true);
     progress();
     await mine.wait(lead);
@@ -124,17 +159,21 @@ function mount(ctx, puzzle) {
       croak(seq[i]);
       await mine.wait(720);
     }
-    dots.forEach(d => d.classList.remove('is-heard'));
-    turn(false);
-    progress();
-    ctx.tell(slips >= 2 ? 'Tap the frog with the paw.'
-      : backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
+    yourTurn();
+  }
+
+  // A tap while they sing goes straight to the child's turn.
+  function skip() {
+    if (!singing || done) return;
+    song.dispose();
+    song = scope.child();
+    yourTurn();
   }
 
   function tap(i) {
     if (done) { croak(i); return; }
-    if (singing) { bounce(sign); bounce(pads[i], 'is-shy'); return; }
     croak(i);
+    if (singing) { skip(); return; }
     // Small fingers often tap twice. A quick repeat that does not fit is not an answer.
     const now = performance.now();
     const repeat = i === lastFrog && now - lastAt < 600;
@@ -153,6 +192,7 @@ function mount(ctx, puzzle) {
       return;
     }
     step++;
+    hinted = 0;
     progress();
     if (step === want.length) finish();
   }
@@ -164,14 +204,15 @@ function mount(ctx, puzzle) {
     signText.textContent = 'What a choir!';
     ctx.good(trail);
     ctx.tell('You sang the whole song!');
-    pads.forEach((_, i) => scope.after(600 + i * 130, () => croak(i)));
-    scope.after(600 + pads.length * 130 + 600, () => ctx.win(board));
+    pads.forEach((_, i) => scope.after(150 + i * 180, () => croak(i)));
+    scope.after(1300, () => ctx.win(board));
   }
 
   board.append(lilies);
   lilies.append(...pads);
+  scope.on(board, 'click', e => { if (e.target === board || e.target === lilies) skip(); });
   ctx.stage.append(root);
-  fit(scope, board, { n: pads.length, gap: 10, max: 180 });
+  fit(scope, board, { n: pads.length, gap: 10, max: 280 });
   turn(true);
   progress();
   const newTrick = ctx.level === BACKWARDS_FROM;
