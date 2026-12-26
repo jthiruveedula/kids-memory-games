@@ -1,0 +1,105 @@
+/* Front page: four painted worlds joined by waves. */
+.in-app #home, html:not(.in-app) #app, html:not(.in-app) #fx { display: none; }
+
+#home { --wave: clamp(14px, 3vw, 44px); --side: max(var(--s-4), env(safe-area-inset-left), env(safe-area-inset-right)); }
+#home img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#home .btn { text-decoration: none; }
+.btn.big { min-height: 64px; padding-inline: var(--s-7); font-size: var(--t-l); }
+.inner { max-width: 72rem; margin-inline: auto; padding: var(--s-5) var(--side) var(--s-8); }
+.inner h2 { font-size: var(--t-xl); }
+.lead { max-width: 38rem; margin-top: var(--s-2); font-size: var(--t-m); }
+
+.wave { position: absolute; left: 0; width: 100%; height: var(--wave); pointer-events: none; }
+.wave.low { bottom: -3px; fill: var(--ground); }
+.wave.high { top: -3px; fill: var(--above); transform: scale(-1); }
+
+/* hero */
+.hero { --ground: var(--c-paper); padding-bottom: var(--s-5); }
+.world { position: relative; overflow: clip; aspect-ratio: 1600 / 680; width: 100%; max-height: 66vh; max-height: 66svh; background: var(--a-sky); }
+.layer { position: absolute; inset: 0; will-change: transform; }
+#home .layer img { object-position: 50% 78%; }
+.welcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4) var(--s-6); max-width: 72rem; margin-inline: auto; padding: var(--s-2) var(--side) 0; }
+.welcome > div { flex: 1 1 20rem; }
+.welcome h1 { font-size: var(--t-xxl); }
+.welcome p { margin-top: var(--s-1); font-size: var(--t-m); }
+
+/* worlds */
+.scene { position: relative; overflow: clip; aspect-ratio: 16 / 9; background: var(--ground); }
+.drift { position: absolute; inset: -4% 0; will-change: transform; }
+#home img.drift { height: 108%; }
+.learn { --above: var(--c-paper); --ground: var(--p-frogs); background: var(--ground); }
+.hunt { --above: var(--p-frogs); --ground: var(--a-moss); background: var(--ground); color: var(--c-on-sea); }
+.night { --above: var(--a-moss); --ground: var(--c-night); background: var(--ground); color: var(--c-on-sea); }
+
+.tries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-5); }
+#home .tries img { height: auto; aspect-ratio: 4 / 3; border-radius: var(--r-l); }
+.tries summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 52px; padding-block: var(--s-2); font-size: var(--t-m); font-weight: 700; line-height: 1.25; cursor: pointer; list-style: none; touch-action: manipulation; }
+.tries summary::-webkit-details-marker { display: none; }
+.tries summary::after { content: ""; flex: none; width: 12px; height: 12px; margin-right: var(--s-1); border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
+.tries details[open] summary::after { transform: translateY(3px) rotate(225deg); }
+
+.hide-spot { position: absolute; width: max(48px, 11%); aspect-ratio: 1; translate: -50% -50%; border: 0; border-radius: var(--r-pill); background: none; }
+.hide-spot::after { content: ""; position: absolute; inset: 0; border: 5px solid var(--c-focus-halo); border-radius: inherit; opacity: 0; scale: 0.8; transition: opacity var(--d-slow) var(--ease-out), scale var(--d-slow) var(--ease-out); }
+.hide-spot[aria-pressed="true"]::after { opacity: 1; scale: 1; }
+.hide-spot.circle { left: 23.8%; top: 15.3%; }
+.hide-spot.square { left: 55.9%; top: 15.3%; }
+.hide-spot.star { left: 32.4%; top: 61.1%; }
+.hide-spot.steps { left: 67.2%; top: 86.1%; }
+.found { min-height: 1.4em; margin-block: var(--s-2) var(--s-7); font-size: var(--t-m); font-weight: 700; }
+
+.games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-4); margin-top: var(--s-5); }
+.game { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); height: 100%; padding: var(--s-4); border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--paper); color: var(--c-ink); text-align: center; text-decoration: none; touch-action: manipulation; }
+.game img, .game .pic { width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: var(--r-m); object-fit: cover; }
+.game .pic { padding: 8%; }
+.game b { display: block; font-size: var(--t-m); line-height: 1.2; }
+.game.shells { --paper: var(--p-shells); }
+.game.frogs { --paper: var(--p-frogs); }
+.game.fireflies { --paper: var(--p-fireflies); color: var(--c-on-sea); }
+.game.magpie { --paper: var(--p-magpie); }
+.game.bridge { --paper: var(--p-bridge); }
+.game.crab { --paper: var(--p-crab); }
+.game.bottles { --paper: var(--p-bottles); }
+.game.moth { --paper: var(--p-moth); }
+.game:active { translate: 0 2px; }
+@media (hover: hover) { .game:hover { translate: 0 -2px; } }
+
+.night picture { position: absolute; inset: 0; }
+.night .dusk { opacity: 0; }
+.night .inner { padding-bottom: max(var(--s-8), env(safe-area-inset-bottom)); }
+.night .btn { margin-block: var(--s-5) var(--s-7); }
+.facts { margin-top: var(--s-2); }
+.facts li + li { margin-top: var(--s-1); }
+
+.inner > *, .tries > li { transition: opacity var(--d-slow) var(--ease-out), translate var(--d-slow) var(--ease-out); }
+.later { opacity: 0; translate: 0 18px; }
+
+@media (max-width: 900px) {
+  .tries { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .tries { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+  .tries li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-items: center; gap: var(--s-4); }
+  .games { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); }
+  .game { padding: var(--s-3) var(--s-2); }
+}
+/* the phone pictures: same media query as in index.html */
+@media (max-width: 700px) and (orientation: portrait) {
+  .world { aspect-ratio: 900 / 765; }
+  .hunt .scene { aspect-ratio: 4 / 3; }
+  .night .scene { aspect-ratio: 900 / 836; }
+  .welcome .btn { width: 100%; }
+  .hide-spot.circle { left: 21.8%; }
+  .hide-spot.square { left: 64.5%; }
+  .hide-spot.star { left: 33.2%; }
+  .hide-spot.steps { left: 79.6%; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .welcome { flex-wrap: nowrap; }
+  .welcome h1 { font-size: var(--t-xl); }
+  .welcome > div { flex-basis: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layer, .drift { will-change: auto; }
+  .inner > *, .tries > li, .hide-spot::after { transition-duration: 1ms; }
+  .hide-spot::after { scale: 1; }
+}

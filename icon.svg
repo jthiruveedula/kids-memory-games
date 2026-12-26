@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Oona the whale carrying a small island at sunrise">
+  <defs><clipPath id="c"><circle cx="256" cy="256" r="256"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <path fill="#f7a552" d="M0 0H512V512H0Z"/>
+    <circle fill="#fcc05a" cx="256" cy="300" r="218"/>
+    <circle fill="#ffd86b" cx="256" cy="300" r="150"/>
+    <path fill="#1d5a75" d="M0 366Q64 338 128 366T256 366T384 366T512 366V512H0Z"/>
+    <path fill="#f4dba0" d="M150 250C160 214 196 196 240 198C292 188 352 214 364 250Z"/>
+    <path fill="#4cae5c" d="M172 232C180 204 208 196 232 204C248 180 300 184 310 208C334 204 352 222 354 238C300 222 222 220 172 232Z"/>
+    <path fill="#8f603c" d="M267 208L270 136H286L284 208Z"/>
+    <circle fill="#1f6b41" cx="298" cy="134" r="34"/>
+    <circle fill="#4cae5c" cx="262" cy="130" r="38"/>
+    <path fill="#e8473c" d="M184 218V184L207 164L230 184V218Z"/>
+    <path fill="#fbe7b8" d="M199 218V198H215V218Z"/>
+    <path fill="#2a86a3" d="M394 340C430 326 442 296 436 264C410 268 386 254 382 230C414 222 438 232 450 256C458 228 476 214 498 218C502 252 482 272 462 276C472 340 440 396 384 408Z"/>
+    <path fill="#2a86a3" d="M50 338C50 270 130 240 246 240C366 240 426 300 426 368C426 440 346 468 232 468C118 468 50 424 50 338Z"/>
+    <path fill="#a9dbee" d="M55 366Q150 398 252 372Q340 368 402 418Q350 468 232 468C130 468 70 432 55 366Z"/>
+    <path fill="none" stroke="#2a86a3" stroke-width="10" stroke-linecap="round" d="M110 418Q190 440 276 420"/>
+    <circle fill="#1b2a4e" cx="138" cy="326" r="18"/>
+    <circle fill="#f4fbfc" cx="144" cy="319" r="6"/>
+    <ellipse fill="#ff9fb4" cx="176" cy="362" rx="24" ry="15"/>
+    <path fill="none" stroke="#1b2a4e" stroke-width="11" stroke-linecap="round" d="M78 356Q102 380 128 360"/>
+    <path fill="#1d5a75" d="M0 452Q64 424 128 452T256 452T384 452T512 452V512H0Z"/>
+  </g>
+</svg>

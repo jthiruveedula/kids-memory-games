@@ -1,0 +1,159 @@
+// Storage. Lives entirely in this browser: there is no server and nothing is sent anywhere.
+import { apply, blank, compact, DAY, fold, START } from './keeper.js';
+
+const ROOT = 'oona:v1';
+const AVATARS = ['cat', 'frog', 'duck', 'snail', 'crab', 'fish', 'moth', 'puffin'];
+export { AVATARS };
+
+const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+const MOST = 2000; // entries kept per list, far more than the games can create
+const SAFE = /^[\w:+]{1,40}$/;
+const entries = v => (isObj(v) ? Object.entries(v).filter(([k]) => SAFE.test(k) && k !== '__proto__').slice(-MOST) : []);
+
+// Backup codes come from outside, so every field is rebuilt rather than trusted.
+export function cleanRecord(raw) {
+  if (!isObj(raw) || !isObj(raw.snap) || !Array.isArray(raw.journal)) return null;
+  const now = Date.now(); // nothing can have happened later than this
+  const size = Object.hasOwn(START, raw.snap.size) ? raw.snap.size : 'little';
+  const snap = blank(size);
+  for (const [id, g] of entries(raw.snap.games)) {
+    snap.games[id] = {
+      level: Math.round(num(g?.level, 1, 10, 1)), streak: num(g?.streak, 0, 1, 0), rough: num(g?.rough, 0, 1, 0), rounds: num(g?.rounds, 0, 1e7, 0),
+      clean: num(g?.clean, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0),
+    };
+  }
+  for (const [id, it] of entries(raw.snap.items)) snap.items[id] = { box: Math.round(num(it?.box, 0, 4, 0)), due: num(it?.due, 0, now + 16 * DAY, 0) };
+  for (const [d, n] of entries(raw.snap.days)) if (/^\d+$/.test(d)) snap.days[d] = num(n, 0, 1e5, 0);
+  const journal = raw.journal.slice(-1000).filter(e =>
+    isObj(e) && Number.isFinite(e.t) && (
+      (e.k === 'round' && SAFE.test(e.g) && Number.isFinite(e.s)) ||
+      (e.k === 'trip' && SAFE.test(e.g)) ||
+      (e.k === 'item' && SAFE.test(e.i)))
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0) }));
+  return {
+    name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
+    avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
+    snap, journal,
+  };
+}
+
+// The disk is shared with other tabs, so it is read again before every write:
+// #saved   ids known to be in the index; one that vanishes from it was deleted in another tab
+// #unsaved ids whose last write failed; for these the copy in RAM is the truth
+// #lost    ids in the index whose record cannot be read: kept there, never dropped
+// #gone    the current child, deleted in another tab: playable until refresh(), never written
+export class Store {
+  #disk; #records = new Map(); #states = new Map(); #raw = new Map();
+  #saved = new Set(); #unsaved = new Set(); #lost = new Set(); #gone = null;
+  volatile = false;
+  settings = { sound: true, voice: true };
+  current = null;
+  constructor(disk) {
+    this.#disk = disk;
+    this.#write('oona:probe', 1);
+    try { disk.removeItem('oona:probe'); } catch { /* blocked storage */ }
+    this.#sync();
+    const last = this.#read(ROOT)?.current;
+    this.current = this.#records.has(last) ? last : this.#first();
+  }
+  #first() { return this.#records.keys().next().value ?? null; }
+  #read(key) { try { return JSON.parse(this.#disk.getItem(key)); } catch { return null; } }
+  // Private windows and full disks must not stop play; the session continues in RAM.
+  #write(key, v) {
+    try { this.#disk.setItem(key, JSON.stringify(v)); return true; } catch { this.volatile = true; return false; }
+  }
+  #forget(id) { for (const held of [this.#records, this.#states, this.#raw, this.#saved, this.#unsaved]) held.delete(id); }
+  #sync() {
+    let idx;
+    try { idx = JSON.parse(this.#disk.getItem(ROOT)) ?? {}; } catch { return; }
+    for (const k of ['sound', 'voice']) if (typeof idx.settings?.[k] === 'boolean') this.settings[k] = idx.settings[k];
+    const ids = Array.isArray(idx.ids) ? idx.ids : [];
+    this.#lost.clear();
+    for (const id of ids) {
+      this.#saved.add(id);
+      if (this.#unsaved.has(id)) continue;
+      let raw = null;
+      try { raw = this.#disk.getItem(`${ROOT}:${id}`); } catch { /* keep what we have */ }
+      if (raw === null || raw === this.#raw.get(id)) continue;
+      const rec = cleanRecord(this.#read(`${ROOT}:${id}`));
+      if (rec) { this.#records.set(id, rec); this.#raw.set(id, raw); this.#states.delete(id); }
+      else if (!this.#records.has(id)) this.#lost.add(id);
+    }
+    for (const id of [...this.#records.keys()]) {
+      if (!this.#saved.has(id) || ids.includes(id)) continue;
+      if (id === this.current) this.#gone = id; else this.#forget(id);
+    }
+  }
+  #saveRecord(id) {
+    const rec = this.#records.get(id);
+    if (this.#write(`${ROOT}:${id}`, rec)) { this.#unsaved.delete(id); this.#raw.set(id, JSON.stringify(rec)); } else this.#unsaved.add(id);
+  }
+  #saveIndex() {
+    const ids = [...this.#records.keys(), ...this.#lost].filter(id => id !== this.#gone);
+    if (this.#write(ROOT, { ids, current: this.current, settings: this.settings })) this.#saved = new Set(ids);
+  }
+  // Take in what other tabs did. True when the child who was playing here is gone.
+  refresh() {
+    this.#sync();
+    if (this.#gone === null) return false;
+    this.#forget(this.#gone);
+    this.#gone = null;
+    this.current = this.#first();
+    return true;
+  }
+  set(key, value) { this.#sync(); this.settings[key] = value; this.#saveIndex(); }
+
+  get profiles() { return [...this.#records].filter(([id]) => id !== this.#gone).map(([id, r]) => ({ id, name: r.name, avatar: r.avatar })); }
+  get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar }; }
+  get state() {
+    const id = this.current;
+    if (!this.#states.has(id)) { const r = this.#records.get(id); this.#states.set(id, fold(r.snap, r.journal)); }
+    return this.#states.get(id);
+  }
+  #put(rec) {
+    this.refresh();
+    const taken = new Set(this.profiles.map(p => p.name));
+    let name = rec.name;
+    for (let n = 2; taken.has(name); n++) name = `${rec.name.slice(0, 12)} ${n}`;
+    const id = Math.random().toString(36).slice(2, 10);
+    this.#records.set(id, { ...rec, name });
+    this.#saveRecord(id);
+    this.current = id;
+    this.#saveIndex();
+    return id;
+  }
+  create({ name, avatar, size }) { return this.#put(cleanRecord({ name, avatar, snap: blank(size), journal: [] })); }
+  select(id) { this.refresh(); if (this.#records.has(id)) { this.current = id; this.#saveIndex(); } }
+  remove(id) {
+    this.refresh();
+    this.#forget(id);
+    try { this.#disk.removeItem(`${ROOT}:${id}`); } catch { /* nothing stored */ }
+    if (this.current === id) this.current = this.#first();
+    this.#saveIndex();
+  }
+  log(ev) {
+    this.#sync();
+    const id = this.current;
+    const next = apply(this.state, ev);
+    const rec = this.#records.get(id);
+    this.#records.set(id, compact({ ...rec, journal: [...rec.journal, ev] }));
+    this.#states.set(id, next);
+    if (id !== this.#gone) this.#saveRecord(id);
+  }
+  exportCode() {
+    const bytes = new TextEncoder().encode(JSON.stringify(this.#records.get(this.current)));
+    return 'OONA1.' + btoa(Array.from(bytes, b => String.fromCharCode(b)).join(''));
+  }
+  importCode(code) {
+    try {
+      const text = code.trim();
+      if (!text.startsWith('OONA1.')) return false;
+      const bytes = Uint8Array.from(atob(text.slice(6)), c => c.charCodeAt(0));
+      const rec = cleanRecord(JSON.parse(new TextDecoder().decode(bytes)));
+      if (!rec) return false;
+      this.#put(rec);
+      return true;
+    } catch { return false; }
+  }
+}

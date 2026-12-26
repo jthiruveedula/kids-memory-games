@@ -1,0 +1,36 @@
+/* Fill and stroke classes for every drawing, plus picture sizing. */
+.f-ink { fill: var(--a-ink); }
+.f-navy { fill: var(--a-navy); }
+.f-sun { fill: var(--a-sun); }
+.f-amber { fill: var(--a-amber); }
+.f-red { fill: var(--a-red); }
+.f-pink { fill: var(--a-pink); }
+.f-plum { fill: var(--a-plum); }
+.f-leaf { fill: var(--a-leaf); }
+.f-moss { fill: var(--a-moss); }
+.f-sea { fill: var(--a-sea); }
+.f-sky { fill: var(--a-sky); }
+.f-foam { fill: var(--a-foam); }
+.f-sand { fill: var(--a-sand); }
+.f-wood { fill: var(--a-wood); }
+.f-stone { fill: var(--a-stone); }
+.s-ink { stroke: var(--a-ink); }
+.s-navy { stroke: var(--a-navy); }
+.s-sun { stroke: var(--a-sun); }
+.s-amber { stroke: var(--a-amber); }
+.s-red { stroke: var(--a-red); }
+.s-pink { stroke: var(--a-pink); }
+.s-plum { stroke: var(--a-plum); }
+.s-leaf { stroke: var(--a-leaf); }
+.s-moss { stroke: var(--a-moss); }
+.s-sea { stroke: var(--a-sea); }
+.s-sky { stroke: var(--a-sky); }
+.s-foam { stroke: var(--a-foam); }
+.s-sand { stroke: var(--a-sand); }
+.s-wood { stroke: var(--a-wood); }
+.s-stone { stroke: var(--a-stone); }
+.f-current { fill: currentColor; }
+.s-current { stroke: currentColor; }
+
+.art { display: block; width: 100%; height: 100%; }
+.pic { display: block; width: var(--pic, 100%); height: var(--pic, 100%); min-width: 0; min-height: 0; pointer-events: none; }

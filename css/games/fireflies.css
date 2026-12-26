@@ -1,0 +1,64 @@
+.g-fireflies { color: var(--c-on-sea); }
+.g-fireflies .box { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; display: grid; place-content: center; }
+.g-fireflies .board {
+  position: relative; display: grid; gap: var(--gap, 10px);
+  grid-template-columns: repeat(var(--cols, 3), var(--cell, 44px)); grid-auto-rows: var(--cell, 44px);
+}
+.g-fireflies .stone {
+  position: relative; width: 100%; height: 100%; min-width: 0; padding: 0; border: 0; background: none;
+  border-radius: var(--r-l); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.g-fireflies .pebble {
+  position: absolute; inset: 6%; border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  background: var(--a-stone); border-bottom: 5px solid var(--a-sea);
+}
+.g-fireflies .stone:active .pebble { transform: scale(0.94); }
+/* Lit stones gain a ring and a firefly, so they differ by shape as well as colour. */
+.g-fireflies .stone::before, .g-fireflies .stone::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; opacity: 0; pointer-events: none;
+  transition: opacity var(--d-mid) var(--ease-out);
+}
+.g-fireflies .stone::before { border: 4px solid var(--a-sun); }
+.g-fireflies .stone::after { border: 3px dashed var(--a-foam); }
+.g-fireflies .stone.lit::before { opacity: 1; }
+.g-fireflies .pic { display: block; pointer-events: none; }
+.g-fireflies .pic svg { display: block; width: 100%; height: 100%; }
+.g-fireflies .fly {
+  position: absolute; z-index: 1; width: 56%; height: 56%; top: 2%; right: 0; opacity: 0;
+  transition: opacity var(--d-mid) var(--ease-out), transform var(--d-mid) var(--ease-out); transform: translateY(20%);
+}
+.g-fireflies .lit .fly { opacity: 1; transform: none; }
+.g-fireflies .goal { position: absolute; inset: 10%; }
+.g-fireflies .glim::after { opacity: 1; animation: ff-glim 1.4s var(--ease-in-out) infinite; }
+.g-fireflies .glim .fly { opacity: 0.7; transform: none; }
+.g-fireflies .pim {
+  position: absolute; top: 0; left: 0; z-index: 2; width: var(--cell, 44px); height: var(--cell, 44px); pointer-events: none;
+  transform: translate(calc(var(--x, 0) * (var(--cell) + var(--gap))), calc(var(--y, 0) * (var(--cell) + var(--gap))));
+  transition: transform var(--d-mid) var(--ease-in-out);
+}
+.g-fireflies .pim .pic { position: absolute; inset: 8% 14% 14% 6%; }
+.g-fireflies .watching .pim { opacity: 0.85; }
+.g-fireflies .pim.hop .pic { animation: ff-hop var(--d-mid) var(--ease-out); }
+.g-fireflies .pim.wave .pic { animation: ff-wave 500ms var(--ease-in-out); }
+.g-fireflies .blink .fly { animation: ff-blink 500ms var(--ease-out); }
+.g-fireflies .ripple .pebble, .g-fireflies .splash .pebble { animation: ff-sink 500ms var(--ease-in-out); }
+.g-fireflies .splash::after { animation: ff-ring 600ms var(--ease-out); }
+.g-fireflies .home .goal { animation: ff-hop 500ms var(--ease-out) 2; }
+.g-fireflies .again { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 48px; }
+.g-fireflies .again .pic { width: 28px; height: 28px; }
+.g-fireflies .again[aria-disabled="true"] { opacity: 0.5; }
+
+@keyframes ff-glim { 50% { opacity: 0.35; transform: scale(0.9); } }
+@keyframes ff-hop { 45% { transform: translateY(-18%) scale(1.08); } }
+@keyframes ff-wave { 30% { transform: rotate(-10deg); } 65% { transform: rotate(8deg); } }
+@keyframes ff-blink { 40% { transform: scale(1.35); } }
+@keyframes ff-sink { 40% { transform: translateY(6%) scale(0.92); } }
+@keyframes ff-ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .g-fireflies .pim { transition: none; }
+  .g-fireflies .fly, .g-fireflies .stone::before { transition: opacity 120ms; transform: none; }
+  .g-fireflies .pim .pic, .g-fireflies .blink .fly, .g-fireflies .ripple .pebble, .g-fireflies .splash .pebble,
+  .g-fireflies .splash::after, .g-fireflies .home .goal, .g-fireflies .glim::after { animation: none !important; }
+  .g-fireflies .stone:active .pebble { transform: none; }
+}

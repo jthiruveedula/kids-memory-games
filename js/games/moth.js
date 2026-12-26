@@ -1,0 +1,266 @@
+import { h, draw, pic, button, nudge } from '../engine/dom.js';
+import { at, int, shuffle } from '../engine/random.js';
+
+// span: spots along the body. depth: spots out from the body. A wing is span x depth.
+const SPAN = [3, 3, 4, 3, 4, 4, 3, 5, 4, 5];
+const DEPTH = [2, 2, 2, 3, 3, 3, 3, 3, 4, 3];
+const PAINTS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3];
+const AXIS = ['lr', 'lr', 'lr', 'lr', 'lr', 'lr', 'tb', 'lr', 'tb', 'tb'];
+const NAMES = ['empty', 'yellow dot', 'red stripes', 'blue star'];
+const MARKS = [
+  '',
+  '<circle cx="12" cy="12" r="6"/>',
+  '<rect x="4" y="6" width="16" height="4" rx="2"/><rect x="4" y="14" width="16" height="4" rx="2"/>',
+  '<path d="M12 2l2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z"/>',
+];
+const mark = v => draw(v ? `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${MARKS[v]}</svg>` : '', 'mo-mark');
+
+// cells are stored by distance from the body, so the answer for the other wing is the same list.
+function make(level, rng) {
+  const span = at(SPAN, level), depth = at(DEPTH, level), paints = at(PAINTS, level);
+  const total = span * depth;
+  const filled = Math.max(paints + 1, Math.min(total - 2, Math.round(total * 0.45) + int(rng, 0, 1)));
+  const values = Array.from({ length: total }, (_, i) =>
+    i >= filled ? 0 : i < paints ? i + 1 : int(rng, 1, paints));
+  return { span, depth, paints, axis: at(AXIS, level), cells: shuffle(rng, values) };
+}
+
+function verify(puzzle, level) {
+  const { span, depth, paints, axis, cells } = puzzle ?? {};
+  if (span !== at(SPAN, level) || depth !== at(DEPTH, level)) throw new Error('wing size does not suit the level');
+  if (paints !== at(PAINTS, level)) throw new Error('wrong number of paints');
+  if (axis !== at(AXIS, level)) throw new Error('wrong mirror direction');
+  if (!Array.isArray(cells) || cells.length !== span * depth) throw new Error('wing has the wrong number of spots');
+  if (!cells.every(v => Number.isInteger(v) && v >= 0 && v <= paints)) throw new Error('unknown paint');
+  for (let p = 1; p <= paints; p++) if (!cells.includes(p)) throw new Error('a paint is never used');
+  if (cells.filter(Boolean).length < 2 || !cells.includes(0)) throw new Error('pattern is too plain');
+  return true;
+}
+
+// Wing outline for the side right of the body: full fore wing, pinched waist, rounder hind wing.
+const WING = 'M0 13C20 9 50 -2 82 0Q103 1 101 20Q99 40 91 51Q104 63 99 79Q98 89 89 89Q90 101 77 101Q71 111 57 105Q46 111 34 103C20 100 8 98 0 92Z';
+const wingShape = () => draw(
+  `<svg viewBox="-1 -3 104 106" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${WING}"/>` +
+  '<g class="mo-freckle"><circle cx="50" cy="7" r="1.8"/><circle cx="66" cy="5" r="2.4"/><circle cx="82" cy="6" r="3"/>' +
+  '<circle cx="46" cy="102" r="1.8"/><circle cx="68" cy="99" r="2.6"/><circle cx="85" cy="93" r="2"/></g></svg>', 'mo-shape');
+const BODY = () => draw('<svg viewBox="0 0 40 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+  '<ellipse class="mo-belly" cx="20" cy="112" rx="11" ry="82"/>' +
+  '<path class="mo-rings" d="M11 112h18M10 134h20M12 156h16M15 175h10"/></svg>', 'mo-belly-box');
+const HEAD = () => draw('<svg viewBox="0 0 80 60" aria-hidden="true" focusable="false">' +
+  '<path class="mo-feeler" d="M34 34C28 18 18 10 7 9M46 34C52 18 62 10 73 9"/>' +
+  '<path class="mo-fluff" d="M12 4l2 11M20 7l0 11M27 13l-3 9M68 4l-2 11M60 7l0 11M53 13l3 9"/>' +
+  '<circle class="mo-head" cx="40" cy="44" r="15"/>' +
+  '<circle class="mo-eye" cx="34" cy="42" r="4"/><circle class="mo-eye" cx="46" cy="42" r="4"/>' +
+  '<path class="mo-smile" d="M35 50q5 4 10 0"/></svg>', 'mo-head-box');
+
+function mount(ctx, puzzle) {
+  const { scope, level, audio } = ctx;
+  const { span, depth, paints, cells } = puzzle;
+  const memory = level >= 5;
+  const painted = Array(cells.length).fill(0);
+  let brush = 1, open = true, waiting = memory, checks = 0, done = false;
+
+  const where = i => ({ s: Math.floor(i / depth), d: i % depth });
+  const place = (el, i) => {
+    const { s, d } = where(i);
+    el.style.setProperty('--s', s);
+    el.style.setProperty('--d', d);
+    // Rounded outer corners turn a block of squares into a wing tip.
+    if (d === depth - 1 && s === 0) el.classList.add('is-tip');
+    if (d === depth - 1 && s === span - 1) el.classList.add('is-tail');
+    return el;
+  };
+  const label = (i, v) => {
+    const { s, d } = where(i);
+    return `spot ${s + 1} down, ${d + 1} out: ${NAMES[v]}`;
+  };
+
+  const given = cells.map((v, i) => place(h('span', { class: `mo-cell v${v}` }, mark(v)), i));
+  const spots = cells.map((v, i) => place(button(scope, { class: 'mo-cell v0', 'aria-label': label(i, 0) }, () => tap(i), mark(0)), i));
+  const summary = `Pattern: ${cells.map((v, i) => v ? label(i, v) : '').filter(Boolean).join('; ')}`;
+  const left = h('div', { class: 'mo-wing mo-given', role: 'img', 'aria-label': summary }, wingShape(), h('div', { class: 'mo-grid' }, given));
+  const right = h('div', { class: 'mo-wing mo-paint', role: 'group', 'aria-label': 'Your wing' }, wingShape(), h('div', { class: 'mo-grid' }, spots));
+  const moth = h('div', { class: 'mo-moth' }, left, h('div', { class: 'mo-body', 'aria-hidden': 'true' }, BODY(), HEAD()), right);
+  const pool = h('div', { class: 'mo-pool' }, moth);
+
+  const pots = Array.from({ length: paints }, (_, k) => button(scope,
+    { class: `tile mo-pot v${k + 1}`, 'aria-label': `${NAMES[k + 1]} paint` }, () => dip(k + 1), mark(k + 1)));
+  const ready = button(scope, { class: 'btn mo-ready' }, (b, e) => fold(e.detail === 0), 'Ready');
+  const peek = button(scope, { class: 'icon-btn mo-peek', 'aria-label': 'Peek at the pattern' }, (b, e) => unfold(e.detail === 0), pic('eye'));
+  const check = button(scope, { class: 'btn quiet mo-check' }, () => look(), pic('check'), 'Look!');
+  const bar = h('div', { class: 'mo-bar' },
+    h('div', { class: 'mo-pots', role: 'group', 'aria-label': 'Paints' }, pots),
+    ready, h('div', { class: 'mo-acts' }, memory && peek, check));
+  const root = h('div', { class: 'g g-moth' }, h('div', { class: 'mo' }, pool, bar));
+  ctx.stage.append(root);
+
+  // The same puzzle reads correctly either way up, so turn the moth if a small screen needs it.
+  // A folded wing gives its room to the other one, which makes the spots to paint bigger.
+  function size() {
+    const W = pool.clientWidth, H = pool.clientHeight;
+    if (!W || !H) return;
+    const wings = open ? 2 : 1, sliver = open ? 0 : 24;
+    const fits = axis => axis === 'lr'
+      ? Math.min((W - 40 - sliver) / (wings * depth), (H - 30) / span)
+      : Math.min((W - 72) / span, (H - 56 - sliver) / (wings * depth));
+    const other = puzzle.axis === 'lr' ? 'tb' : 'lr';
+    const axis = fits(puzzle.axis) >= 44 || fits(puzzle.axis) >= fits(other) ? puzzle.axis : other;
+    // Spots are only tapped once the pattern is folded away (or on small wings), so looking may be smaller.
+    const cell = Math.floor(Math.max(waiting ? 36 : 44, Math.min(80, fits(axis))));
+    const lr = axis === 'lr';
+    moth.classList.toggle('is-tb', !lr);
+    moth.classList.toggle('is-lr', lr);
+    moth.style.setProperty('--cell', `${cell}px`);
+    moth.style.setProperty('--span', span);
+    moth.style.setProperty('--depth', depth);
+    const spare = lr ? (H - span * cell - 12) / 2 : (W - span * cell - 72) / 2;
+    moth.style.setProperty('--flare', `${Math.floor(Math.max(2, Math.min(cell * 0.45, spare - 4)))}px`);
+    moth.style.setProperty('--head', `${Math.floor(Math.max(16, Math.min(34, lr ? spare + 8 : 34)))}px`);
+  }
+  const ro = new ResizeObserver(size);
+  ro.observe(pool);
+  scope.add(() => ro.disconnect());
+
+  function state() {
+    root.classList.toggle('is-waiting', waiting);
+    root.classList.toggle('is-folded', !open);
+    ready.hidden = !waiting;
+    check.hidden = waiting;
+    peek.hidden = waiting;
+    left.setAttribute('aria-label', open ? summary : 'Pattern is folded away');
+    pots.forEach((p, k) => p.setAttribute('aria-pressed', String(brush === k + 1)));
+    size();
+  }
+
+  function set(i, v) {
+    painted[i] = v;
+    const el = spots[i];
+    el.classList.remove('v0', 'v1', 'v2', 'v3', 'is-off', 'is-hint', 'is-pop');
+    el.classList.add(`v${v}`);
+    el.firstChild.replaceWith(mark(v));
+    el.setAttribute('aria-label', label(i, v));
+    given[i].classList.remove('is-twin');
+    nudge(scope, el, 'is-pop', 300);
+  }
+
+  function dip(v) {
+    if (done) return;
+    brush = v;
+    audio.note(v);
+    state();
+  }
+
+  function tap(i) {
+    if (done) return;
+    if (waiting) {
+      audio.tap();
+      nudge(scope, ready, 'is-wiggle', 600);
+      ctx.tell('Look at the wing first. Then tap Ready.');
+      return;
+    }
+    const v = painted[i] === brush ? 0 : brush;
+    set(i, v);
+    // From memory, only Look! answers, or each chime would give the pattern away.
+    if (memory) { audio.tap(); return; }
+    if (v) audio.note(v + (where(i).s % 3)); else audio.tap();
+    if (painted.every((p, k) => p === cells[k])) finish();
+    else if (v && v === cells[i]) ctx.good(spots[i]);
+  }
+
+  function fold(byKey) {
+    if (done) return;
+    waiting = false;
+    open = false;
+    audio.tap();
+    state();
+    ctx.tell('Paint it from memory. Then tap Look!');
+    if (byKey) spots[0].focus();
+  }
+
+  function unfold(byKey) {
+    if (done) return;
+    waiting = true;
+    open = true;
+    ctx.slip(peek);
+    state();
+    ctx.tell('Have a good look. Then tap Ready.');
+    if (byKey) ready.focus();
+  }
+
+  function look() {
+    if (done) return;
+    const wrong = cells.map((v, i) => i).filter(i => painted[i] !== cells[i]);
+    if (!painted.some(Boolean)) {
+      audio.tap();
+      spots.forEach(s => nudge(scope, s, 'is-pop', 300));
+      ctx.tell('Tap a spot on the empty wing to paint it.');
+      return;
+    }
+    if (!wrong.length) { finish(); return; }
+    checks++;
+    ctx.slip(check);
+    spots.forEach(s => s.classList.remove('is-off', 'is-hint'));
+    given.forEach(g => g.classList.remove('is-twin'));
+    void moth.offsetWidth;
+    wrong.forEach(i => spots[i].classList.add('is-off'));
+    // Show one spot with its twin across the middle, which is the whole idea of a mirror.
+    const first = wrong.find(i => painted[i]) ?? wrong[0];
+    if (open) given[first].classList.add('is-twin');
+    if (checks < 2) { ctx.tell('Some spots do not match yet. Try those.'); return; }
+    // Hint: show what belongs there and pick up the brush that makes one tap enough.
+    const want = cells[first];
+    const hint = mark(want);
+    if (!want) hint.textContent = '×';
+    spots[first].firstChild.replaceWith(hint);
+    spots[first].classList.add('is-hint');
+    brush = want || painted[first];
+    state();
+    ctx.tell(want ? 'Tap the glowing spot.' : 'Tap the crossed spot to wipe it.');
+  }
+
+  async function finish() {
+    done = true;
+    waiting = false;
+    open = true;
+    state();
+    spots.forEach(s => { s.classList.remove('is-off', 'is-hint'); s.setAttribute('aria-disabled', 'true'); });
+    root.classList.add('is-done');
+    ctx.good(right);
+    ctx.tell('Both wings match. Away she flutters!');
+    await scope.wait(1700);
+    ctx.win(moth);
+  }
+
+  const STEP = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  scope.on(window, 'keydown', e => {
+    if (done || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^[1-3]$/.test(e.key)) {
+      if (+e.key <= paints) dip(+e.key);
+      return;
+    }
+    const step = STEP[e.key];
+    const here = document.activeElement;
+    // Arrows belong to the wing only while focus is in the game or nowhere.
+    if (!step || (here && here !== document.body && !root.contains(here))) return;
+    e.preventDefault();
+    const i = spots.indexOf(here);
+    if (i < 0) { spots[0].focus(); return; }
+    const [x, y] = step;
+    let { s, d } = where(i);
+    if (moth.classList.contains('is-tb')) { s += x; d += y; } else { d += x; s += y; }
+    if (s >= 0 && s < span && d >= 0 && d < depth) spots[s * depth + d].focus();
+  });
+
+  state();
+  if (memory) ctx.tell('Remember this wing. Then tap Ready.');
+  else ctx.tell(ctx.first ? 'Paint the empty wing to match, like a mirror.' : 'Make the wings match, like a mirror.');
+}
+
+export default {
+  id: 'moth',
+  title: 'Mirror Moth',
+  place: 'Mirror Pool',
+  skill: 'Seeing symmetry: mirroring a pattern across a line, later from memory and with more spots and paints.',
+  tip: 'Fold a sheet of paper, dab paint on one half, guess where it will appear, then press and open it.',
+  make, verify, mount,
+};

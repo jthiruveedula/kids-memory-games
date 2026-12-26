@@ -1,0 +1,54 @@
+import { svg } from '../art.js';
+
+export function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'style') for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x);
+    else if (k === 'class') el.className = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...kids.flat().filter(k => k != null && k !== false));
+  return el;
+}
+// `markup` is always our own static drawing code, never user text.
+export function draw(markup, cls = '') {
+  const s = h('span', { class: `pic ${cls}`, 'aria-hidden': 'true' });
+  s.innerHTML = markup;
+  return s;
+}
+export const pic = (name, cls) => draw(svg(name), cls);
+export const button = (scope, props, fn, ...kids) => {
+  const b = h('button', { type: 'button', ...props }, ...kids);
+  scope.on(b, 'click', e => fn(b, e));
+  return b;
+};
+// Restart a one-shot CSS animation class.
+export function nudge(scope, el, cls, ms = 500) {
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  scope.after(ms, () => el.classList.remove(cls));
+}
+// Size square-ish cells so a whole board always fits its box, on any screen.
+export function fit(scope, box, { cols, rows, n, gap = 10, max = 150, ratio = 1, onSize }) {
+  const run = () => {
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    let best = { cell: 0 };
+    const tries = n ? Array.from({ length: n }, (_, i) => [i + 1, Math.ceil(n / (i + 1))]) : [[cols, rows]];
+    for (const [c, r] of tries) {
+      const cell = Math.min(max, (W - gap * (c - 1)) / c, (H - gap * (r - 1)) / r / ratio);
+      const waste = n ? c * r - n : 0;
+      if (cell - waste * 3 > (best.score ?? -1e9)) best = { cell, c, r, score: cell - waste * 3 };
+    }
+    box.style.setProperty('--cell', `${Math.floor(best.cell)}px`);
+    box.style.setProperty('--cols', best.c);
+    box.style.setProperty('--gap', `${gap}px`);
+    onSize?.(Math.floor(best.cell), best.c);
+  };
+  const ro = new ResizeObserver(run);
+  ro.observe(box);
+  scope.add(() => ro.disconnect());
+  run();
+}

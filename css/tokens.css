@@ -1,0 +1,59 @@
+/* Every colour, font, size and easing in the app is defined here and only here. */
+:root {
+  /* art: flat cut-paper colours, also read by the particle canvas */
+  --a-ink: oklch(0.29 0.07 262);
+  --a-navy: oklch(0.38 0.09 258);
+  --a-sun: oklch(0.86 0.165 86);
+  --a-amber: oklch(0.75 0.16 66);
+  --a-red: oklch(0.62 0.21 28);
+  --a-pink: oklch(0.8 0.115 6);
+  --a-plum: oklch(0.5 0.14 335);
+  --a-leaf: oklch(0.67 0.155 146);
+  --a-moss: oklch(0.46 0.105 152);
+  --a-sea: oklch(0.55 0.1 218);
+  --a-sky: oklch(0.83 0.075 222);
+  --a-foam: oklch(0.975 0.014 205);
+  --a-sand: oklch(0.89 0.075 84);
+  --a-wood: oklch(0.56 0.095 56);
+  --a-stone: oklch(0.7 0.025 250);
+
+  /* interface */
+  --c-ink: var(--a-ink);
+  --c-ink-soft: oklch(0.42 0.06 262);
+  --c-paper: var(--a-foam);
+  --c-paper-2: oklch(0.93 0.03 210);
+  --c-line: oklch(0.8 0.04 225);
+  --c-action: oklch(0.54 0.195 28);
+  --c-action-2: oklch(0.48 0.18 28);
+  --c-on-action: oklch(0.99 0.008 60);
+  --c-focus: oklch(0.35 0.16 262);
+  --c-focus-halo: oklch(0.99 0.01 95);
+  --c-good: oklch(0.46 0.115 150);
+  --c-sky-top: oklch(0.8 0.125 62);
+  --c-sky-low: oklch(0.9 0.115 88);
+  --c-sea: oklch(0.42 0.085 224);
+  --c-sea-2: oklch(0.35 0.075 230);
+  --c-on-sea: oklch(0.975 0.014 205);
+  --c-night: oklch(0.3 0.045 205);
+  --c-shade: oklch(0.29 0.07 262 / 0.16);
+
+  /* one paper per game */
+  --p-shells: oklch(0.88 0.07 12);
+  --p-frogs: oklch(0.88 0.09 145);
+  --p-fireflies: oklch(0.29 0.07 262);
+  --p-magpie: oklch(0.88 0.095 78);
+  --p-bridge: oklch(0.87 0.065 222);
+  --p-crab: oklch(0.91 0.09 92);
+  --p-bottles: oklch(0.86 0.07 190);
+  --p-moth: oklch(0.87 0.065 318);
+
+  --f-main: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Quicksand, "Arial Rounded MT Bold", "Trebuchet MS", system-ui;
+  --t-s: 1rem; --t-m: 1.15rem; --t-l: clamp(1.25rem, 1rem + 1.2vw, 1.6rem);
+  --t-xl: clamp(1.6rem, 1.2rem + 2vw, 2.4rem); --t-xxl: clamp(2.1rem, 1.3rem + 4vw, 4rem);
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+  --r-s: 8px; --r-m: 12px; --r-l: 20px; --r-pill: 999px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-fast: 140ms; --d-mid: 280ms; --d-slow: 600ms;
+}

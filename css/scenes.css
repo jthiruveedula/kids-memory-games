@@ -1,0 +1,45 @@
+/* Scene-only classes. Flat paper shapes; drawing colours come from css/art.css. */
+.map-art { display: block; width: 100%; height: 100%; overflow: visible; }
+.page-art { display: block; width: 100%; height: 100%; }
+
+.sc-sky-top { fill: var(--c-sky-top); }
+.sc-sky-low { fill: var(--c-sky-low); }
+.sc-sea { fill: var(--c-sea); }
+.sc-sea2 { fill: var(--c-sea-2); }
+.sc-shade { fill: var(--c-shade); }
+.sc-paper-shells { fill: var(--p-shells); }
+.sc-paper-frogs { fill: var(--p-frogs); }
+.sc-paper-fireflies { fill: var(--p-fireflies); }
+.sc-paper-magpie { fill: var(--p-magpie); }
+.sc-paper-bridge { fill: var(--p-bridge); }
+.sc-paper-crab { fill: var(--p-crab); }
+.sc-paper-bottles { fill: var(--p-bottles); }
+.sc-paper-moth { fill: var(--p-moth); }
+.sc-word { fill: var(--c-ink); font-family: var(--f-main); font-weight: 800; }
+
+/* a memory not found yet is only a faint shape */
+.piece.is-missing { opacity: 0.12; }
+
+/* sleepy places: pale paper behind, faded drawing, fog and a little snore in front */
+.fog, .fog-back { display: none; }
+.spot.is-foggy .fog, .spot.is-foggy .fog-back { display: inline; }
+.spot.is-foggy .spot-art { opacity: 0.4; }
+.fog { opacity: 0.9; }
+.fog-back { opacity: 0.75; }
+
+/* Oona opens her eye as memories return */
+.oona-lid { transform: scaleY(0.04); transform-box: fill-box; transform-origin: 50% 0; transition: transform var(--d-slow) var(--ease-in-out); }
+.eye-0 .oona-lid { transform: scaleY(1); }
+.eye-1 .oona-lid { transform: scaleY(0.68); }
+.eye-2 .oona-lid { transform: scaleY(0.4); }
+.eye-3 .oona-lid { transform: scaleY(0.04); }
+
+/* two slow bobs on arrival (under 5 seconds), then still */
+.bob { animation: sc-bob 2.4s var(--ease-in-out) 2 alternate; }
+.spot:nth-of-type(even) .bob { animation-delay: var(--d-slow); animation-duration: 2.1s; }
+@keyframes sc-bob { to { transform: translateY(-5px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bob { animation: none; }
+  .oona-lid { transition: none; }
+}
