@@ -25,7 +25,6 @@ const scene = name => draw(`<svg class="art" viewBox="0 0 560 420" preserveAspec
 function decorate(root) {
   for (const a of root.querySelectorAll('.game[data-pic]')) a.prepend(scene(a.dataset.pic));
   // Oona floats over the painted world.
-  $('.world', root).append(pic('whale', 'hero-whale'));
   root.dataset.ready = '';
 }
 
@@ -48,6 +47,10 @@ export function home(scope, app) {
   const root = $('#home');
   if (!('ready' in root.dataset)) decorate(root);
   hunt(scope, root);
+  // Tap Oona and she hums.
+  const oona = button(scope, { class: 'hero-whale', 'aria-label': 'Hear Oona hum' }, () => app.audio.whale(), pic('whale'));
+  $('.world', root).append(oona);
+  scope.add(() => oona.remove());
   const sound = $('.sound-slot', root);
   sound.replaceChildren(app.soundButton(scope));
   scope.add(() => sound.replaceChildren());

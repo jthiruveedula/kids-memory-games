@@ -1,0 +1,11 @@
+/* Fills and strokes for Pip and friends. Each friend keeps one colour everywhere. */
+.f-coral { fill: var(--k-coral); }
+.f-blue { fill: var(--k-blue); }
+.f-purple { fill: var(--k-purple); }
+.f-teal { fill: var(--k-teal); }
+.s-blue { stroke: var(--k-blue); }
+.pip-wheel { transform-box: fill-box; transform-origin: center; }
+/* The sleepy blink of the front lamp: the lid rests half open. */
+.pip-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.35); animation: pip-blink 4.3s var(--ease-in-out) infinite; }
+@keyframes pip-blink { 0%, 92%, 100% { transform: scaleY(0.35); } 96% { transform: scaleY(1.8); } }
+@media (prefers-reduced-motion: reduce) { .pip-lid { animation: none; } }

@@ -50,9 +50,11 @@ export function map(view, scope, app) {
   });
 
   const field = h('nav', { class: 'map-field', 'aria-label': 'Places on the island' }, scene, places.map(p => p.el));
+  const today = h('a', { class: 'machine today', href: '#/today' }, pic('puffin', 'machine-art'), h('span', {}, "Today's adventure"));
+  scope.on(today, 'click', () => app.audio.tap());
   const machines = PLAYS.length > 0 && h('nav', { class: 'machines', 'aria-label': 'Little machines' },
     h('h2', {}, 'Little machines'),
-    h('ul', {}, PLAYS.map(p => {
+    h('ul', {}, h('li', {}, today), PLAYS.map(p => {
       const link = h('a', { class: 'machine', href: `#/play/${p.id}` },
         p.art ? draw(p.art(), 'machine-art') : h('span', { class: 'machine-art initial', 'aria-hidden': 'true' }, p.title[0]),
         h('span', {}, p.title));

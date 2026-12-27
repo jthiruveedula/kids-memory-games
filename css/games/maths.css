@@ -1,0 +1,131 @@
+/* The five maths machines. Sizes follow the stage (cq units), movement is transform and opacity only. */
+.g-basket, .g-picnic, .g-same, .g-roll, .g-steps { container-type: size; color: var(--k-amber-deep); gap: 2cqh; }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button { display: flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 4px; border: 4px solid var(--k-amber-deep); border-radius: var(--r-l); background: var(--c-paper); }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button.gone { visibility: hidden; }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .faded { opacity: 0.35; }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .glow { outline: 8px solid var(--k-amber-deep); outline-offset: 3px; }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .point { animation: maths-point 1000ms ease-in-out; }
+:is(.g-basket, .g-same, .g-steps) .hop { animation: maths-hop 500ms ease-in-out; }
+
+/* Basket: one elephant holding one wide basket. */
+.g-basket .figure { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.g-basket .friend { width: min(96cqw, 52cqh, 440px); aspect-ratio: 20 / 17; }
+.g-basket .basket { position: relative; display: flex; justify-content: center; align-items: center; gap: 2cqw; width: min(94cqw, 420px); height: min(20cqh, 32cqw, 150px); margin-top: -6cqh; border: 4px solid var(--a-navy); border-top: 14px solid var(--a-wood); border-radius: var(--r-m) var(--r-m) 60px 60px; background: repeating-linear-gradient(90deg, var(--a-wood) 0 16px, var(--a-amber) 16px 30px); }
+.g-basket .basket::before, .g-basket .basket::after { content: ''; position: absolute; top: -26px; left: 1cqw; width: min(13cqw, 58px); height: 34px; border: 3px solid var(--a-navy); border-radius: 50%; background: var(--k-blue); }
+.g-basket .basket::after { left: auto; right: 1cqw; }
+.g-basket .slot { display: flex; width: min(24cqw, 16cqh, 110px); aspect-ratio: 1; border: 3px dashed var(--a-ink); border-radius: 50%; background: var(--a-sand); }
+.g-basket .slot.full { border-style: solid; }
+.g-basket .slot .pic { width: 100%; height: 100%; }
+.g-basket .supply { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; margin-top: 2cqh; }
+.g-basket .item { width: clamp(72px, 23cqw, 140px); height: clamp(72px, 18cqh, 140px); }
+.g-basket .item .pic { width: 90%; height: 90%; }
+
+/* The house in the menu picture and on the stage. */
+.g-basket .item.up { transform: translateY(-14px); }
+
+/* Picnic: the balance fills the stage; each pan is the thing to tap. */
+.g-picnic .scales { --drop: min(9cqh, 9cqw); position: relative; display: flex; justify-content: space-between; align-items: flex-start; width: min(100cqw, 640px); height: 100cqh; padding-top: 12cqh; }
+.g-picnic .blanket { position: relative; flex-direction: column; justify-content: flex-end; width: 48%; height: 70cqh; padding: 0; border: 0; background: none; transition: transform 800ms ease-in-out; }
+.g-picnic .strings { flex: 1; width: 100%; }
+.g-picnic .pan { display: flex; flex-flow: row wrap-reverse; justify-content: center; align-content: flex-start; width: 100%; min-height: 30%; padding: 2px 2px 12px; border: 4px solid var(--k-amber-deep); border-width: 0 4px 16px; border-radius: 0 0 40% 40% / 0 0 24% 24%; background: var(--c-paper); }
+.g-picnic .pan .pic { width: 50%; height: min(23cqw, 14cqh, 150px); }
+.g-picnic .beam { position: absolute; top: 12cqh; left: 24%; width: 52%; height: 14px; margin-top: -7px; border-radius: 7px; background: var(--a-wood); transition: transform 800ms ease-in-out; }
+.g-picnic .post { position: absolute; top: 12cqh; bottom: 3cqh; left: calc(50% - 6px); width: 12px; background: var(--a-wood); }
+.g-picnic .post::after { content: ''; position: absolute; bottom: -1cqh; left: -44px; width: 100px; height: 3cqh; border-radius: 50% 50% 4px 4px; background: var(--a-wood); }
+.g-picnic .knob { position: absolute; top: 12cqh; left: calc(50% - 18px); width: 36px; height: 36px; margin-top: -18px; border: 4px solid var(--a-navy); border-radius: 50%; background: var(--a-amber); }
+.g-picnic.tip-left .blanket:first-of-type, .g-picnic.tip-right .blanket:last-of-type { transform: translateY(var(--drop)); }
+.g-picnic.tip-left .blanket:last-of-type, .g-picnic.tip-right .blanket:first-of-type { transform: translateY(calc(-1 * var(--drop))); }
+.g-picnic.tip-left .beam { transform: rotate(calc(-1 * atan2(var(--drop), min(26cqw, 166px)))); }
+.g-picnic.tip-right .beam { transform: rotate(atan2(var(--drop), min(26cqw, 166px))); }
+
+/* Four ways of setting out a plate. */
+.g-picnic .pan.lay-1 { flex-wrap: wrap; align-content: flex-end; }
+.g-picnic .pan.lay-2 { justify-content: flex-start; }
+.g-picnic .pan.lay-3 { justify-content: flex-end; }
+
+/* Same: a wooden matching box. The lamp lights and the two windows click together for a pair. */
+.g-same { gap: 4cqh; }
+.g-same .matcher { position: relative; display: flex; justify-content: center; gap: 4cqw; width: min(98cqw, 80cqh, 560px); padding: 9cqh 0 3cqh; border: 5px solid var(--a-navy); border-radius: 48px 48px var(--r-l) var(--r-l); background: var(--a-wood); }
+.g-same .lamp { position: absolute; top: 1.5cqh; left: calc(50% - 3cqh); width: 6cqh; height: 6cqh; border: 4px solid var(--a-navy); border-radius: 50%; background: var(--a-stone); }
+.g-same.joined .lamp { background: var(--k-yellow); box-shadow: 0 0 0 10px var(--a-sand); animation: maths-fade 400ms ease-out; }
+.g-same .window { display: flex; align-items: center; justify-content: center; width: min(42cqw, 36cqh, 250px); aspect-ratio: 1; border: 5px solid var(--a-navy); border-radius: var(--r-m); background: var(--c-paper); transition: transform 500ms ease-in-out; }
+.g-same .socket { border-style: dashed; background: var(--a-sand); }
+.g-same.joined .socket { border-style: solid; background: var(--c-paper); transform: translateX(-2cqw); }
+.g-same.joined .shown { transform: translateX(2cqw); }
+.g-same .thing { width: 84%; height: 84%; }
+.g-same .choices { display: flex; gap: 5cqw; }
+.g-same .choice { width: clamp(96px, 44cqw, 220px); height: clamp(96px, 32cqh, 220px); }
+.g-same .choice .thing { width: 86%; height: 86%; }
+
+/* Roll: two chutes that run down into one bowl. */
+.g-roll { gap: 0; }
+.g-roll .chutes, .g-roll .choices { display: flex; justify-content: space-between; align-items: center; width: min(100cqw, 680px); height: 62cqh; }
+.g-roll .hill { position: relative; width: 48%; height: 100%; border: 0; border-radius: 0; padding: 0; background: none; }
+.g-roll .hill::before { content: ''; position: absolute; inset: 0; background: var(--a-moss); clip-path: polygon(0 30%, 100% 90%, 100% 100%, 0 100%); }
+.g-roll .hill::after { content: ''; position: absolute; inset: 0; background: var(--a-wood); clip-path: polygon(0 28%, 100% 88%, 100% 94%, 0 34%); }
+.g-roll .hill.right::before, .g-roll .hill.right::after { transform: scaleX(-1); }
+.g-roll .group { position: absolute; inset: 0; z-index: 1; }
+.g-roll .group.gone { visibility: hidden; }
+.g-roll .group .pic { position: absolute; width: min(24cqw, 16cqh, 150px); height: min(24cqw, 16cqh, 150px); }
+.g-roll .left .at-0 { left: 0; bottom: 61%; }
+.g-roll .left .at-1 { left: 26%; bottom: 45%; }
+.g-roll .left .at-2 { left: 52%; bottom: 28%; }
+.g-roll .right .at-0 { right: 0; bottom: 61%; }
+.g-roll .right .at-1 { right: 26%; bottom: 45%; }
+.g-roll .right .at-2 { right: 52%; bottom: 28%; }
+.g-roll .choices { align-items: center; justify-content: space-evenly; }
+.g-roll .choices .choice { display: flex; justify-content: center; flex-flow: row wrap; align-content: center; gap: 4px; width: min(45cqw, 280px); height: min(44cqh, 300px); }
+.g-roll .choice .pic { width: 44%; height: auto; aspect-ratio: 1; }
+.g-roll .basin { width: 100%; height: 34cqh; display: flex; justify-content: center; align-items: flex-start; }
+.g-roll .meadow { display: flex; justify-content: center; align-items: center; gap: 1cqw; width: min(98cqw, 560px); height: 100%; border: 5px solid var(--a-navy); border-top: 16px solid var(--a-wood); border-radius: var(--r-s) var(--r-s) 50% 50% / var(--r-s) var(--r-s) 70% 70%; background: var(--a-sand); }
+.g-roll .spot { display: flex; width: min(28cqw, 22cqh, 170px); aspect-ratio: 1; border: 5px dashed var(--a-wood); border-radius: 50%; }
+.g-roll .spot .pic { position: relative; z-index: 2; width: 100%; height: 100%; }
+.g-roll .spot.counted { border-style: solid; border-color: var(--a-navy); background: var(--c-paper); }
+
+/* Steps paint and roof. */
+.g-steps { --paint: var(--k-amber-deep); }
+.g-steps.paint-1 { --paint: var(--k-blue); }
+.g-steps.paint-2 { --paint: var(--k-berry); }
+.g-steps.paint-3 { --paint: var(--k-purple); }
+.g-steps .roof { fill: var(--a-amber); }
+.g-steps .roof-1 .roof { fill: var(--a-red); }
+.g-steps .roof-2 .roof { fill: var(--a-plum); }
+.g-steps .yard.flip { flex-direction: row-reverse; }
+.g-steps .yard.flip .tree::before { border-radius: var(--r-m) 0 0 0; }
+
+/* Steps: a staircase across the whole stage, up to the house. */
+.g-steps .yard { --floor: 68%; display: flex; align-items: flex-end; width: min(100cqw, 700px); flex: 1; min-height: 0; border-bottom: 10px solid var(--a-moss); }
+.g-steps .yard.to-small { --floor: 46%; }
+.g-steps .owl { position: relative; z-index: 1; width: 22%; height: 30%; transform: translate(var(--x, 0), var(--y, 0)); transition: transform 320ms ease-in-out; }
+.g-steps .owl svg { object-position: bottom; }
+.g-steps .tree { position: relative; width: 24%; height: 100%; }
+.g-steps .tree::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: var(--floor); background: var(--a-leaf); border-radius: 0 var(--r-m) 0 0; }
+.g-steps .house { position: absolute; left: 0; bottom: var(--floor); width: 100%; height: 30%; }
+.g-steps .house svg { position: absolute; bottom: 0; height: 100%; }
+.g-steps .yard .spot { position: relative; width: 18%; border: 4px dashed var(--a-ink); border-bottom: 0; opacity: 0.4; }
+.g-steps .yard .spot.next, .g-steps .yard .spot.filled { opacity: 1; }
+.g-steps .yard .spot.small { height: 24%; }
+.g-steps .yard .spot.middle { height: 46%; }
+.g-steps .yard .spot.big { height: 68%; }
+.g-steps .yard.single .spot { width: 54%; }
+.g-steps .yard.single .spot.small { height: 46%; }
+.g-steps .stone { position: absolute; inset: -4px 0 0; background: var(--paint); border-top: 12px solid var(--a-wood); border-left: 3px solid var(--c-paper); }
+.g-steps .tray { display: flex; gap: 2cqw; justify-content: center; }
+.g-steps .choice { align-items: flex-end; width: clamp(80px, 31cqw, 180px); height: clamp(88px, 26cqh, 200px); }
+.g-steps .block { display: block; width: 72%; background: var(--paint); border-top: 8px solid var(--a-wood); border-radius: 4px; }
+.g-steps .block.small { height: 30%; }
+.g-steps .block.middle { height: 62%; }
+.g-steps .block.big { height: 96%; }
+
+@keyframes maths-hop { from { transform: translate(var(--dx), var(--dy)) scale(var(--from)); } }
+.g-roll .hop { animation: maths-roll 800ms ease-in; }
+/* Down the chute first, then the drop into the bowl. */
+@keyframes maths-roll { from { transform: translate(var(--dx), var(--dy)) scale(var(--from)); } 60% { transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.55)); } }
+@keyframes maths-point { 50% { transform: scale(1.06); } }
+@keyframes maths-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :is(.g-basket, .g-same, .g-roll, .g-steps) .hop { animation: maths-fade 300ms linear; }
+  .g-same .window { transition: none; }
+  :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .point { animation: none; outline: 5px solid var(--k-amber-deep); }
+  .g-picnic .blanket, .g-picnic .beam, .g-steps .owl { transition: none; }
+}

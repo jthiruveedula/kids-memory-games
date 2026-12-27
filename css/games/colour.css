@@ -1,0 +1,23 @@
+/* Mixing Puddles. Three paints at most on screen: two puddles and the bowl. */
+/* .paint-* is not scoped: the menu card and ending pictures use it outside .g-paint. */
+.g-paint .machine { flex: 1 1 0; width: 100%; min-height: 0; position: relative; overflow: hidden; border-radius: var(--r-l); }
+.g-paint .away { opacity: 0; }
+.g-paint .machine .art { position: absolute; inset: 0; }
+.g-paint .row { flex: none; flex-wrap: nowrap; gap: var(--s-5); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .g-paint { flex-flow: row wrap; }
+  .g-paint .machine { flex-basis: 100%; }
+}
+.g-paint .puddle { width: calc(var(--tap) * 1.3); height: calc(var(--tap) * 1.3); padding: var(--s-1); border: 0; border-bottom: 4px solid var(--k-berry); border-radius: var(--r-l); background: var(--c-paper); }
+.g-paint .pick { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: var(--s-3); border: 0; border-bottom: 4px solid var(--k-berry); border-radius: var(--r-pill); background: var(--c-paper); }
+.g-paint .flood:not([class*='paint-']) { fill: transparent; }
+.paint-red { fill: var(--k-coral); }
+.paint-yellow { fill: var(--k-yellow); }
+.paint-blue { fill: var(--k-blue); }
+.paint-orange { fill: var(--k-amber); }
+.paint-green { fill: var(--k-leaf); }
+.paint-purple { fill: var(--k-purple); }
+.g-paint .point { animation: g-paint-point 1000ms var(--ease-in-out); }
+@keyframes g-paint-point { 50% { transform: scale(1.06); } }
+@keyframes g-paint-blink { 50% { opacity: 0.6; } }
+@media (prefers-reduced-motion: reduce) { .g-paint .point { animation: g-paint-blink 150ms var(--ease-in-out); } }

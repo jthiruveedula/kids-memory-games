@@ -9,6 +9,7 @@ import { map } from './views/map.js';
 import { book } from './views/book.js';
 import { who } from './views/who.js';
 import { grownups } from './views/grownups.js';
+import { adventure, dayOf, STOPS } from './today.js';
 import { trip } from './trip.js';
 import { home } from './home.js';
 
@@ -81,10 +82,13 @@ function render(focus) {
   const view = h('div', { class: 'view' });
   root.replaceChildren(view);
   scrollTo(0, 0);
-  const game = name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
   // Play comes first: a name and an age can be set later by a grown-up.
   if (!store.profile) store.create({ name: 'Explorer', avatar: AVATARS[0], size: 'two' });
-  if (game) trip(view, scope, app, game);
+  const day = dayOf(), n = Number(id ?? 0);
+  const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n } : null;
+  const game = stop ? adventure(day, store.state.size, GAMES, PLAYS)[n]
+    : name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
+  if (game) trip(view, scope, app, game, stop);
   else if (name === 'book') book(view, scope, app);
   else if (name === 'who') who(view, scope, app);
   else if (name === 'grownups') grownups(view, scope, app);

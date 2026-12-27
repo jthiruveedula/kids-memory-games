@@ -18,7 +18,7 @@
 .sc-word { fill: var(--c-ink); font-family: var(--f-main); font-weight: 800; }
 
 /* a memory not found yet is only a faint shape */
-.piece.is-missing { opacity: 0.12; }
+.piece.is-missing { opacity: 0.3; }
 
 /* sleepy places: pale paper behind, faded drawing, fog and a little snore in front */
 .fog, .fog-back { display: none; }

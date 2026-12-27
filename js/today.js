@@ -1,0 +1,55 @@
+// Which games come next. Today's adventure is the same all day; free play is new every time.
+import { isBaby, TODDLER } from './engine/keeper.js';
+import { one, seeded, shuffle } from './engine/random.js';
+
+export const STOPS = 3;
+
+// Local calendar day, counted in whole days.
+export const dayOf = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+
+// Spread a small number over all 32 bits, so neighbouring seeds share nothing.
+export function mix(a, b = 0) {
+  let x = (Math.imul(a ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(b + 1, 0xc2b2ae35)) >>> 0;
+  x = Math.imul(x ^ (x >>> 16), 0x45d9f3b) >>> 0;
+  return (x ^ (x >>> 15)) >>> 0;
+}
+export const freshSeed = () => mix(Date.now() | 0, Math.floor(Math.random() * 2 ** 31));
+
+const fits = size => game => !isBaby(size) || TODDLER.has(game.id);
+
+// A deck is dealt out over several days before it is shuffled again, so games do not come back too soon.
+function deal(list, day, n, salt) {
+  if (!list.length) return [];
+  const hand = [];
+  for (let i = 0; i < n; i++) {
+    const at = day * n + i;
+    const deck = shuffle(seeded(mix(Math.floor(at / list.length), salt)), list);
+    let card = deck[at % list.length];
+    if (hand.includes(card)) card = deck.find(c => !hand.includes(c)) ?? card;
+    hand.push(card);
+  }
+  return hand;
+}
+
+// The youngest get one memory game and two little machines; older children mostly memory games.
+export function adventure(day, size, games, plays) {
+  const big = games.filter(fits(size)), small = plays.filter(fits(size));
+  const nBig = isBaby(size) || !small.length ? 1 : size === 'little' ? 2 : STOPS;
+  const main = deal(big, day, small.length ? nBig : STOPS, 1);
+  return [...main, ...deal(small, day, STOPS - main.length, 2)].slice(0, STOPS);
+}
+
+// After any game there is always another one.
+export function bloom(id, size, games, plays, recent, rng) {
+  const all = [...games, ...(isBaby(size) || size === 'little' ? plays : [])].filter(fits(size)).filter(g => g.id !== id);
+  const rested = all.filter(g => !recent.includes(g.id));
+  return one(rng, rested.length ? rested : all);
+}
+
+// Gentle waves: settle in, reach a little only when it went well, end on an easy one.
+export function wave({ own, n, rounds, smooth, top, baby, floor }) {
+  if (rounds < 2) return own;
+  if (n + 1 === rounds) return Math.max(Math.min(own, floor), own - 1);
+  if (!baby && n === rounds - 2 && smooth >= 2) return Math.min(top, own + 1);
+  return own;
+}

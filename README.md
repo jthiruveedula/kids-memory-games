@@ -1,6 +1,6 @@
 # The Whale Who Forgot
 
-Eight memory and puzzle games for children aged about 4 to 10, held together by one picture-book story.
+Eight memory and puzzle games and fifteen little machines (cars, first maths, early physics and paint mixing) for children aged about 2 to 10, held together by one picture-book story. Rounds are made as you play, and a new adventure is ready each day.
 
 **Play: https://jthiruveedula.github.io/kids-memory-games/**
 

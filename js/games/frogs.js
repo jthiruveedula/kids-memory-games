@@ -1,6 +1,6 @@
 import { svg } from '../art.js';
 import { h, draw, button, fit } from '../engine/dom.js';
-import { at, int, one } from '../engine/random.js';
+import { at, int, one, shuffle } from '../engine/random.js';
 
 const FROGS = [3, 3, 3, 4, 4, 5, 4, 5, 5, 6];
 // One more note per level. Backwards starts shorter, then grows again.
@@ -13,7 +13,9 @@ const frogsFor = level => level === 0 ? 2 : at(FROGS, level);
 const lengthFor = level => level === 0 ? 2 : at(LENGTH, level);
 
 function make(level, rng) {
-  const frogs = NAMES.slice(0, frogsFor(level));
+  const chosen = new Set(shuffle(rng, NAMES).slice(0, frogsFor(level)));
+  // Any of the six may turn up, always in the same order, so even a two-frog song varies.
+  const frogs = NAMES.filter(f => chosen.has(f));
   const all = frogs.map((_, i) => i);
   const seq = [];
   for (let i = 0; i < lengthFor(level); i++) {

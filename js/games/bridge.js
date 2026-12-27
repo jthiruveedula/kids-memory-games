@@ -21,9 +21,12 @@ export function fill(planks, space, free = planks.map((_, i) => i)) {
 // A gap can be filled in many ways: a child only practised this pair if one of its two lengths was laid.
 export const usedPair = (laid, bond, gap) => laid.includes(bond) || laid.includes(gap - bond);
 
+// The two smallest levels move one step around their gap, or there would be only two sums to find.
+const gapsFor = level => { const g = at(GAPS, level); return g <= 5 ? [g - 1, g, g + 1] : [g]; };
+
 // pick() serves missed bonds first, so a bond the child slipped on comes back at this gap.
 function make(level, rng, pick = (pool, n) => sample(rng, pool, n)) {
-  const gap = at(GAPS, level);
+  const gap = one(rng, gapsFor(level));
   const min = gap >= 12 ? 2 : 1;
   const k = one(rng, at(PARTS, level));
   const pool = [];
@@ -56,7 +59,7 @@ export function anotherWay(planks, gap) {
 
 function verify(puzzle, level) {
   const { gap, planks, bond } = puzzle;
-  if (gap !== at(GAPS, level)) throw new Error(`gap ${gap} is wrong for level ${level}`);
+  if (!gapsFor(level).includes(gap)) throw new Error(`gap ${gap} is wrong for level ${level}`);
   if (!Array.isArray(planks) || planks.length < 3 || planks.length > 9) throw new Error('need 3 to 9 planks');
   if (!planks.every(n => Number.isInteger(n) && n >= 1 && n < gap)) throw new Error('bad plank length');
   if (!fill(planks, gap)) throw new Error('no set of planks fills the gap');

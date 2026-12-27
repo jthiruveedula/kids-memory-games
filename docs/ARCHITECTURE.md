@@ -99,6 +99,23 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
   (highest level), `voice` (`cars maths physics colour`), `paper` (same four), `close` (ending line), `ask`
   (something to talk about), `scene()` (SVG markup for the ending). Games in `PLAYS` use these; they are not in the whale's book.
 
+### Palette decision (one, final)
+
+The site keeps the warm storybook palette in `css/tokens.css`. Cream page and white cards, dark brown ink, one red for "go" buttons, teal for the sea and the story. Each game owns one background tint. No second palette may be added beside it.
+
+- Colour is never the only signal: every colour choice also differs by shape, pattern or position.
+- At most three strong colour areas on a screen at once.
+- Red means "go" here. It never means "wrong": a slip is a soft dip and a low, quiet note.
+- New colours are added as tokens first, then used by name. Text contrast is at least 4.5:1.
+
+### Rounds that never run out
+
+- Every game builds its rounds while it is played, from a seed. `make(level, rng, pick)` picks the pieces, the layout and the counts, and `verify` proves the round can be solved.
+- Free play mixes a fresh seed each time. A round that looks like one of the last twelve in that game is thrown away and drawn again.
+- Difficulty moves in small waves inside the age band: easier first, a little harder in the middle, easy again to finish.
+- `#/today` is seeded by the date, so one day gives everyone the same adventure. Tomorrow gives another. Nothing is lost by missing a day.
+- The end of a trip always offers the next game. Nothing is locked and there is no "no more games" screen. After three trips a toddler is offered "Night night" first, with "Play some more" beside it.
+
 ## App shell
 `index.html`, `js/main.js` (hash router), `js/trip.js` (runs 4 rounds, builds ctx), `js/views/{map,book,who,grownups}.js`,
 `js/home.js` and `css/home.css` (front page), `css/base.css` (reset, shared classes, topbar, bubble), `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.

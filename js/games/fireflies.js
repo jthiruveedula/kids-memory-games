@@ -36,14 +36,14 @@ export default {
   tip: 'Lay cushions on the floor, walk a route across them, and ask your child to walk the same way.',
 
   make(level, rng) {
-    const size = level === 0 ? 2 : at(SIZE, level);
+    const size = level === 0 ? int(rng, 2, 3) : at(SIZE, level);
     const length = level === 0 ? 2 : at(LENGTH, level);
     const start = int(rng, 0, size * size - 1);
     return { size, path: walk(rng, size, length, [start]) };
   },
 
   verify({ size, path }, level) {
-    if (size !== (level === 0 ? 2 : at(SIZE, level))) throw new Error('wrong grid size');
+    if (level === 0 ? size !== 2 && size !== 3 : size !== at(SIZE, level)) throw new Error('wrong grid size');
     if (!Array.isArray(path) || path.length !== (level === 0 ? 2 : at(LENGTH, level))) throw new Error('wrong path length');
     if (path.some(i => !Number.isInteger(i) || i < 0 || i >= size * size)) throw new Error('stone off the grid');
     if (new Set(path).size !== path.length) throw new Error('path crosses itself');
