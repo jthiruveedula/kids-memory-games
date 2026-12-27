@@ -2,7 +2,7 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { overflow-x: clip; }
 /* Every screen keeps clear of a notch or rounded corner at its sides; backgrounds still reach the edge. */
-.trip-view, .island-view, .intro-view, .who-view, .book-view, .grown-view, .shelves-view {
+.trip-view, .island-view, .ages-view, .intro-view, .who-view, .book-view, .grown-view, .shelves-view {
   padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 html { -webkit-text-size-adjust: 100%; background: var(--c-paper); }
 body { font-family: var(--f-main); font-size: var(--t-s); line-height: 1.4; color: var(--c-ink); background: var(--c-paper); -webkit-tap-highlight-color: transparent; }
@@ -31,6 +31,16 @@ a.btn { text-decoration: none; }
 .icon-btn .pic { width: 38px; height: 38px; }
 @media (max-width: 359px) { .icon-btn { width: 52px; height: 52px; } .icon-btn .pic { width: 34px; height: 34px; } }
 .tile { display: grid; place-items: center; width: var(--cell, 64px); height: var(--cell, 64px); min-width: 44px; min-height: 44px; border: 0; border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); }
+/* How old are you? Six equal picks, said in numerals and in dots. */
+.ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); width: 100%; max-width: 30rem; }
+.age { display: grid; align-content: center; justify-items: center; gap: var(--s-2); min-width: 72px; min-height: 104px; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); }
+.age-digits { font-size: var(--t-xl); font-weight: 800; line-height: 1; white-space: nowrap; }
+.age-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 80px; min-height: 24px; }
+.age-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-action); }
+.age[aria-pressed="true"], .age.picked { background: var(--c-action); border-color: var(--c-action-2); color: var(--c-on-action); }
+.age:is([aria-pressed="true"], .picked) i { background: var(--c-on-action); }
+.age:active { translate: 0 3px; }
+@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } }
 .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-3); }
 .row.start { justify-content: flex-start; }
 .pic { display: inline-block; line-height: 0; }

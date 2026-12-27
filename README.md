@@ -18,7 +18,7 @@ different game. Finishing one brings back a piece of a memory, and all of them t
 | Bottles | Builds words from letters | Spelling |
 | Moth | Completes the other wing | Symmetry |
 
-The island is the first screen. It shows today's story as three stops and leads from one to the next. Rounds go on for as
+The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first screen. It shows today's story as three stops and leads from one to the next. Rounds go on for as
 long as a child wants, with no results screen in between. Games for ages 4 and up stay hidden from younger children.
 
 There are no adverts, accounts, tracking, countdowns or ways to lose. Each sitting

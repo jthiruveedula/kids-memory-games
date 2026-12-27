@@ -2,7 +2,8 @@
 import { button, h, pic } from '../engine/dom.js';
 import { bandOf } from '../engine/keeper.js';
 import { AVATARS } from '../engine/store.js';
-import { gate } from '../gate.js';
+import { agePicker, HOW_OLD } from '../ages.js';
+import { resting } from '../rest.js';
 
 const SIZES = [['two', '2', 'years'], ['three', '3', 'years'], ['little', 'Little', '4 to 5'], ['middle', 'Middle', '6 to 7'], ['big', 'Big', '8 to 10'], ['teen', 'Teen', '11 to 15']];
 const today = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
@@ -62,28 +63,39 @@ export function profileForm(scope, app, onDone, current) {
   return root;
 }
 
+const MOST = 8; // one animal each
+
+// Any child can say who is here and how old they are. Nothing to solve: only taking a player away, and the
+// grown-up settings, sit behind the question. Ages are never shown side by side.
 export function who(view, scope, app) {
-  const { store } = app;
+  const { store, audio } = app;
   view.classList.add('who-view');
   app.title('Who is playing');
-  const current = store.profile.id;
   const body = h('section', { class: 'who' });
-  const open = () => body.replaceChildren(
-    h('div', { class: 'row players' }, store.profiles.map(p => {
-      const playing = p.id === current;
-      const face = [pic(p.avatar), h('span', { class: 'player-name' }, p.name), h('span', {}, playing ? 'playing now' : 'play as')];
-      return playing
-        ? button(scope, { class: 'player', 'aria-pressed': 'true' }, () => { app.audio.tap(); app.go('#/'); }, ...face)
-        : button(scope, { class: 'player', 'aria-pressed': 'false' },
-          () => { store.select(p.id); app.audio.good(); app.go('#/'); }, ...face);
-    })),
-    button(scope, { class: 'btn quiet' }, () => app.go('#/grownups'), 'Add or change players'));
-  // An older child's games suit an older child, so a grown-up opens this door.
-  gate(body, scope, open);
-  view.append(
-    h('header', { class: 'topbar' },
-      app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')),
-      h('h1', { tabindex: '-1' }, 'Who is playing?')),
-    body);
-  app.audio.say('Ask a grown-up to help.');
+  const title = h('h1', { tabindex: '-1' });
+  const show = (text, ...kids) => { title.textContent = text; body.replaceChildren(...kids); title.focus({ preventScroll: true }); audio.say(text); };
+  const home = () => { audio.good(); app.go('#/'); };
+  const quiet = (text, fn) => button(scope, { class: 'btn quiet' }, () => { audio.tap(); fn(); }, text);
+
+  const age = (onPick, current) => show(HOW_OLD, agePicker(scope, onPick, current));
+  const animal = () => show('Pick your animal', h('div', { class: 'row players' },
+    AVATARS.filter(a => !store.profiles.some(p => p.avatar === a)).map(a =>
+      button(scope, { class: 'player', 'aria-label': a }, () => {
+        audio.tap();
+        age(size => { store.create({ name: 'Explorer', avatar: a, size }); home(); });
+      }, pic(a)))));
+
+  const { id, born } = store.profile;
+  // Enough for one sitting stays enough: a new player or a new age is not a way round it.
+  const free = !resting(store.current, Date.now(), store.settings);
+  const room = store.profiles.length < MOST && AVATARS.some(a => !store.profiles.some(p => p.avatar === a));
+  show('Who is playing?',
+    h('div', { class: 'row players' },
+      store.profiles.map(p => button(scope, { class: 'player', 'aria-pressed': String(p.id === id) }, () => {
+        if (p.id !== id) store.select(p.id);
+        home();
+      }, pic(p.avatar), h('span', { class: 'player-name' }, p.name))),
+      free && room && button(scope, { class: 'player new-player', 'aria-label': 'New player' }, () => { audio.tap(); animal(); }, h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'player-name' }, 'New'))),
+    free && !born ? quiet('Change my age', () => age(size => { store.edit({ size }); home(); }, store.state.size)) : '');
+  view.append(h('header', { class: 'topbar' }, app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')), title), body);
 }

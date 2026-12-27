@@ -532,6 +532,7 @@ function fakePage(t) {
     removeEventListener(type, fn) { this.on[type] = (this.on[type] ?? []).filter(f => f !== fn); }
     fire(type) { for (const fn of [...this.on[type] ?? []]) fn({ target: this, preventDefault() {} }); }
     focus() {}
+    querySelector(tag) { return this.all().slice(1).find(e => e.tag === tag) ?? null; }
     all() { return [this, ...this.kids.flatMap(k => (k instanceof El ? k.all() : []))]; }
     get children() { return this.kids.filter(k => k instanceof El); }
     get text() { return this.textContent + this.kids.map(k => (k instanceof El ? k.text : k)).join(''); }
@@ -544,7 +545,7 @@ function fakePage(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
 }
 
-test('another child is chosen only past the hold and the question, and no nickname is spoken', t => {
+test('another child is chosen with a short hold and nothing to solve, and no nickname is spoken', t => {
   fakePage(t);
   const said = [], profiles = [{ id: 'a', name: 'Pip', avatar: 'whale' }, { id: 'b', name: 'Momo', avatar: 'bus' }];
   let picked = 'a';
@@ -556,14 +557,10 @@ test('another child is chosen only past the hold and the question, and no nickna
 
   const swap = el.all().find(e => /change who is painting/.test(e.attrs['aria-label']));
   swap.fire('click');
-  swap.fire('pointerdown'); t.mock.timers.tick(2999); swap.fire('pointerup');
-  assert.ok(!el.all().some(e => e.className === 'gate'), 'a short press does nothing');
-  swap.fire('pointerdown'); t.mock.timers.tick(3000);
-  assert.ok(!named('Momo'), 'the hold alone shows nobody');
-
-  const [a, b] = el.all().find(e => e.tag === 'label').textContent.match(/\d+/g).map(Number);
-  el.all().find(e => e.tag === 'input').value = String(a * b);
-  el.all().find(e => e.tag === 'button' && e.text === 'Open').fire('click');
+  swap.fire('pointerdown'); t.mock.timers.tick(799); swap.fire('pointerup');
+  assert.ok(!named('Momo'), 'a short press does nothing');
+  swap.fire('pointerdown'); t.mock.timers.tick(800);
+  assert.ok(!el.all().some(e => e.tag === 'input'), 'nothing has to be solved');
   named('Momo').fire('click');
   assert.equal(picked, 'b');
   assert.deepEqual(said, ['Hello!', 'Hello!']);
@@ -630,8 +627,12 @@ test('work painted before anyone was chosen follows the painter who is picked', 
   whoFirst(app, new Scope(), host);
   assert.deepEqual(said, ['Who is painting? Tap your picture!']);
   host.all().find(e => e.attrs['aria-label'] === 'frog').fire('click');
+  assert.equal(app.store.profile, undefined, 'nobody is made before the age is known');
+  assert.equal(said.at(-1), 'How old are you?');
+  host.all().find(e => e.attrs['aria-label'] === 'Six or seven').fire('click');
   for (let i = 0; i < 20; i++) await tick();
   assert.equal(app.store.profile.avatar, 'frog');
+  assert.equal(app.store.profile.size, 'middle');
   assert.equal(db.tables.artworks.get('me:x:1').profileId, 'k');
   assert.deepEqual([...db.tables.workInProgress.keys()], ['k,x']);
   assert.equal(saved.getItem('coloring:v1:k'), '{"band":"C"}');

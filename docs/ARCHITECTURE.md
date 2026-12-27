@@ -37,8 +37,9 @@ dispose), `child()`, `dispose()`, `dead`. `random.js`: `int one shuffle sample a
   up, down, left, right, turn-left, turn-right, step, eye, wing, paw.
 
 ## Scenes: `js/scenes.js` (pure strings)
-- `mapScene(portrait, { eye = 3, foggy = [] })`: `eye` 0 (asleep) to 3 (wide awake), `foggy` lists places to draw in mist. Full inner SVG document for the map; whale, island, sea, sun, and `<g class="spot spot-<id>">` per place.
-- `SPOTS`: `{ [id]: { land:[x,y], port:[x,y] } }` centre of each place's button; `MAP = {land:[1240,760], port:[400,720]}`.
+- `coverShape(width, height)`: `port`, `land` or `low`, the picture that suits the screen.
+- `coverScene(shape, { eye = 3 })`: Oona large in her bay, for the home page; `eye` 0 (asleep) to 3 (wide awake). It holds an empty `<g class="spout">` for the water.
+- `HOLE`: where the spout leaves Oona, in picture coordinates.
 - `page(id, shown = 3)`: `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="...">` with background and
   three groups `<g class="piece piece-1..3">`; pieces beyond `shown` get class `is-missing`. Past three, each trip adds another visitor, without end.
 - `introScene(n)`: n = 0..3, same 400x260 format, for the opening story.
@@ -98,7 +99,7 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
   roll(dur,up) thud() bounce(i) splash() creak(deep) whale() canSay`. Every sound has something to see with it.
 - `hold(scope, props, ms, fn, ...kids)` in `js/engine/dom.js` makes a hold-to-press button for grown-ups.
 - `say()` uses a local English voice, then any English one, then the browser's own choice. Never pass a nickname to it.
-- `gate(body, scope, open)` in `js/gate.js` asks the grown-ups' question. Switching player, settings and Colouring's grown-ups sheet use it.
+- `gate(body, scope, open)` in `js/gate.js` asks the grown-ups' question. Settings, removing a player or a picture, and Colouring's grown-ups sheet use it. Choosing who plays, and the age picker in `js/ages.js`, never do.
 - Profiles may hold a birthday (`born`). The age group follows it and only moves up, widening the range of rounds and losing nothing. `fixed` keeps the
   group a parent chose.
 - Optional module fields: `free` (a sandbox: one endless mount, no dots; the game shows its own big done button that calls `win`), `top`
@@ -125,14 +126,19 @@ The site keeps the warm storybook palette in `css/tokens.css`. Cream page and wh
 
 ## App shell
 `index.html`, `js/main.js` (hash router), `js/trip.js` (endless rounds, builds ctx), `js/today.js` (the day's three stops),
-`js/views/{island,places,book,who,rest,grownups}.js`, `css/base.css` (reset, shared classes, topbar, bubble),
+`js/ages.js`, `js/views/{island,ages,places,book,who,rest,grownups}.js`, `css/base.css` (reset, shared classes, topbar, bubble),
 `css/island.css`, `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.
 
 ## Landing: `js/views/island.js`, `css/island.css`
-Oona's island is the only landing screen. It says where the child is in today's story, shows the three stops in order and
-has one main button for the next stop. When a stop ends, the island returns, Oona says what comes next, and the next stop
-opens by itself after a few seconds. After the last stop the island is calm and nothing opens. Everything else is one quiet
-link away in `js/views/places.js`, which leaves out games marked for older children when a younger child, or nobody, is chosen.
+On the first visit Oona is asleep and the page asks one thing: "How old are you?" (`js/views/ages.js`, with the six age
+groups in `js/ages.js`). One tap wakes her and opens the island. Nothing is saved before that tap, and nobody has to solve
+anything to choose a player or an age. The sum for grown-ups guards only settings and deleting.
+
+The island is the landing screen from then on. Oona's spout lifts a bubble that holds the next picture: that is Play. Her eye
+opens further with each stop. The three stops are shown small and in order. When a stop ends, the island returns, Oona says
+what comes next, and the next stop opens by itself after a few seconds. After the last stop nothing opens. Colouring (from
+age 4) and all the places are one tap away; `js/views/places.js` leaves out games marked for older children when a younger
+child is chosen.
 
 ## Rounds: `js/trip.js`
 Rounds never run out and there is no results screen. The dots show the current set and start again when it is full. Play

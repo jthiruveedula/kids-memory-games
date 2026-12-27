@@ -64,7 +64,7 @@ export function hold(scope, props, ms, fn, ...kids) {
   const b = h('button', { type: 'button', ...props }, ...kids, h('span', { class: 'hold-fill', 'aria-hidden': 'true' }));
   b.classList.add('hold');
   b.style.setProperty('--hold', `${ms}ms`);
-  let timer = 0, taps = [];
+  let timer = 0, taps = [], pressed = false;
   const cue = () => {
     taps = [...taps, Date.now()].filter(t => Date.now() - t < QUICK_MS);
     if (taps.length < QUICK || !b.isConnected) return;
@@ -79,11 +79,14 @@ export function hold(scope, props, ms, fn, ...kids) {
   };
   const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove('holding'); };
   const key = e => e.key === 'Enter' || e.key === ' ';
-  scope.on(b, 'pointerdown', start);
+  // Switch control and screen readers send a click with no press before it: that is as deliberate as holding.
+  scope.on(b, 'click', e => { if (e.detail === 0 && !pressed) fn(b); pressed = false; });
+  scope.on(b, 'pointerdown', () => { pressed = true; start(); });
   scope.on(b, 'pointerup', () => { if (timer) cue(); });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel', 'blur']) scope.on(b, ev, stop);
-  scope.on(b, 'keydown', e => { if (key(e)) { e.preventDefault(); start(); } });
-  scope.on(b, 'keyup', e => { if (key(e)) stop(); });
+  for (const ev of ['pointerleave', 'pointercancel', 'blur']) scope.on(b, ev, () => { pressed = false; });
+  scope.on(b, 'keydown', e => { if (key(e)) { e.preventDefault(); pressed = true; start(); } });
+  scope.on(b, 'keyup', e => { if (key(e)) { e.preventDefault(); stop(); pressed = false; } });
   scope.on(b, 'contextmenu', e => e.preventDefault());
   return b;
 }

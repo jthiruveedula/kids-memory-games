@@ -20,13 +20,6 @@
 /* a memory not found yet is only a faint shape */
 .piece.is-missing { opacity: 0.55; outline: 2px dashed currentColor; outline-offset: -4px; }
 
-/* sleepy places: pale paper behind, faded drawing, fog and a little snore in front */
-.fog, .fog-back { display: none; }
-.spot.is-foggy .fog, .spot.is-foggy .fog-back { display: inline; }
-.spot.is-foggy .spot-art { opacity: 0.55; }
-.fog { opacity: 0.9; }
-.fog-back { opacity: 0.75; }
-
 /* Oona opens her eye as memories return */
 .oona-lid { transform: scaleY(0.04); transform-box: fill-box; transform-origin: 50% 0; transition: transform var(--d-slow) var(--ease-in-out); }
 .eye-0 .oona-lid { transform: scaleY(1); }
@@ -36,7 +29,6 @@
 
 /* two slow bobs on arrival (under 5 seconds), then still */
 .bob { animation: sc-bob 2.4s var(--ease-in-out) 2 alternate; }
-.spot:nth-of-type(even) .bob { animation-delay: var(--d-slow); animation-duration: 2.1s; }
 @keyframes sc-bob { to { transform: translateY(-5px); } }
 
 @media (prefers-reduced-motion: reduce) {

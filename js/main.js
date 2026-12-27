@@ -1,11 +1,12 @@
 // Hash router. Every view gets a Scope that is disposed when the route changes.
 import { Scope } from './engine/scope.js';
-import { AVATARS, Store } from './engine/store.js';
+import { Store } from './engine/store.js';
 import { Audio } from './engine/audio.js';
 import { initFx } from './engine/fx.js';
 import { button, buzzes, h, hold, pic, restUnseen } from './engine/dom.js';
 import { isBaby, isCalm } from './engine/keeper.js';
 import { GAMES, PLAYS } from './games/index.js';
+import { firstVisit } from './views/ages.js';
 import { island } from './views/island.js';
 import { places } from './views/places.js';
 import { book } from './views/book.js';
@@ -99,20 +100,20 @@ function render(focus) {
   store.refresh();
   const html = document.documentElement;
   const size = store.profile ? store.state.size : null;
-  html.classList.toggle('baby', isBaby(size));
+  // Until an age is picked, everything is as big and as quiet as for the youngest.
+  html.classList.toggle('baby', !size || isBaby(size));
   html.classList.toggle('calm', Boolean(isCalm(store.settings, size)));
   const [, name = '', id] = location.hash.split('?')[0].split('/');
   const view = h('div', { class: 'view' });
   root.replaceChildren(view);
   scrollTo(0, 0);
-  // Play comes first: a name and an age can be set later by a grown-up.
-  if (!store.profile) {
-    store.create({ name: 'Explorer', avatar: AVATARS[0], size: 'two' });
-    html.classList.add('baby');
-    html.classList.toggle('calm', Boolean(isCalm(store.settings, 'two')));
-  }
   app.feel();
   audio.gentle = html.classList.contains('baby') || html.classList.contains('calm');
+  if (!store.profile) {
+    firstVisit(view, scope, app);
+    if (focus) view.querySelector('h1')?.focus({ preventScroll: true });
+    return;
+  }
   const day = dayOf(), n = Number(id ?? 0);
   const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n, chapter: chapterOf(store.current, day) } : null;
   const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter)[n]
