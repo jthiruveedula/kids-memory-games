@@ -143,18 +143,31 @@ function mount(ctx, puzzle) {
     ctx.tell(want ? 'Tap the glowing spot.' : 'Tap the crossed spot to wipe it.');
   }
 
-  // 1 point, 2 fade the rest, 3 show how.
+  // Every tap gets an answer.
+  const busy = el => {
+    if (ctx.busy) return ctx.busy(el);
+    audio.tap();
+    nudge(scope, el, 'busy-tap', 300);
+  };
+
+  // 1 shows the tapping gesture (never which spot or paint), 2 fades the rest, 3 shows how.
   function guide(step) {
     unguide();
     if (done) return;
     const i = waiting ? -1 : cells.findIndex((v, k) => painted[k] !== v);
     const need = i < 0 ? 0 : cells[i] || painted[i];
     const target = waiting ? ready : i < 0 ? check : brush === need ? spots[i] : pots[need - 1];
+    if (step === 1) {
+      const el = waiting ? ready : i < 0 ? check : pots[Math.max(brush, 1) - 1];
+      el.classList.add('is-call');
+      return el;
+    }
     if (step > 2 && i >= 0) {
       showHow(i);
       spots[i].classList.add('is-call');
     } else target.classList.add('is-call');
     if (step > 1) [peek, check, ...pots, ...spots].forEach(el => el.classList.toggle('is-dim', el !== target && el !== spots[i]));
+    return waiting || i < 0 ? target : { el: target, answer: true };
   }
 
   function set(i, v) {
@@ -169,7 +182,7 @@ function mount(ctx, puzzle) {
   }
 
   function dip(v) {
-    if (done) return;
+    if (done) return busy(pots[v - 1]);
     unguide();
     brush = v;
     audio.note(v);
@@ -177,7 +190,7 @@ function mount(ctx, puzzle) {
   }
 
   function tap(i) {
-    if (done) return;
+    if (done) return busy(spots[i]);
     if (waiting) {
       audio.tap();
       nudge(scope, ready, 'is-call', 1000);

@@ -65,3 +65,16 @@ test('magpie: level 0 has 2 or 3 things, one goes, 2 choices', () => {
   assert.deepEqual([...counts].sort(), [2, 3]);
   assert.throws(() => magpie.verify(build(magpie, 3, 1), 0), /shelf/);
 });
+
+test('rounds keep changing: at least 12 different puzzles at level 0, 30 above it', () => {
+  for (const game of [fireflies, magpie]) {
+    for (const level of [0, 1, 4, 10]) {
+      const seen = new Set();
+      for (let seed = 1; seed <= 400 && seen.size < 30; seed++) {
+        const rng = seeded(seed * 7919);
+        seen.add(JSON.stringify(game.make(level, rng, (pool, n) => sample(rng, pool, n))));
+      }
+      assert.ok(seen.size >= (level ? 30 : 12), `${game.id} level ${level}: ${seen.size}`);
+    }
+  }
+});

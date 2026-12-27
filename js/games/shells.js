@@ -101,9 +101,6 @@ const ASK = {
   word: ['Match each picture to its word.', 'Tap a picture, then its word.'],
   sum: ['Match each sum to its answer.', 'Tap a sum, then its answer.'],
 };
-// The first round of a Little child's first visit on each stage.
-const greeted = new WeakSet();
-
 // The lid of a closed shell, resting in the sand.
 const LID = '<svg class="art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
   + '<path class="f-pink s-ink" stroke-width="3" stroke-linejoin="round" d="M38 80 12 50C8 28 28 14 50 14s42 14 38 36L62 80Z"/>'
@@ -153,14 +150,9 @@ function mount(ctx, puzzle) {
   };
   const set = (i, cls, on) => { els[i].classList.toggle(cls, on); label(i); };
   const partner = i => cards.findIndex((c, j) => j !== i && c.pair === cards[i].pair);
-  const unhint = () => els.forEach(el => el.classList.remove('is-hint', 'is-point', 'is-dim'));
-  const paw = pair => cards.forEach((c, i) => {
-    if (c.pair !== pair) return;
-    els[i].classList.add('is-paw');
-    helped.add(pair);
-  });
+  const unhint = () => els.forEach(el => el.classList.remove('is-hint', 'is-point', 'is-dim', 'is-paw'));
 
-  // 1 points at the friend, 2 fades the rest, 3 puts a paw on it.
+  // 1 shows the tapping gesture on a shell that is not the friend, 2 fades the rest, 3 puts a paw on the friend.
   function hint(step) {
     const first = open.length ? open[0] : cards.findIndex((_, i) => !found.has(i));
     if (done || first < 0) return;
@@ -168,8 +160,13 @@ function mount(ctx, puzzle) {
     const targets = cards.map((_, i) => i).filter(i => cards[i].pair === pair && !open.includes(i) && !found.has(i));
     if (!targets.length) return;
     unhint();
-    if (open.length || step > 1) helped.add(pair);
-    if (step === 1) { els[targets[0]].classList.add('is-point'); return; }
+    if (step === 1) {
+      const shut = els.map((_, i) => i).filter(i => !found.has(i) && !open.includes(i));
+      const any = shut.find(i => !targets.includes(i)) ?? shut[0];
+      els[any].classList.add('is-paw');
+      return els[any];
+    }
+    helped.add(pair);
     els.forEach((el, i) => {
       if (targets.includes(i)) el.classList.add('is-hint');
       else if (!open.includes(i) && !found.has(i)) el.classList.add('is-dim');
@@ -178,6 +175,7 @@ function mount(ctx, puzzle) {
       targets.forEach(i => els[i].classList.add('is-paw'));
       ctx.tell('Tap the paw.');
     }
+    return { el: els[targets[0]], answer: true };
   }
 
   function close() {
@@ -209,6 +207,7 @@ function mount(ctx, puzzle) {
       if (seeing) audio.say(seeing);
       if (slips >= 2) {
         helped.add(cards[i].pair);
+        ctx.helped();
         els[partner(i)].classList.add('is-hint');
         ctx.tell('Its friend has a dotted ring.');
       }
@@ -236,15 +235,19 @@ function mount(ctx, puzzle) {
       helped.add(cards[a].pair);
       ctx.slip(els[b]);
       ctx.mark(cards[a].key, false);
-      if (slips >= 2) ctx.tell('Tap a shell. I will help you.');
+      if (ctx.baby) ctx.tell(ASK[kind][0]);
+      else if (slips >= 2) ctx.tell('Tap a shell. I will help you.');
       else {
         ctx.tell('Not a pair. Where was its friend?', { say: false });
         audio.say(`${seeing}Not a pair.`);
       }
     } else {
       audio.soft();
-      ctx.tell('Not a pair. Remember them.', { say: false });
-      audio.say(`${seeing}Not a pair.`);
+      if (ctx.baby) ctx.tell(ASK[kind][0]);
+      else {
+        ctx.tell('Not a pair. Remember them.', { say: false });
+        audio.say(`${seeing}Not a pair.`);
+      }
     }
     cancelClose = scope.after(2200, close);
   }
@@ -262,11 +265,7 @@ function mount(ctx, puzzle) {
   ctx.stage.append(root);
   // A tighter gap keeps 72px shells for little hands on a full beach.
   fit(scope, board, { n: cards.length, gap: ctx.baby && cards.length > 12 ? 2 : 8, max: 260 });
-  if (ctx.first && ctx.level <= 1 && !greeted.has(ctx.stage)) {
-    greeted.add(ctx.stage);
-    paw(cards[0].pair);
-    ctx.tell('Tap the two paws.');
-  } else ctx.tell(ASK[kind][ctx.first ? 1 : 0]);
+  ctx.tell(ASK[kind][ctx.first ? 1 : 0]);
   ctx.guide(hint);
   // The app moves focus to the stage between rounds; hand it on to a real control.
   scope.after(0, () => { if (document.activeElement === ctx.stage) els[0].focus({ preventScroll: true }); });

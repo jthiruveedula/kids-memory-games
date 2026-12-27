@@ -134,7 +134,7 @@ function mount(ctx, puzzle) {
   const { scope, audio } = ctx;
   const { cols, rows, turns, slots } = puzzle;
   let program = [], history = [], busy = false, won = false, fails = 0, bad = -1, selected = -1;
-  let ran = false, hurry = false, wake = null, page = 0, size = slots;
+  let ran = false, page = 0, size = slots;
 
   const place = pos => ({ '--x': pos % cols, '--y': Math.floor(pos / cols) });
   const board = h('div', { class: 'cr-board', role: 'img', style: { '--cols': cols } });
@@ -151,7 +151,12 @@ function mount(ctx, puzzle) {
   const sand = h('div', { class: 'cr-sand' }, board);
 
   const line = h('ol', { class: 'cr-program', 'aria-label': 'Your plan' });
-  const act = (cls, label, fn, ...kids) => button(scope, { class: cls, 'aria-label': label }, el => { if (!busy && !won) fn(el); }, ...kids);
+  const wiggle = el => {
+    if (ctx.busy) return ctx.busy(el);
+    audio.tap();
+    nudge(scope, el, 'busy-tap', 300);
+  };
+  const act = (cls, label, fn, ...kids) => button(scope, { class: cls, 'aria-label': label }, el => { if (busy || won) return wiggle(el); fn(el); }, ...kids);
   const cards = commands(puzzle).map(c => act(`cr-card cr-add cr-${c}`, `Add ${word(puzzle, c)}`, add.bind(null, c), pic(icon(puzzle, c))));
   const playBtn = act('btn cr-play', 'Play', play, pic('play'), h('span', {}, 'Play'));
   const undoBtn = act('icon-btn cr-undo', 'Undo', () => {
@@ -290,17 +295,19 @@ function mount(ctx, puzzle) {
     const wrong = slot?.firstChild;
     const target = kind === 'run' || kind === 'play' ? playBtn : kind === 'fix' && selected !== n ? slot : arrow;
     if (level === 1) {
-      for (const el of kind === 'plan' ? cards : [target]) nudge(scope, el, 'cr-point-at', 1000);
+      // Step 1 shows the tapping gesture; it names the fix only when there is nothing else to tap.
+      const gesture = kind === 'plan' || kind === 'next' ? cards : [target];
+      for (const el of gesture) nudge(scope, el, 'cr-point-at', 1000);
       ctx.tell(kind === 'plan' ? 'Plan first. Find home, then tap arrows.'
         : kind === 'run' ? 'Try your plan. Press Play and watch.'
           : kind === 'fix' ? `Watch card ${n + 1}. It goes wrong there.`
             : kind === 'next' ? 'Where does your plan end? Add more.' : 'Your plan is ready. Press Play!');
-      return;
+      return kind === 'fix' ? { el: target, answer: true } : gesture[0];
     }
     if (kind === 'run' || kind === 'play') {
       target.classList.add('cr-hint');
       ctx.tell(level === 2 ? 'Run it to find out.' : 'Press Play!');
-      return;
+      return target;
     }
     // where the good cards leave the crab
     const end = program.slice(0, n).reduce((s, c) => step(puzzle, s, c), begin(puzzle));
@@ -310,10 +317,11 @@ function mount(ctx, puzzle) {
       [...line.children].forEach((li, i) => { if (kind === 'fix' && i !== n) li.classList.add('cr-dim'); });
       if (kind === 'fix' && wrong) slot.classList.add('cr-hint');
       ctx.tell(kind === 'fix' ? `Cards before ${n + 1} are good. Fix card ${n + 1}.` : 'Look at the ring. What comes next?');
-      return;
+      return { el: kind === 'fix' ? slot : arrow, answer: true };
     }
     target.classList.add('cr-hint');
     ctx.tell(target === slot ? `Tap card ${n + 1} to change it.` : `Now tap ${word(puzzle, card)}.`);
+    return { el: target, answer: true };
   }
 
   function lock(on) {
@@ -323,16 +331,12 @@ function mount(ctx, puzzle) {
     paint();
   }
 
-  // A wait that a tap ends at once; after that tap the rest of the run is instant.
-  const pause = ms => (hurry ? Promise.resolve() : new Promise(done => {
-    wake = done;
-    scope.after(ms, done);
-  }));
+  const pause = ms => new Promise(done => scope.after(ms, done));
+  // The run is always watched to the end; a tap meanwhile only wiggles.
   scope.on(root, 'click', e => {
     if (!busy || won) return;
     e.stopPropagation();
-    hurry = true;
-    wake?.();
+    wiggle(e.target.closest('button') ?? board);
   }, true);
 
   async function play() {
@@ -343,7 +347,7 @@ function mount(ctx, puzzle) {
     }
     const run = simulate(puzzle, program);
     ctx.guide(null);
-    bad = -1; selected = -1; ran = true; hurry = false; clearHint(); draw(); lock(true);
+    bad = -1; selected = -1; ran = true; clearHint(); draw(); lock(true);
     ctx.tell('Off we go! Tap to go faster.', { say: false });
     let had = begin(puzzle).shell;
     for (let i = 0; i < run.trace.length; i++) {
@@ -353,7 +357,7 @@ function mount(ctx, puzzle) {
       card.classList.add('cr-now');
       show(state);
       if (state.bump) nudge(scope, crab, 'try-again');
-      else if (!hurry) audio.note(i % 5, 0.15);
+      else audio.note(i % 5, 0.15);
       if (state.shell && !had) { had = true; ctx.good(crab); }
       await pause(360);
       card.classList.remove('cr-now');
@@ -384,7 +388,7 @@ function mount(ctx, puzzle) {
     crab.classList.add('cr-dance');
     ctx.good(crab);
     ctx.tell('Hooray! The crab is home.');
-    scope.after(hurry ? 400 : 900, () => ctx.win(crab));
+    scope.after(900, () => ctx.win(crab));
   }
 
   // Choose card size, pages and board cell so board and controls sit together and fit.

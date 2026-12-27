@@ -81,15 +81,17 @@ export const sceneArt = (label, inner) =>
 
 // The three hints, the same in every car game: point, then quieten the others, then show how.
 export function point(scope, step, target, others = [], show) {
-  if (!target) return;
-  target.classList.remove('hint');
+  if (!target) return target;
+  target.classList.remove('hint', 'hint-still');
   void target.getBoundingClientRect?.();
   target.classList.add('hint');
-  scope.after(1000, () => target.classList.remove('hint'));
+  // The pulse stops after three beats at most; a still ring stays where it was.
+  scope.after(1000, () => { if (target.classList.contains('hint')) { target.classList.remove('hint'); target.classList.add('hint-still'); } });
   if (step > 1) for (const el of others) if (el !== target) el.classList.add('faded');
   if (step > 2) { target.classList.add('show-how'); show?.(); }
+  return target;
 }
-export const unpoint = els => els.forEach(el => el.classList.remove('hint', 'faded', 'show-how'));
+export const unpoint = els => els.forEach(el => el.classList.remove('hint', 'hint-still', 'faded', 'show-how'));
 
 // Every round is composed from the rng; this one never hands out the same round twice running.
 const lastRound = new Map();

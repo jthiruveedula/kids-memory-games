@@ -1,4 +1,4 @@
-/* The five maths machines. Sizes follow the stage (cq units), movement is transform and opacity only. */
+/* The five maths machines (and the pond's tick). Sizes follow the stage (cq units), movement is transform and opacity only. */
 .g-basket, .g-picnic, .g-same, .g-roll, .g-steps { container-type: size; color: var(--k-amber-deep); gap: 2cqh; }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button { display: flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 4px; border: 4px solid var(--k-amber-deep); border-radius: var(--r-l); background: var(--c-paper); }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button.gone { visibility: hidden; }
@@ -20,7 +20,16 @@
 .g-basket .item { width: clamp(72px, 23cqw, 140px); height: clamp(72px, 18cqh, 140px); }
 .g-basket .item .pic { width: 90%; height: 90%; }
 
-/* The house in the menu picture and on the stage. */
+/* From level 1 the child says when it is enough: the tick sits up and away from the apples. */
+.g-basket { position: relative; }
+.g-basket.choose .friend { width: min(100cqw - 168px, 52cqh, 440px); }
+.g-basket .enough { position: absolute; top: 0; right: 0; width: 72px; height: 72px; }
+.g-basket .enough .pic { width: 80%; height: 80%; }
+.g-basket .order { position: absolute; top: 0; left: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 3px solid var(--a-navy); border-radius: var(--r-m); background: var(--c-paper); }
+.g-basket .order .pic { width: clamp(32px, 9cqw, 64px); height: clamp(32px, 7cqh, 64px); }
+.g-basket.many .item { width: clamp(64px, 18cqw, 120px); height: clamp(64px, 15cqh, 120px); }
+.g-basket .item.handed-back { animation: maths-back 900ms ease-in-out; }
+@keyframes maths-back { 40% { transform: translateY(-48px) rotate(-12deg); } }
 .g-basket .item.up { transform: translateY(-14px); }
 
 /* Picnic: the balance fills the stage; each pan is the thing to tap. */
@@ -37,6 +46,10 @@
 .g-picnic.tip-left .blanket:last-of-type, .g-picnic.tip-right .blanket:first-of-type { transform: translateY(calc(-1 * var(--drop))); }
 .g-picnic.tip-left .beam { transform: rotate(calc(-1 * atan2(var(--drop), min(26cqw, 166px)))); }
 .g-picnic.tip-right .beam { transform: rotate(atan2(var(--drop), min(26cqw, 166px))); }
+
+/* Level 2: a few big things against many small ones. */
+.g-picnic .pan.large .pic { width: 80%; height: min(38cqw, 24cqh, 240px); }
+.g-picnic .pan.small .pic { width: 32%; height: min(14cqw, 9cqh, 90px); }
 
 /* Four ways of setting out a plate. */
 .g-picnic .pan.lay-1 { flex-wrap: wrap; align-content: flex-end; }
@@ -56,6 +69,10 @@
 .g-same .choices { display: flex; gap: 5cqw; }
 .g-same .choice { width: clamp(96px, 44cqw, 220px); height: clamp(96px, 32cqh, 220px); }
 .g-same .choice .thing { width: 86%; height: 86%; }
+
+/* Three to choose from. */
+.g-same .choices.of-3 { gap: 2cqw; }
+.g-same .choices.of-3 .choice { width: clamp(80px, 31cqw, 180px); height: clamp(80px, 28cqh, 180px); }
 
 /* Roll: two chutes that run down into one bowl. */
 .g-roll { gap: 0; }
@@ -102,13 +119,14 @@
 .g-steps .tree::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: var(--floor); background: var(--a-leaf); border-radius: 0 var(--r-m) 0 0; }
 .g-steps .house { position: absolute; left: 0; bottom: var(--floor); width: 100%; height: 30%; }
 .g-steps .house svg { position: absolute; bottom: 0; height: 100%; }
-.g-steps .yard .spot { position: relative; width: 18%; border: 4px dashed var(--a-ink); border-bottom: 0; opacity: 0.4; }
+.g-steps .yard .spot { transition: border-color 600ms ease-in-out; position: relative; width: 18%; border: 4px dashed var(--a-ink); border-bottom: 0; opacity: 0.4; }
 .g-steps .yard .spot.next, .g-steps .yard .spot.filled { opacity: 1; }
 .g-steps .yard .spot.small { height: 24%; }
 .g-steps .yard .spot.middle { height: 46%; }
 .g-steps .yard .spot.big { height: 68%; }
 .g-steps .yard.single .spot { width: 54%; }
 .g-steps .yard.single .spot.small { height: 46%; }
+.g-steps .yard.bare .spot:not(.filled) { border-color: transparent; }
 .g-steps .stone { position: absolute; inset: -4px 0 0; background: var(--paint); border-top: 12px solid var(--a-wood); border-left: 3px solid var(--c-paper); }
 .g-steps .tray { display: flex; gap: 2cqw; justify-content: center; }
 .g-steps .choice { align-items: flex-end; width: clamp(80px, 31cqw, 180px); height: clamp(88px, 26cqh, 200px); }
@@ -116,6 +134,9 @@
 .g-steps .block.small { height: 30%; }
 .g-steps .block.middle { height: 62%; }
 .g-steps .block.big { height: 96%; }
+
+/* Pond: the tick has a corner of its own, well away from the things to drop. */
+.g-pond .exit { flex: none; display: flex; justify-content: flex-end; width: 100%; }
 
 @keyframes maths-hop { from { transform: translate(var(--dx), var(--dy)) scale(var(--from)); } }
 .g-roll .hop { animation: maths-roll 800ms ease-in; }
@@ -127,5 +148,6 @@
   :is(.g-basket, .g-same, .g-roll, .g-steps) .hop { animation: maths-fade 300ms linear; }
   .g-same .window { transition: none; }
   :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .point { animation: none; outline: 5px solid var(--k-amber-deep); }
-  .g-picnic .blanket, .g-picnic .beam, .g-steps .owl { transition: none; }
+  .g-picnic .blanket, .g-picnic .beam, .g-steps .owl, .g-steps .yard .spot { transition: none; }
+  .g-basket .item.handed-back { animation: maths-fade 600ms linear; }
 }

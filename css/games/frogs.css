@@ -130,7 +130,7 @@
   pointer-events: none;
 }
 .g-frogs .frogs-paw .pic { display: block; width: 100%; height: 100%; }
-.g-frogs .frogs-pad.is-hint .frogs-paw { opacity: 1; animation: frogs-point 1s var(--ease-in-out) infinite; }
+.g-frogs .frogs-pad.is-hint .frogs-paw { opacity: 1; animation: frogs-point 1s var(--ease-in-out) 3; }
 .g-frogs .frogs-pad.is-point::after {
   content: '';
   position: absolute;
@@ -140,7 +140,7 @@
   pointer-events: none;
   animation: frogs-point 1s var(--ease-in-out);
 }
-.g-frogs .frogs-pad.is-dim { opacity: 0.4; }
+.g-frogs .frogs-again.is-call { outline: 4px solid var(--k-amber-deep); outline-offset: 3px; }
 .g-frogs .frogs-again { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; flex: none; }
 .g-frogs .frogs-again-pic { display: block; width: 24px; height: 24px; }
 .g-frogs.is-singing .frogs-again { opacity: 0.55; }

@@ -1,5 +1,5 @@
 // Switching players, and the grown-ups' form for adding or changing one.
-import { button, h, pic } from '../engine/dom.js';
+import { button, h, hold, pic } from '../engine/dom.js';
 import { AVATARS } from '../engine/store.js';
 
 const SIZES = [['two', '2', 'years'], ['three', '3', 'years'], ['little', 'Little', '4 to 5'], ['middle', 'Middle', '6 to 7'], ['big', 'Big', '8 to 10']];
@@ -18,8 +18,10 @@ export function profileForm(scope, app, onDone, current) {
   const size = current ? app.store.state.size : 'little';
   const nameBox = h('input', { type: 'text', id: 'player-name', maxlength: '12', autocomplete: 'off', placeholder: 'Explorer', enterkeyhint: 'done' });
   nameBox.value = current?.name ?? '';
+  const taken = app.store.profiles.map(p => p.avatar);
+  const free = AVATARS.find(a => !taken.includes(a)) ?? AVATARS[0];
   const root = h('div', { class: 'profile-form' },
-    choices('animals', 'Animal picture', AVATARS.map((a, i) => radio('avatar', a, current ? a === current.avatar : i === 0, a, pic(a)))),
+    choices('animals', 'Animal picture', AVATARS.map(a => radio('avatar', a, current ? a === current.avatar : a === free, a, pic(a)))),
     choices('sizes', 'Age of the child', SIZES.map(([v, word, ages]) =>
       radio('size', v, v === size, `${word}, ${ages}`, h('span', { class: 'size-word' }, word), h('span', {}, ages)))),
     h('div', { class: 'field' },
@@ -46,10 +48,15 @@ export function who(view, scope, app) {
   const current = store.profile.id;
   const body = h('section', { class: 'who' });
   body.append(
-    h('div', { class: 'row players' }, store.profiles.map(p => button(scope,
-      { class: 'player', 'aria-pressed': String(p.id === current) },
-      () => { store.select(p.id); app.audio.tap(); app.go('#/'); },
-      pic(p.avatar), h('span', { class: 'player-name' }, p.name), p.id === current && h('span', {}, 'playing now')))),
+    h('div', { class: 'row players' }, store.profiles.map(p => {
+      const playing = p.id === current;
+      const face = [pic(p.avatar), h('span', { class: 'player-name' }, p.name), h('span', {}, playing ? 'playing now' : 'press and hold')];
+      // Changing who is playing takes a held press, so a little finger cannot swap the books by accident.
+      return playing
+        ? button(scope, { class: 'player', 'aria-pressed': 'true' }, () => { app.audio.tap(); app.go('#/'); }, ...face)
+        : hold(scope, { class: 'player', 'aria-pressed': 'false' }, 1500,
+          () => { store.select(p.id); app.audio.good(); app.go('#/'); }, ...face);
+    })),
     button(scope, { class: 'btn quiet' }, () => app.go('#/grownups'), 'Grown-ups: add or change players'));
   view.append(
     h('header', { class: 'topbar' },

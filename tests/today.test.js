@@ -3,7 +3,7 @@ import test from 'node:test';
 import { isBaby, TODDLER } from '../js/engine/keeper.js';
 import { sample, seeded } from '../js/engine/random.js';
 import { GAMES, PLAYS } from '../js/games/index.js';
-import { adventure, bloom, dayOf, mix, STOPS, wave } from '../js/today.js';
+import { adventure, bloom, dayOf, mix, STOPS, wave, allowed } from '../js/today.js';
 
 const SIZES = ['two', 'little', 'middle', 'big'];
 const ids = list => list.map(g => g.id);
@@ -55,5 +55,21 @@ test('every game makes many different rounds at every level', () => {
       seen.add(JSON.stringify(g.make(level, rng, (pool, n) => sample(rng, pool, n))));
     }
     assert.ok(seen.size >= 12, `${g.id} level ${level}: only ${seen.size} different rounds`);
+  }
+});
+
+test('the youngest may open only gentle games', () => {
+  assert.equal(allowed('two')('frogs'), true);
+  assert.equal(allowed('three')('moth'), false);
+  assert.equal(allowed('big')('moth'), true);
+});
+
+test('one adventure never holds two games that are nearly the same', () => {
+  const alike = [['picnic', 'seesaw'], ['drop', 'ramp'], ['basket', 'wheels', 'roll']];
+  for (const size of ['two', 'three', 'little', 'middle', 'big']) {
+    for (let day = 20000; day < 20400; day++) {
+      const ids = adventure(day, size, GAMES, PLAYS).map(g => g.id);
+      for (const set of alike) assert.ok(ids.filter(id => set.includes(id)).length < 2, `${size} ${day} ${ids}`);
+    }
   }
 });

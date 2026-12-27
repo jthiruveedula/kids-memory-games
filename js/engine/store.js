@@ -11,6 +11,14 @@ const MOST = 2000; // entries kept per list, far more than the games can create
 const SAFE = /^[\w:+]{1,40}$/;
 const entries = v => (isObj(v) ? Object.entries(v).filter(([k]) => SAFE.test(k) && k !== '__proto__').slice(-MOST) : []);
 
+// What each setting may hold; anything else is ignored.
+const SETTINGS = {
+  sound: v => typeof v === 'boolean', voice: v => typeof v === 'boolean', quiet: v => typeof v === 'boolean',
+  lockSound: v => typeof v === 'boolean', calm: v => v === null || typeof v === 'boolean',
+  perSitting: v => v === null || (Number.isInteger(v) && v >= 0 && v <= 50),
+};
+const unplayed = r => r.name === 'Explorer' && !r.journal.length && !Object.keys(r.snap.games).length && !Object.keys(r.snap.days).length;
+
 // Backup codes come from outside, so every field is rebuilt rather than trusted.
 export function cleanRecord(raw) {
   if (!isObj(raw) || !isObj(raw.snap) || !Array.isArray(raw.journal)) return null;
@@ -30,7 +38,7 @@ export function cleanRecord(raw) {
       (e.k === 'round' && SAFE.test(e.g) && Number.isFinite(e.s)) ||
       (e.k === 'trip' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
-  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0), ...(e.h ? { h: 1 } : {}) }));
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0), ...(e.h ? { h: 1 } : {}), ...(Number.isFinite(e.top) ? { top: num(e.top, 0, 10, 1) } : {}) }));
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
@@ -47,7 +55,7 @@ export class Store {
   #disk; #records = new Map(); #states = new Map(); #raw = new Map();
   #saved = new Set(); #unsaved = new Set(); #lost = new Set(); #gone = null;
   volatile = false;
-  settings = { sound: true, voice: true, quiet: false };
+  settings = { sound: true, voice: true, quiet: false, lockSound: false, calm: null, perSitting: null };
   current = null;
   constructor(disk) {
     this.#disk = disk;
@@ -67,7 +75,7 @@ export class Store {
   #sync() {
     let idx;
     try { idx = JSON.parse(this.#disk.getItem(ROOT)) ?? {}; } catch { return; }
-    for (const k of ['sound', 'voice', 'quiet']) if (typeof idx.settings?.[k] === 'boolean') this.settings[k] = idx.settings[k];
+    for (const [k, ok] of Object.entries(SETTINGS)) if (ok(idx.settings?.[k])) this.settings[k] = idx.settings[k];
     const ids = Array.isArray(idx.ids) ? idx.ids : [];
     this.#lost.clear();
     for (const id of ids) {
@@ -102,7 +110,12 @@ export class Store {
     this.current = this.#first();
     return true;
   }
-  set(key, value) { this.#sync(); this.settings[key] = value; this.#saveIndex(); }
+  set(key, value) {
+    if (!Object.hasOwn(SETTINGS, key) || !SETTINGS[key](value)) return;
+    this.#sync();
+    this.settings[key] = value;
+    this.#saveIndex();
+  }
 
   get profiles() { return [...this.#records].filter(([id]) => id !== this.#gone).map(([id, r]) => ({ id, name: r.name, avatar: r.avatar })); }
   get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar }; }
@@ -123,7 +136,19 @@ export class Store {
     this.#saveIndex();
     return id;
   }
-  create({ name, avatar, size }) { return this.#put(cleanRecord({ name, avatar, snap: blank(size), journal: [] })); }
+  create({ name, avatar, size }) {
+    const rec = cleanRecord({ name, avatar, snap: blank(size), journal: [] });
+    this.refresh();
+    // The stand-in made so play could start at once is taken over by the first child a grown-up adds.
+    const [only, ...others] = this.profiles;
+    if (!only || others.length || rec.name === 'Explorer' || !unplayed(this.#records.get(only.id))) return this.#put(rec);
+    this.#records.set(only.id, rec);
+    this.#states.delete(only.id);
+    this.current = only.id;
+    this.#saveRecord(only.id);
+    this.#saveIndex();
+    return only.id;
+  }
   // Changes the current child's name, picture or age. A new age starts every game afresh at that
   // age's level; pictures found, days played and what is remembered all stay.
   edit({ name, avatar, size }) {

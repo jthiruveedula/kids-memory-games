@@ -1,8 +1,9 @@
 // The island: a living map whose places are real buttons.
-import { button, draw, h, pic } from '../engine/dom.js';
-import { gameOf, isMisty, pieces, PIECES, suggest, totalPieces } from '../engine/keeper.js';
+import { button, draw, h, hold, pic } from '../engine/dom.js';
+import { gameOf, isBaby, isMisty, pieces, PIECES, suggest, totalPieces } from '../engine/keeper.js';
+import { allowed } from '../today.js';
 import { PLAYS } from '../games/index.js';
-import { mapScene, SPOTS, MAP } from '../scenes.js';
+import { mapScene, spotArt, SPOTS, MAP } from '../scenes.js';
 import { OONA_SAYS } from '../story.js';
 
 export const NOT_SAVING = 'This browser is not saving. Progress will be lost when you close it.';
@@ -19,15 +20,59 @@ export function visualOrder(boxes, row = 40) {
   return rows.flatMap(r => r.sort((a, c) => a.x - c.x));
 }
 
+const FAMILIES = [['cars', 'Little cars'], ['colour', 'Colours'], ['maths', 'Counting'], ['physics', 'Push and roll']];
+
+function topbar(scope, app, baby) {
+  const player = app.store.profile;
+  const link = (glyph, label, hash, cls) => app.iconButton(scope, glyph, label, () => app.go(hash), cls);
+  const front = baby
+    ? hold(scope, { class: 'btn quiet front', 'aria-label': 'Front page: press and hold' }, 800, () => app.go(''), 'Front page')
+    : button(scope, { class: 'btn quiet front' }, () => app.go(''), 'Front page');
+  return [
+    h('header', { class: 'topbar' },
+      link(player.avatar, `Player: ${player.name}. Change player`, '#/who', 'me'),
+      h('h1', { tabindex: '-1', class: 'map-title' }, 'The Whale Who Forgot'),
+      link('book', 'Memory book', '#/book'),
+      app.soundButton(scope),
+      link('gear', 'For grown-ups', '#/grownups', 'small'),
+      front),
+    ...(app.store.volatile ? [h('p', { class: 'warn not-saved', role: 'status' }, NOT_SAVING)] : []),
+  ];
+}
+
+// Ages 2 and 3: no island to aim at, just big pictures in groups. Today comes first and largest.
+function shelves(view, scope, app, fits, next) {
+  const tile = (href, name, art, here) => {
+    const link = h('a', { class: `tile${here ? ' next' : ''}`, href, 'aria-label': here ? `${name}. Pim says: go here.` : name },
+      draw(art, 'tile-art'), h('span', { class: 'tile-name' }, name), here && pic('puffin', 'perch'));
+    scope.on(link, 'click', () => app.audio.tap());
+    return h('li', {}, link);
+  };
+  const shelf = (title, tiles) => tiles.length > 0 && h('section', { class: 'shelf' },
+    h('h2', {}, title), h('ul', { class: 'tiles' }, tiles));
+  const today = h('a', { class: 'btn big today-big', href: '#/today' }, pic('puffin', 'today-art'), h('span', {}, "Today's adventure"));
+  scope.on(today, 'click', () => app.audio.tap());
+  const places = app.games.filter(g => fits(g.id));
+  view.classList.add('shelves-view');
+  view.append(...topbar(scope, app, true), today, h('nav', { class: 'shelves', 'aria-label': 'Games' },
+    shelf("Oona's places", places.map(g => tile(`#/play/${g.id}`, g.place, spotArt(g.id), g.id === next))),
+    FAMILIES.map(([family, title]) => shelf(title, PLAYS.filter(p => p.family === family && fits(p.id))
+      .map(p => tile(`#/play/${p.id}`, p.title, p.art(), false))))));
+  const place = places.find(g => g.id === next)?.place;
+  if (place) app.audio.say(`Pim says: go here. ${place}.`);
+}
+
 export function map(view, scope, app) {
   const { store, games } = app;
   const now = Date.now();
   const state = store.state;
-  const ids = games.map(g => g.id);
+  const fits = allowed(state.size);
+  const ids = games.map(g => g.id).filter(fits);
   const next = suggest(state, ids, now);
   const total = totalPieces(state, ids);
   view.classList.add('map-view');
   app.title('The island');
+  if (isBaby(state.size)) return shelves(view, scope, app, fits, next);
 
   const scene = h('div', { class: 'map-scene', 'aria-hidden': 'true' });
   const places = games.map(game => {
@@ -62,18 +107,8 @@ export function map(view, scope, app) {
       return h('li', {}, link);
     })));
 
-  const player = store.profile;
-  const link = (glyph, label, hash, cls) => app.iconButton(scope, glyph, label, () => app.go(hash), cls);
-
   view.append(
-    h('header', { class: 'topbar' },
-      link(player.avatar, `Player: ${player.name}. Change player`, '#/who', 'me'),
-      h('h1', { tabindex: '-1', class: 'map-title' }, 'The Whale Who Forgot'),
-      link('book', 'Memory book', '#/book'),
-      app.soundButton(scope),
-      link('gear', 'For grown-ups', '#/grownups', 'small'),
-      button(scope, { class: 'btn quiet front' }, () => app.go(''), 'Front page')),
-    ...(store.volatile ? [h('p', { class: 'warn not-saved', role: 'status' }, NOT_SAVING)] : []),
+    ...topbar(scope, app, false),
     field,
     ...(machines ? [machines] : []),
     h('p', { class: 'oona-line' }, OONA_SAYS(total)));

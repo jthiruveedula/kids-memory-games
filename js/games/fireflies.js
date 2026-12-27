@@ -73,8 +73,14 @@ export default {
     const pim = h('span', { class: 'pim', 'aria-hidden': 'true' }, pic('puffin'));
     const board = h('div', { class: 'board' }, stones, pim);
     const box = h('div', { class: 'box' }, board);
+    // Every tap gets an answer. The light show is always watched to the end.
+    const busy = el => {
+      if (ctx.busy) return ctx.busy(el);
+      audio.tap();
+      nudge(scope, el, 'busy-tap', 300);
+    };
     const again = button(scope, { class: `btn quiet again${baby ? ' big' : ''}`, 'aria-label': 'Show me again' }, () => {
-      if (step >= path.length) return;
+      if (showing || step >= path.length) return busy(again);
       // Looking again is help, never a slip. Walked stones stay lit.
       ctx.helped();
       audio.tap();
@@ -110,10 +116,15 @@ export default {
       pim.style.setProperty('--y', Math.floor(here / size));
     }
 
-    // 1 points at the next stone, 2 fades stones out of reach, 3 shows it.
+    // 1 shows the tapping gesture on Pim's own stone, 2 fades stones out of reach, 3 shows the next one.
     function hint(n) {
       if (showing || step >= path.length) return;
       const next = path[step];
+      if (n === 1) {
+        const here = stones[path[step - 1]];
+        nudge(scope, here, 'hinting', 1000);
+        return here;
+      }
       if (n === 2) {
         const near = neighbours(path[step - 1], size);
         stones.forEach((b, i) => {
@@ -126,6 +137,7 @@ export default {
         ctx.tell('Look for the glimmer. Tap that stone.');
       }
       nudge(scope, stones[next], 'hinting', 1000);
+      return { el: stones[next], answer: true };
     }
 
     function ready() {
@@ -138,14 +150,11 @@ export default {
       ctx.guide(hint);
     }
 
-    let skippable = false;
     async function lightShow(delay) {
       show?.dispose();
       const s = show = scope.child();
       showing = true;
       ctx.guide(null);
-      // Only a long show can be tapped away.
-      skippable = delay + path.length * STEP_MS + 700 > 3000;
       board.classList.add('watching');
       paint();
       await s.wait(delay);
@@ -159,22 +168,10 @@ export default {
       ready();
     }
 
-    function skip() {
-      if (!showing || !skippable) return;
-      show.dispose();
-      stones.forEach(b => b.classList.remove('hinting'));
-      ready();
-    }
-
     function tap(i) {
       rove(i, false);
       const el = stones[i];
-      if (step >= path.length) return;
-      // The box's own click handler skips a long show.
-      if (showing) {
-        audio.tap();
-        return;
-      }
+      if (showing || step >= path.length) return busy(el);
       if (i !== path[step]) {
         // Stones already walked are safe to touch: Pim just waves.
         if (path.slice(0, step).includes(i)) {
@@ -186,9 +183,11 @@ export default {
         slips++;
         ctx.slip(el);
         if (slips >= 2) {
+          ctx.helped();
           stones[path[step]].classList.add('glim');
           ctx.tell('Look for the glimmer. Tap that stone.');
-        } else if (!neighbours(path[step - 1], size).includes(i)) ctx.tell('Pim hops to a stone right next to him.');
+        } else if (baby) ctx.tell('Tap the next stone for Pim.');
+        else if (!neighbours(path[step - 1], size).includes(i)) ctx.tell('Pim hops to a stone right next to him.');
         else ctx.tell('Splish! Try another stone.');
         return;
       }
@@ -226,7 +225,7 @@ export default {
     });
 
     if (level < GHOST.length) board.style.setProperty('--ghost', GHOST[level]);
-    scope.on(box, 'click', skip);
+    scope.on(box, 'click', e => { if (showing && !stones.some(s => s.contains(e.target))) busy(board); });
     // A tight gap keeps 4 stones at 72px on the narrowest phone for the youngest.
     const gap = baby && size > 3 ? 2 : size > 4 ? 6 : 10;
     fit(scope, box, { cols: size, rows: size, gap, max: size === 2 ? 210 : size === 3 ? 180 : 150 });

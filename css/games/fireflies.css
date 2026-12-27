@@ -31,7 +31,7 @@
 .g-fireflies .lit .fly { opacity: 1; transform: none; }
 .g-fireflies .ghost:not(.lit) .fly { opacity: var(--ghost, 0); transform: none; }
 .g-fireflies .goal { position: absolute; inset: 10%; }
-.g-fireflies .glim::after { opacity: 1; animation: ff-glim 1.4s var(--ease-in-out) infinite; }
+.g-fireflies .glim::after { opacity: 1; animation: ff-glim 1.4s var(--ease-in-out) 3; }
 .g-fireflies .glim .fly { opacity: 0.7; transform: none; }
 .g-fireflies .pim {
   position: absolute; top: 0; left: 0; z-index: 2; width: var(--cell, 44px); height: var(--cell, 44px); pointer-events: none;

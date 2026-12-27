@@ -2,31 +2,33 @@
 // Core loop: look at the picture cards, then tap each station while Pip rolls to it.
 // Machine: a wash-and-go station; bubbles, drops, a basket and a leaf flag do the work.
 // Feedback: a step out of turn gives a story reason; a finished card gets a tick.
-// Ramp: level 0 = 2 steps, one shown at a time; level 1 = 3 steps, sometimes plus a basket.
+// Ramp: level 0 = 2 steps, one shown at a time; level 1 = two jobs then GO, in today's order;
+// level 2 = three jobs then GO.
 import { h, draw, button, nudge, pic } from '../engine/dom.js';
 import { shuffle, one, sample } from '../engine/random.js';
 import { art as frame, pipArt, palArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
+import { busy, host, nearTap } from './park.js';
 
 const circles = (list, cls) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`).join('');
 export const STEPS = {
   wash: {
-    word: 'wash', need: 'Pip is all muddy. Wash first!', done: 'Splish splash! All clean.', sound: 'splash',
+    word: 'wash', done: 'Splish splash! All clean.', sound: 'splash',
     art: '<path d="M12 56h76l-8 30q-2 8-12 8H32q-10 0-12-8Z" class="f-sea"/><rect x="6" y="50" width="88" height="10" rx="5" class="f-wood"/>',
     fx: circles([[28, 40, 9], [50, 30, 12], [72, 40, 8]], 'f-foam'),
   },
   fuel: {
-    word: 'fuel', need: "Pip's tummy is empty. Fuel first!", done: 'Glug, glug, glug. All full.', sound: 'bounce',
+    word: 'fuel', done: 'Glug, glug, glug. All full.', sound: 'bounce',
     art: '<rect x="22" y="22" width="44" height="72" rx="10" class="f-amber"/><rect x="31" y="32" width="26" height="22" rx="5" class="f-foam"/>'
       + '<path d="M66 40h10q10 0 10 12v20" class="s-ink" fill="none" stroke-width="6" stroke-linecap="round"/>',
     fx: [[82, 84], [72, 70], [86, 62]].map(([x, y]) => `<path d="M${x} ${y - 12}q9 12 0 15-9-3 0-15Z" class="f-sun"/>`).join(''),
   },
   basket: {
-    word: 'snacks', need: 'No snacks yet. Pack the basket!', done: 'Grapes in the basket. Yum!', sound: 'bounce',
+    word: 'snacks', done: 'Grapes in the basket. Yum!', sound: 'bounce',
     art: '<path d="M22 52q28-48 56 0" class="s-wood" fill="none" stroke-width="7"/><path d="M12 52h76l-10 40H22Z" class="f-wood"/><path d="M18 68h64M22 80h56" class="s-sand" stroke-width="4"/>',
     fx: circles([[38, 46, 9], [54, 46, 9], [46, 34, 9], [64, 38, 8]], 'f-plum'),
   },
   go: {
-    word: 'go', need: 'Pip is not ready to go yet.', done: 'Beep beep! Off we go!', sound: 'horn',
+    word: 'go', done: 'Beep beep! Off we go!', sound: 'horn',
     art: '<path d="M26 94V10" class="s-wood" stroke-width="7" stroke-linecap="round"/><path d="M30 14q34-10 60 18-26 28-60 18Z" class="f-leaf"/><rect x="12" y="88" width="30" height="9" rx="4" class="f-wood"/>',
     fx: circles([[56, 70, 7], [74, 66, 9], [90, 72, 6]], 'f-sun'),
   },
@@ -35,7 +37,8 @@ const stepArt = id => frame(`${STEPS[id].art}<g class="fx">${STEPS[id].fx}</g>`,
 const SPOTS = [[30, 66, 9], [44, 78, 7], [104, 56, 10], [120, 70, 8], [70, 30, 7], [58, 60, 8], [92, 76, 9]];
 const mud = muck => `<g class="mud">${circles(muck.map(i => SPOTS[i]), 'f-wood')}</g>`;
 // What the youngest is told when the first job is the only one before GO.
-const ASK = { wash: 'Pip is muddy. Tap the wash tub.', fuel: 'Pip is empty. Tap the fuel pump.', basket: 'Picnic time! Tap the basket.' };
+const ASK = { wash: 'Pip is muddy. Tap the wash tub.', fuel: 'Pip is empty. Tap the fuel pump.', basket: 'Picnic time! Tap the basket.', go: 'All ready. Tap the flag!' };
+const JOBS = ['wash', 'fuel', 'basket'];
 // The machine: one bay per step, each 200 x 220, with a back layer behind Pip and a front layer over him.
 const box = (inner, cls) => frame(inner, 200, 220, cls).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ');
 const belt = '<rect x="-200" y="199" width="600" height="14" rx="7" class="f-stone"/>'
@@ -75,11 +78,12 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 export default {
   id: 'wash',
   title: 'Wash, Fuel, GO!',
+  family: 'cars',
   place: 'Leaf Lane Station',
   skill: 'Practises doing things in order: first, next, last. More steps as it gets harder.',
   tip: 'At bath time, ask what comes first, what comes next and what comes last.',
   free: false,
-  top: 1,
+  top: 2,
   voice: 'cars',
   paper: 'cars',
   close: 'Pip is clean and home again.',
@@ -87,8 +91,8 @@ export default {
 
   make(level, rng) {
     return fresh(`wash${level}`, () => {
-      const steps = level < 1 ? [one(rng, Object.keys(ASK)), 'go']
-        : rng() < 0.4 ? ['wash', 'fuel', 'basket', 'go'] : ['wash', 'fuel', 'go'];
+      const jobs = level < 1 ? 1 : level >= 2 ? 3 : 2;
+      const steps = [...shuffle(rng, JOBS).slice(0, jobs), 'go'];
       return {
         steps,
         stations: shuffle(rng, steps),
@@ -99,8 +103,9 @@ export default {
   },
 
   verify({ steps, stations, muck, friends }, level) {
-    const lists = level < 1 ? ['wash,go', 'fuel,go', 'basket,go'] : ['wash,fuel,go', 'wash,fuel,basket,go'];
-    if (!lists.includes(steps?.join())) throw new Error('wash: steps are wrong');
+    const jobs = level < 1 ? 1 : level >= 2 ? 3 : 2;
+    if (steps?.length !== jobs + 1 || steps[jobs] !== 'go' || new Set(steps).size !== steps.length
+      || steps.slice(0, jobs).some(s => !JOBS.includes(s))) throw new Error('wash: steps are wrong');
     if (stations?.length !== steps.length || steps.some(s => !stations.includes(s))) throw new Error('wash: a station is missing');
     if (muck?.length !== 4 || new Set(muck).size !== 4 || muck.some(i => !SPOTS[i])) throw new Error('wash: wrong mud');
     if (friends?.length !== PALS.length || new Set(friends).size !== PALS.length || friends.some(f => !PALS.includes(f))) throw new Error('wash: wrong friends');
@@ -110,8 +115,7 @@ export default {
   mount(ctx, { steps, stations, muck, friends }) {
     const { scope, audio } = ctx;
     const single = ctx.level < 1;
-    let at = 0, busy = true, skip = null;
-    const rest = ms => new Promise(done => { skip = done; scope.after(ms, done); });
+    let at = 0, working = true;
     const cards = steps.map((s, i) => h('li', { class: 'card', 'aria-label': `Step: ${STEPS[s].word}` },
       draw(stepArt(s)), i ? h('span', { class: 'then', 'aria-hidden': 'true' }) : null));
     const pip = draw(car(steps.includes('wash') ? muck : null), 'car');
@@ -121,9 +125,12 @@ export default {
     lane.style.setProperty('--n', String(steps.length));
     const buttons = stations.map(s => button(scope, { class: 'station', 'aria-label': cap(STEPS[s].word), 'data-step': s }, el => choose(s, el), draw(stepArt(s))));
     const row = h('div', { class: 'stations' }, buttons);
-    const root = h('div', { class: `g g-wash steps-${steps.length}` }, h('ol', { class: 'cards' }, cards), lane, row);
+    const pipHost = host(scope, el => replay(el));
+    const root = h('div', { class: `g g-wash steps-${steps.length}` }, h('ol', { class: 'cards' }, cards), lane, row, pipHost);
     ctx.stage.append(root);
-    scope.on(root, 'click', () => skip?.());
+    // Pip in the bay answers a tap by showing the order again.
+    scope.on(lane, 'click', () => replay(lane));
+    nearTap(scope, root);
     ctx.guide(null);
     intro();
 
@@ -137,46 +144,55 @@ export default {
       buttons.forEach(b => b.classList.toggle('unseen', single && b.dataset.step !== steps[at]));
     }
 
+    // The order is shown card by card; taps cannot hurry it.
     async function intro() {
+      working = true;
       paint();
       if (single) {
         ctx.tell(ASK[steps[0]]);
+        nudge(scope, cards[at], 'hint', 1000);
       } else {
         ctx.tell(`${cap(steps.map(s => STEPS[s].word).join(', then '))}!`);
         for (let i = 0; i < cards.length; i++) {
           cards.forEach((c, j) => c.classList.toggle('now', i === j));
           audio.note(i, 0.3);
-          await rest(650);
+          await scope.wait(900);
         }
-        skip = null;
         paint();
       }
-      busy = false;
+      working = false;
       guide();
+    }
+    function replay(el) {
+      if (working || at >= steps.length) return busy(ctx, el);
+      ctx.guide(null);
+      unpoint([...buttons, row]);
+      intro();
     }
 
     function guide() {
-      const target = buttons.find(b => b.dataset.step === steps[at]);
-      ctx.guide(step => point(scope, step, target, buttons, () => nudge(scope, cards[at], 'hint', 1000)));
+      ctx.guide(step => {
+        const target = buttons.find(b => b.dataset.step === steps[at]);
+        // With one station on show there is nothing to give away.
+        if (single) { point(scope, step, target); return target; }
+        if (step < 2) { point(scope, step, row); return row; }
+        point(scope, step, target, buttons, () => nudge(scope, cards[at], 'hint', 1000));
+        return { el: target, answer: true };
+      });
     }
 
     async function choose(s, el) {
-      if (busy || el.classList.contains('unseen')) return;
+      if (working || el.classList.contains('unseen') || el.getAttribute('aria-disabled')) return busy(ctx, el);
       const want = steps[at];
       if (s !== want) {
-        if (steps.indexOf(s) < at) {
-          audio.tap();
-          ctx.tell('That job is done already.');
-          return;
-        }
         ctx.slip(el);
-        ctx.tell(STEPS[want].need);
+        ctx.tell(`Not yet. ${ASK[want]}`);
         nudge(scope, pip, 'cough', 600);
         return;
       }
-      busy = true;
+      working = true;
       ctx.guide(null);
-      unpoint(buttons);
+      unpoint([...buttons, row]);
       lane.style.setProperty('--at', String(at));
       lane.classList.add('rolling');
       audio.roll(0.8, true);
@@ -200,13 +216,14 @@ export default {
       at++;
       if (at < steps.length) {
         paint();
-        busy = false;
+        working = false;
         guide();
         return;
       }
       cards.forEach(c => { c.classList.add('done'); c.classList.remove('now'); });
       lane.replaceChildren(draw(tower(friends), 'tower'));
       root.classList.add('won');
+      pipHost.remove();
       scope.after(1200, () => ctx.win(lane));
     }
   },

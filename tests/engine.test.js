@@ -223,20 +223,22 @@ const clean = (day, n = 1) => Array.from({ length: n }, () => round(0, 'shells',
 
 test('ages two and three start gently, and only in the gentle games', () => {
   assert.equal(play('two', []).level, 0);
-  assert.equal(play('three', []).level, 1);
+  assert.equal(play('three', []).level, 0);
   assert.equal(play('two', [], 'moth').level, 1);
 });
 
 test('a small child goes up only after four clean unaided rounds begun on an earlier day', () => {
-  assert.equal(play('two', clean(0, 12)).level, 0);
-  assert.equal(play('two', [...clean(0, 3), ...clean(1)]).level, 1);
-  assert.equal(play('two', [...clean(0, 4), ...clean(1)]).level, 1);
-  assert.equal(play('two', [...clean(0, 2), ...clean(1)]).level, 0);
+  assert.equal(play('three', clean(0, 12)).level, 0);
+  assert.equal(play('three', [...clean(0, 3), ...clean(1)]).level, 1);
+  assert.equal(play('three', [...clean(0, 4), ...clean(1)]).level, 1);
+  assert.equal(play('three', [...clean(0, 2), ...clean(1)]).level, 0);
 });
 
-test('a small child never passes level 1 or drops below 0', () => {
-  const many = Array.from({ length: 10 }, (_, d) => clean(d, 4)).flat();
-  assert.equal(play('two', many).level, 1);
+test('two stays at level 0; three climbs no further than the game says', () => {
+  const many = Array.from({ length: 10 }, (_, d) => clean(d, 4));
+  assert.equal(play('two', many.flat()).level, 0);
+  assert.equal(play('three', many.flat()).level, 1);
+  assert.equal(play('three', many.flat().map(e => ({ ...e, top: 3 }))).level, 3);
   assert.equal(play('three', Array.from({ length: 9 }, () => round(9))).level, 0);
 });
 
@@ -296,4 +298,36 @@ test('fitted cells are never smaller than 44 pixels', () => {
   } finally {
     globalThis.ResizeObserver = real;
   }
+});
+
+test('settings are checked, remembered, and start on their defaults', () => {
+  const d = disk();
+  const a = new Store(d);
+  assert.deepEqual([a.settings.perSitting, a.settings.lockSound, a.settings.calm], [null, false, null]);
+  a.set('perSitting', -1); a.set('lockSound', 'yes'); a.set('nonsense', true);
+  assert.deepEqual([a.settings.perSitting, a.settings.lockSound, 'nonsense' in a.settings], [null, false, false]);
+  a.set('perSitting', 0); a.set('lockSound', true); a.set('calm', false);
+  const b = new Store(d);
+  assert.deepEqual([b.settings.perSitting, b.settings.lockSound, b.settings.calm], [0, true, false]);
+  assert.equal(K.isCalm({ calm: null }, 'two'), true);
+  assert.equal(K.isCalm({ calm: null }, 'big'), false);
+});
+
+test('the first child a grown-up adds takes over an unplayed Explorer', () => {
+  const s = new Store(disk());
+  const id = s.create(child('Explorer'));
+  assert.equal(s.create(child('Ann')), id);
+  assert.deepEqual(s.profiles.map(p => p.name), ['Ann']);
+  s.create(child('Bo'));
+  assert.equal(s.profiles.length, 2);
+});
+
+test('a tap just beside a button finds it, and a tap far away finds nothing', async () => {
+  const { nearest } = await import('../js/engine/dom.js');
+  const box = (left, top) => ({ getBoundingClientRect: () => ({ left, top, right: left + 60, bottom: top + 60, width: 60, height: 60 }) });
+  const a = box(0, 0), b = box(100, 0);
+  const root = { querySelectorAll: () => [a, b] };
+  assert.equal(nearest(root, 76, 30), a);
+  assert.equal(nearest(root, 85, 30), b);
+  assert.equal(nearest(root, 30, 200), null);
 });

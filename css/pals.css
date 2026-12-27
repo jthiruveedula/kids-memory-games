@@ -9,3 +9,10 @@
 .pip-lid { transform-box: fill-box; transform-origin: 50% 0; transform: scaleY(0.35); animation: pip-blink 4.3s var(--ease-in-out) infinite; }
 @keyframes pip-blink { 0%, 92%, 100% { transform: scaleY(0.35); } 96% { transform: scaleY(1.8); } }
 @media (prefers-reduced-motion: reduce) { .pip-lid { animation: none; } }
+/* Paint colours: here, not with the game, because the map draws them too. */
+.paint-red { fill: var(--k-coral); }
+.paint-yellow { fill: var(--k-yellow); }
+.paint-blue { fill: var(--k-blue); }
+.paint-orange { fill: var(--k-amber); }
+.paint-green { fill: var(--k-leaf); }
+.paint-purple { fill: var(--k-purple); }

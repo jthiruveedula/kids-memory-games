@@ -8,8 +8,10 @@ export const DAY = 86400000;
 export const MAX_LEVEL = 10;
 export const PIECES = 3; // memory pieces per place
 // Ages 2, 3, 4 to 5, 6 to 7, 8 to 10.
-export const START = { two: 0, three: 1, little: 1, middle: 3, big: 5 };
+export const START = { two: 0, three: 0, little: 1, middle: 3, big: 5 };
 export const isBaby = size => size === 'two' || size === 'three';
+// No confetti: a grown-up's choice, and on by itself for the youngest.
+export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
 // Games gentle enough for ages 2 and 3. For them these start at level 0 or 1 and never pass level 1.
 export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
   'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push', 'paint']);
@@ -37,7 +39,9 @@ export function apply(state, ev) {
         g.rough = 0;
         if (!g.streak) g.day = today;
         g.streak = Math.min(4, g.streak + 1);
-        if (g.streak >= 4 && g.day < today) { g.level = Math.min(1, g.level + 1); g.streak = 0; }
+        if (g.streak >= 4 && g.day < today) {
+          // Two stays at the gentlest level; three may climb as far as the game goes (ev.top).
+          g.level = Math.min(state.size === 'two' ? 0 : ev.top ?? 1, g.level + 1); g.streak = 0; }
       } else if (ev.s > 0) {
         g.streak = Math.max(0, g.streak - 1);
         g.rough = ev.s >= 2 ? g.rough + 1 : 0;

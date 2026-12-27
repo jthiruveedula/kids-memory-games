@@ -1,10 +1,17 @@
 /* The four car games. Each root is a size container, so pictures share the room and targets stay 72px+. */
 :is(.g-park, .g-wash, .g-wheels, .g-flag) { container-type: size; gap: var(--s-2); overflow: hidden; }
 :is(.g-park, .g-wash, .g-wheels, .g-flag) ol { list-style: none; margin: 0; padding: 0; }
-:is(.g-park, .g-wash, .g-wheels, .g-flag) .hint { animation: cars-hint 1000ms var(--ease-in-out); outline: 4px solid var(--c-correct); outline-offset: 2px; }
-:is(.g-park, .g-wash, .g-wheels, .g-flag) .show-how { outline: 6px solid var(--c-correct); outline-offset: 2px; }
+:is(.g-park, .g-wash, .g-wheels, .g-flag) .hint { animation: cars-hint 1000ms var(--ease-in-out); outline: 4px solid var(--k-amber-deep); outline-offset: 2px; }
+:is(.g-park, .g-wash, .g-wheels, .g-flag) .show-how { outline: 6px solid var(--k-amber-deep); outline-offset: 2px; }
 :is(.g-park, .g-wash, .g-wheels, .g-flag) .faded { opacity: 0.35; }
 @keyframes cars-hint { 50% { transform: scale(1.06); } }
+:is(.g-park, .g-wash, .g-wheels, .g-flag) .wiggle { animation: cars-wiggle 400ms var(--ease-in-out); }
+@keyframes cars-wiggle { 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
+/* Pip the host and "Watch again", under the toys. */
+:is(.g-park, .g-wash, .g-flag) .host { display: flex; flex: none; justify-content: center; align-items: center; gap: var(--s-3); max-width: 100%; }
+:is(.g-park, .g-wash, .g-flag) .pip-host { width: 84px; height: clamp(48px, 10cqh, 72px); padding: 0; border: 0; background: transparent; }
+.pip-host .pic { width: 100%; height: 100%; }
+:is(.g-park, .g-wash, .g-flag) .watch { white-space: nowrap; }
 
 /* Park Pip! The garages are the hero: stacked in a tall stage, side by side in a wide one. */
 .g-park .house { flex: 0 1 24cqh; min-height: 0; width: 100%; }
@@ -18,11 +25,11 @@
 .g-park .top .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-park .room { position: relative; flex: 1; min-height: 0; width: 92%; margin: 0 auto; background: var(--c-paper); border: 5px solid var(--a-wood); border-top: 0; border-radius: 0 0 var(--r-m) var(--r-m); }
 .g-park .room > .pic { position: absolute; inset: 4%; width: 92%; height: 92%; }
-.g-park .car { z-index: 1; transition: transform 1500ms var(--ease-in-out), opacity var(--d-mid) linear; }
+.g-park .car { z-index: 1; transition: transform 1800ms var(--ease-in-out), opacity 600ms linear; }
 .g-park .car.away { transform: translateX(-90%); opacity: 0; }
 .g-park .unseen { opacity: 0; }
 .g-park .shutter { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
-.g-park .door { position: absolute; inset: 0; background: repeating-linear-gradient(var(--a-sand) 0 18px, var(--a-wood) 18px 22px); border-bottom: 8px solid var(--a-wood); transform: translateY(-105%); transition: transform 600ms var(--ease-in-out), opacity 600ms linear; }
+.g-park .door { position: absolute; inset: 0; background: repeating-linear-gradient(var(--a-sand) 0 18px, var(--a-wood) 18px 22px); border-bottom: 8px solid var(--a-wood); transform: translateY(-105%); transition: transform 1200ms var(--ease-in-out), opacity 600ms linear; }
 .g-park .door .sign { position: absolute; inset: 10%; width: 80%; height: 80%; }
 .g-park .shut .door { transform: none; }
 .g-park .sheer.shut .door, .g-park .show-how .door { opacity: 0.55; }
@@ -114,13 +121,12 @@
 .g-flag .choices { display: flex; justify-content: center; align-items: center; gap: var(--s-3); flex: none; width: 100%; min-height: 88px; }
 .g-flag .choice { width: clamp(84px, min(28cqw, 17cqh), 140px); height: clamp(84px, min(28cqw, 17cqh), 140px); padding: 6px; border: 0; border-bottom: 5px solid var(--k-leaf); border-radius: var(--r-l); background: var(--c-paper); }
 .g-flag .choice .pic { width: 100%; height: 100%; }
-.g-flag .look { flex: none; min-height: 72px; min-width: 72px; }
 .g-flag .parade { flex: none; width: min(100%, 30rem); height: clamp(72px, 17cqh, 140px); animation: flag-walk 1000ms var(--ease-out); }
 @keyframes flag-walk { from { opacity: 0; transform: translateX(-30%); } }
 @container (min-aspect-ratio: 1/1) { .g-flag .hanger { display: none; } .g-flag .line { flex-basis: 100%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.g-park, .g-wash, .g-wheels, .g-flag) .hint { animation: none; }
+  :is(.g-park, .g-wash, .g-wheels, .g-flag) :is(.hint, .wiggle) { animation: none; }
   .g-park .car, .g-park .door { transition: opacity 150ms linear; }
   .g-park .car.away { transform: none; }
   .g-park .door { transform: none; opacity: 0; }

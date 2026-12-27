@@ -2,10 +2,12 @@
 // Core loop: watch bunting go up, then tap the shapes to hang the same line.
 // Machine: two washing-line pulleys, one for the pattern and one for the child's copy.
 // Feedback: each shape has its own note; a mismatch stays off the line and nothing is lost.
-// Ramp: level 0 = 2 flags, 2 kinds, ghosts stay; level 1 = 3 flags, 3 kinds, pattern covered.
-import { h, draw, button, pic } from '../engine/dom.js';
+// Ramp: level 0 = match 2 flags to their shapes; level 1 = copy 3 covered flags;
+// level 2 = copy 3 flags with a fourth shape in the tray that may not be needed.
+import { h, draw, button } from '../engine/dom.js';
 import { one, shuffle } from '../engine/random.js';
-import { art as frame, crewArt, palArt, pipArt, sceneArt, at2, point, unpoint, fresh } from '../pals.js';
+import { art as frame, crewArt, palArt, sceneArt, at2, point, unpoint, fresh } from '../pals.js';
+import { busy, host, nearTap } from './park.js';
 
 export const KINDS = {
   circle: { colour: 'coral', d: 'M50 24a30 30 0 1 1-.1 0Z' },
@@ -27,11 +29,12 @@ const bunting = list => list.map((k, i) => `<g transform="translate(${70 + i * 9
 export default {
   id: 'flag',
   title: 'Copy That Flag!',
+  family: 'cars',
   place: 'Turtle\'s Washing Line',
-  skill: 'Practises copying a short pattern in order. Longer, more shapes and covered up as it gets harder.',
+  skill: 'At first, matching flags to shapes. Next, copying a short pattern from memory, then picking it out from more shapes.',
   tip: 'Make a row of spoon, sock, spoon and ask your child to make the same row.',
   free: false,
-  top: 1,
+  top: 2,
   voice: 'cars',
   paper: 'cars',
   close: 'The bunting is up. What a street!',
@@ -39,18 +42,21 @@ export default {
 
   make(level, rng) {
     const n = level >= 1 ? 3 : 2;
+    const choices = level >= 2 ? 4 : n;
     return fresh(`flag${level}`, () => {
-      const kinds = shuffle(rng, NAMES).slice(0, n);
+      const kinds = shuffle(rng, NAMES).slice(0, choices);
+      const used = kinds.slice(0, n);
       let pattern;
-      if (level < 1) pattern = shuffle(rng, kinds);
-      else do pattern = [one(rng, kinds), one(rng, kinds), one(rng, kinds)]; while (new Set(pattern).size < 2);
-      return { kinds, pattern, ghost: level < 1 };
+      if (level < 1) pattern = shuffle(rng, used);
+      else do pattern = [one(rng, used), one(rng, used), one(rng, used)]; while (new Set(pattern).size < 2);
+      return { kinds: shuffle(rng, kinds), pattern, ghost: level < 1 };
     });
   },
 
   verify({ kinds, pattern, ghost }, level) {
     const n = level >= 1 ? 3 : 2;
-    if (kinds?.length !== n || new Set(kinds).size !== n || kinds.some(k => !KINDS[k])) throw new Error('flag: wrong kinds');
+    const choices = level >= 2 ? 4 : n;
+    if (kinds?.length !== choices || new Set(kinds).size !== choices || kinds.some(k => !KINDS[k])) throw new Error('flag: wrong kinds');
     if (pattern?.length !== n || pattern.some(k => !kinds.includes(k))) throw new Error('flag: wrong pattern');
     if (new Set(pattern).size < 2) throw new Error('flag: no pattern to copy');
     if (ghost !== level < 1) throw new Error('flag: wrong ghost');
@@ -59,62 +65,71 @@ export default {
 
   mount(ctx, { kinds, pattern, ghost }) {
     const { scope, audio } = ctx;
-    let at = 0, phase = 'watch', skip = null, showing = 0;
-    const rest = ms => new Promise(done => { skip = done; scope.after(ms, done); });
+    let at = 0, phase = 'watch';
     const models = pattern.map(k => h('li', { class: 'peg unseen', 'aria-label': label(k) }, draw(flag(k))));
     const copies = pattern.map(k => h('li', { class: 'peg', 'aria-label': 'Empty peg' }, draw(peg(ghost ? k : null))));
     const choices = kinds.map(k => button(scope, { class: 'choice', 'aria-label': label(k), 'data-kind': k, 'aria-disabled': 'true' }, el => choose(k, el), draw(flag(k))));
-    const look = ghost ? null : button(scope, { class: 'btn quiet look', 'aria-label': 'Show the pattern again' }, () => {
-      if (phase !== 'hang') return;
-      ctx.helped();
-      reveal();
-    }, pic('eye'), h('span', {}, 'Look'));
     const tray = h('div', { class: 'choices' }, choices);
-    const root = h('div', { class: `g g-flag flags-${pattern.length}` },
+    const pip = host(scope, el => replay(el));
+    const root = h('div', { class: `g g-flag flags-${pattern.length} kinds-${kinds.length}` },
       h('div', { class: 'yard' }, h('ol', { class: 'line model' }, models), draw(frame(palArt('turtle'), 100, 120), 'hanger')),
-      h('div', { class: 'yard' }, h('ol', { class: 'line copy' }, copies), draw(frame(pipArt(), 160, 112), 'hanger')),
-      tray, look);
+      h('div', { class: 'yard' }, h('ol', { class: 'line copy' }, copies)),
+      tray, pip);
     ctx.stage.append(root);
-    scope.on(root, 'click', () => skip?.());
+    nearTap(scope, root, () => { if (phase === 'watch') busy(ctx, models[0]); });
+    const ask = () => ghost ? 'Tap the flag that fits the peg.' : 'Now you hang the same flags.';
     ctx.guide(null);
     play();
 
-    function show(on) { models.forEach(m => m.classList.toggle('unseen', !on)); }
-    function reveal() {
-      const turn = ++showing;
-      show(true);
-      scope.after(3000, () => { if (turn === showing && phase === 'hang') show(false); });
-    }
-
-    async function play() {
-      ctx.tell('Watch the flags go up.');
+    // The flags go up one at a time and stay in view; taps cannot hurry them.
+    async function watch() {
+      phase = 'watch';
+      models.forEach(m => m.classList.add('unseen'));
+      choices.forEach(c => c.setAttribute('aria-disabled', 'true'));
       for (let i = 0; i < pattern.length; i++) {
-        await rest(650);
+        await scope.wait(700);
         models[i].classList.remove('unseen');
         audio.note(NAMES.indexOf(pattern[i]), 0.45);
       }
-      await rest(ghost ? 800 : 2400);
-      skip = null;
-      if (!ghost) show(false);
+      await scope.wait(ghost ? 1500 : 2600);
+      if (!ghost) models.forEach(m => m.classList.add('unseen'));
       phase = 'hang';
       choices.forEach(c => c.removeAttribute('aria-disabled'));
-      ctx.tell('Now you hang the same flags.');
+      ctx.tell(ask());
       guide();
+    }
+    function play() {
+      ctx.tell('Watch the flags go up.');
+      return watch();
+    }
+    function replay(el) {
+      if (phase !== 'hang') return busy(ctx, el);
+      if (!ghost) ctx.helped();
+      ctx.guide(null);
+      unpoint([...choices, tray]);
+      ctx.tell('Watch again.');
+      watch();
     }
 
     function guide() {
-      const target = choices.find(c => c.dataset.kind === pattern[at]);
-      ctx.guide(step => point(scope, step, target, choices, () => { if (!ghost) reveal(); }));
+      // First only "tap a flag down here"; the matching one is marked when more help is wanted.
+      ctx.guide(step => {
+        if (step < 2) { point(scope, step, tray); return tray; }
+        const target = choices.find(c => c.dataset.kind === pattern[at]);
+        point(scope, step, target, choices);
+        if (step > 2 && !ghost) models[at].classList.remove('unseen');
+        return { el: target, answer: true };
+      });
     }
 
     function choose(k, el) {
-      if (phase !== 'hang') return;
+      if (phase !== 'hang') return busy(ctx, el);
       if (k !== pattern[at]) {
         ctx.slip(el);
-        ctx.tell(ghost ? 'Look at the shape on the peg.' : 'Not that one. Tap Look to peek.');
+        ctx.tell(ghost ? 'Find the shape on the peg.' : 'Hang the same flags. Tap Watch again to see.');
         return;
       }
-      unpoint(choices);
+      unpoint([...choices, tray]);
       copies[at].replaceChildren(draw(flag(k)));
       copies[at].setAttribute('aria-label', label(k));
       audio.note(NAMES.indexOf(k), 0.45);
@@ -122,11 +137,11 @@ export default {
       if (at < pattern.length) return guide();
       phase = 'done';
       ctx.guide(null);
-      show(true);
-      look?.remove();
+      models.forEach(m => m.classList.remove('unseen'));
       // the parade walks in above the two lines, clear of the praise bubble at the bottom
       const parade = draw(frame(crewArt(['turtle', 'giraffe']), 360, 120), 'parade');
       tray.remove();
+      pip.remove();
       root.prepend(parade);
       root.classList.add('won');
       ctx.good(copies[at - 1]);
