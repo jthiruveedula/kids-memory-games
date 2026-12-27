@@ -252,11 +252,16 @@ html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap);
   .small.worded > span { display: none; }
 }
 
+/* Tools away: the picture takes the room, and one clear button brings them back */
+.tucked > .bar, .tucked > .dock { display: none; }
+.painting.tucked { grid-template-columns: minmax(0, 1fr); padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
+.tucked .tuck { background: var(--c-action); }
+html.baby .tuck { width: var(--tap); height: var(--tap); }
+html.baby .tuck > .pic { width: 40px; height: 40px; }
+
 /* Studio: the same tools, quieter */
 .studio .big, .studio .small { border-bottom-width: 1px; box-shadow: none; }
 .studio .big[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: inset 0 0 0 3px var(--c-ink); translate: none; }
-.studio.tucked > .bar, .studio.tucked > .dock { display: none; }
-.studio.tucked { grid-template-columns: minmax(0, 1fr); }
 
 /* Printing: the picture and nothing else, on one sheet */
 .print-page { display: none; }

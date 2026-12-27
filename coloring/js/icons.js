@@ -43,6 +43,7 @@ const ICONS = {
   minus: `<path d="M10 26h44v12H10z" fill="#ffc81a" ${INK}/>`,
   swap: `<path d="M8 22h30V11l18 17-18 17V34H8z" transform="translate(0 -6) scale(1 .8)" fill="#ffc81a" ${INK}/><path d="M56 22H26V11L8 28l18 17V34h30z" transform="translate(0 22) scale(1 .8)" fill="#fffef8" ${INK}/>`,
   tuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 20l10 10 10-10" fill="none" ${INK}/>`,
+  untuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 30l10-10 10 10" fill="none" ${INK}/>`,
   stamp: `<path d="M24 34c4-6-2-10-2-16a10 10 0 0 1 20 0c0 6-6 10-2 16z" fill="#ffc81a" ${INK}/><rect x="10" y="34" width="44" height="12" rx="4" fill="#fffef8" ${INK}/><path d="M14 55h36" fill="none" ${INK}/>`,
   print: `<path d="M18 24V8h28v16" fill="#fffef8" ${INK}/><rect x="8" y="24" width="48" height="22" rx="6" fill="#ffc81a" ${INK}/><path d="M18 38h28v18H18z" fill="#fffef8" ${INK}/>`,
 };

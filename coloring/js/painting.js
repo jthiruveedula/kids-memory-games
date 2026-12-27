@@ -271,9 +271,14 @@ export function painting(app, scope, page) {
   const go = next => easel.look(next(easel.view));
   const zoom = band === 'C' ? { out: small('minus', 'Smaller', () => go(farther)), in: small('plus', 'Closer', () => go(closer)) } : null;
   const moves = zoom ? [small('left', 'Look left', () => go(v => shift(v, .3, 0))), small('up', 'Look up', () => go(v => shift(v, 0, .3))), small('down', 'Look down', () => go(v => shift(v, 0, -.3))), small('right', 'Look right', () => go(v => shift(v, -.3, 0)))] : [];
-  const tuck = studio ? small('tuck', 'Hide the tools', () => { const on = el.classList.toggle('tucked'); tuck.setAttribute('aria-label', on ? 'Bring the tools back' : 'Hide the tools'); }) : null;
+  // The tools step aside so the picture can have the room. The same button, in the same group, brings them back.
+  const tuck = small('tuck', 'Hide the tools', () => {
+    const on = el.classList.toggle('tucked');
+    tuck.setAttribute('aria-label', on ? 'Bring the tools back' : 'Hide the tools');
+    tuck.replaceChildren(icon(on ? 'untuck' : 'tuck'));
+  });
+  tuck.classList.add('tuck');
   const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, zoom?.out, zoom?.in, ...moves, tuck].filter(Boolean));
-  under.hidden = !under.children.length;
   function lookView() {
     if (!zoom) return;
     const near = easel.view.z > 1;
