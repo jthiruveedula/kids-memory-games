@@ -139,7 +139,6 @@ function mount(ctx, { word, tiles }) {
     if (done) return;
     looking = true;
     peeked = true;
-    ctx.helped();
     audio.tap();
     unguide();
     paint();
@@ -156,7 +155,7 @@ function mount(ctx, { word, tiles }) {
       misses++;
       missed = true;
       ctx.slip(key);
-      if (misses >= 2) { ctx.helped(); hint(); ctx.tell('Try the glowing letter.'); }
+      if (misses >= 2) { hint(); ctx.tell('Try the glowing letter.'); }
       return;
     }
     unguide();

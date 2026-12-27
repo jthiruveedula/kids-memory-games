@@ -1,0 +1,56 @@
+// Age, wording and release rules that are easy to undo by accident.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { join } from 'node:path';
+import { ROOT } from '../scripts/site.mjs';
+
+const read = f => readFileSync(join(ROOT, f), 'utf8');
+
+test('every live asset carries the release version', () => {
+  const { version } = JSON.parse(read('package.json'));
+  for (const f of ['index.html', 'coloring/index.html']) assert.ok(read(f).includes(`<meta name="version" content="${version}">`), f);
+  assert.ok(read('sw.js').startsWith(`// Release ${version}\n`));
+  assert.match(read('js/views/grownups.js'), /meta\[name="version"\]/);
+});
+
+test('every script is valid, including the screens no other test loads', async () => {
+  const files = ['js', 'coloring/js'].flatMap(d => readdirSync(join(ROOT, d), { recursive: true })
+    .filter(f => f.endsWith('.js')).map(f => join(ROOT, d, f)));
+  assert.ok(files.some(f => f.endsWith(join('views', 'places.js'))));
+  const run = promisify(execFile);
+  while (files.length) await Promise.all(files.splice(0, 6).map(f => run(process.execPath, ['--check', f])));
+});
+
+test('the youngest get places on one sideways row that never wraps', () => {
+  assert.match(read('css/views.css'), /\.tiles\.row \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/);
+});
+
+test('colouring and mixing wait until a child is four', () => {
+  const small = read('js/views/places.js').match(/shelves = small\s*\? ([^\n]*)/);
+  assert.ok(small && !/colou?ring/.test(small[1]));
+  assert.match(read('coloring/js/painting.js'), /big \? \[mixer\] : \[\]/);
+});
+
+test('buttons for the youngest are at least 72px everywhere', () => {
+  assert.match(read('css/tokens.css'), /--tap:\s*72px/);
+  assert.match(read('css/base.css'), /html\.baby :is\([^)]*\.btn[^)]*\)\s*\{[^}]*min-width: var\(--tap\);[^}]*min-height: var\(--tap\)/);
+  assert.match(read('coloring/coloring.css'), /html\.baby/);
+});
+
+test('falling things are never explained by weight', () => {
+  const said = read('js/games/drop.js').match(/function landed[\s\S]*?\n\}/)[0].match(/'[^'\n]*'|`[^`]*`/g).join(' ');
+  assert.match(said, /catches the air/);
+  assert.doesNotMatch(said, /\bheav|\blight|\bweigh/i);
+});
+
+test('the welcome banner waits for a finished stop, and both reports count them', () => {
+  assert.match(read('js/views/island.js'), /gameOf\([^)]*\)\.trips/);
+  assert.match(read('js/views/grownups.js'), /Finished/);
+});
+
+test('large pictures on the island and the places page load when needed', () => {
+  for (const f of ['js/views/island.js', 'js/views/places.js']) assert.match(read(f), /loading: 'lazy'/, f);
+});

@@ -15,8 +15,8 @@ const walk = path => (statSync(path).isDirectory()
   : [path]);
 const sha = data => createHash('sha256').update(data).digest('base64');
 
-// Notes for the page maker, never read by the site.
-const isNote = f => /^coloring\/pages\/(pages|[^/]+\/page)\.json$/.test(f);
+// Notes and reference pictures for the page maker, never read by the site.
+const isNote = f => /^coloring\/(refs\/|pages\/(pages|[^/]+\/page)\.json$)/.test(f);
 
 const source = f => readFileSync(join(ROOT, f));
 const sources = () => TOP.flatMap(n => walk(join(ROOT, n))).map(p => relative(ROOT, p).split(sep).join('/')).filter(f => !isNote(f)).sort();

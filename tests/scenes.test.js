@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapScene, page, introScene, finale, SPOTS, MAP } from '../js/scenes.js';
-import { INTRO, STORY, FINALE, OONA_SAYS } from '../js/story.js';
+import { mapScene, page, introScene, SPOTS, MAP } from '../js/scenes.js';
+import { INTRO, STORY, OONA_SAYS } from '../js/story.js';
 
 const IDS = ['shells', 'frogs', 'fireflies', 'magpie', 'bridge', 'crab', 'bottles', 'moth'];
 const clean = (svg, label) => {
@@ -15,7 +15,6 @@ test('every place and page is present', () => {
   assert.deepEqual(Object.keys(SPOTS).sort(), [...IDS].sort());
   assert.deepEqual(Object.keys(STORY), IDS);
   assert.equal(INTRO.length, 4);
-  assert.equal(FINALE.length, 3);
   for (const id of IDS) assert.equal(STORY[id].lines.length, 3, id);
 });
 
@@ -66,8 +65,16 @@ test('pages have three pieces and hide the ones not found', () => {
   assert.throws(() => page('nope'));
 });
 
-test('opening and ending scenes', () => {
-  for (const svg of [0, 1, 2, 3].map(introScene).concat(finale())) {
+test('a memory picture keeps changing after the third trip', () => {
+  for (const id of IDS) {
+    const seen = new Set();
+    for (let n = 3; n < 50; n++) { const svg = page(id, n); clean(svg, `${id} ${n}`); seen.add(svg); }
+    assert.equal(seen.size, 47, id);
+  }
+});
+
+test('opening scenes', () => {
+  for (const svg of [0, 1, 2, 3].map(introScene)) {
     clean(svg, 'story');
     assert.match(svg, /viewBox="0 0 400 260" role="img" aria-label="[^"]+"/);
   }
@@ -77,6 +84,9 @@ test('Oona always has something short to say', () => {
   const lines = Array.from({ length: 25 }, (_, n) => OONA_SAYS(n));
   for (const l of lines) assert.ok(l && l.length <= 60, l);
   assert.ok(new Set(lines).size >= 9);
+  const later = Array.from({ length: 60 }, (_, n) => OONA_SAYS(25 + n));
+  for (const l of later) assert.ok(l && l.length <= 60, l);
+  for (let n = 0; n < 50; n += 10) assert.ok(new Set(later.slice(n, n + 10)).size >= 5);
 });
 
 test('every family has a backdrop that draws cleanly from any seed', async () => {

@@ -207,7 +207,6 @@ function mount(ctx, puzzle) {
       if (seeing) audio.say(seeing);
       if (slips >= 2) {
         helped.add(cards[i].pair);
-        ctx.helped();
         els[partner(i)].classList.add('is-hint');
         ctx.tell('Its friend has a dotted ring.');
       }

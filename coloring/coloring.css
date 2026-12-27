@@ -204,3 +204,19 @@
 
 /* A calm page holds still. Nothing here loops, and these are the few things that move once. */
 .calm .swim, .calm .stage .part.boop, .calm .stage > svg { animation: none; }
+
+/* The youngest get 72px everywhere, like the rest of the games. */
+html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap); }
+@media (max-width: 699px) and (orientation: portrait) {
+  html.baby .painting { --big: var(--tap); }
+  html.baby .chips { grid-template-columns: repeat(4, var(--tap)); }
+  html.baby .paints { grid-template-rows: repeat(2, var(--tap)); }
+}
+@media (orientation: landscape) { html.baby .painting { --big: max(var(--tap), min(76px, calc((100dvh - 48px) / 5))); } }
+@media (orientation: landscape) { html.baby .painting .house, html.baby .painting .big.done { min-width: var(--tap); min-height: var(--tap); } }
+/* Five 72px buttons do not fit the smallest screens, so Put it back steps aside; Undo stays. */
+@media (orientation: portrait) and (max-width: 359px) { html.baby .painting .redo { display: none; } }
+@media (orientation: landscape) and (max-height: 420px) {
+  html.baby .painting .redo { display: none; }
+  html.baby .painting .bar { gap: 4px; }
+}

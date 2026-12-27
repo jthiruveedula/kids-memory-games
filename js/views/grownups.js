@@ -130,6 +130,7 @@ function dashboard(body, scope, app, who) {
       h('dl', {},
         h('dt', {}, 'Level'), h('dd', {}, levelOf(game)),
         h('dt', {}, 'Rounds'), h('dd', {}, String(g.rounds)),
+        h('dt', {}, 'Finished'), h('dd', {}, times(g.trips)),
         h('dt', {}, 'Next'), h('dd', {}, review)),
       game.tip && h('p', {}, `Try at home: ${game.tip}`));
   });
@@ -238,5 +239,6 @@ function dashboard(body, scope, app, who) {
     h('label', { for: 'code-in' }, 'Paste a backup code'), into, load, imported,
     h('h2', {}, 'Privacy'),
     h('p', {}, 'No ads, no accounts and no tracking. Nicknames, birthdays and progress stay on this device.'),
-    h('p', {}, 'Lines are read by a voice on this device when there is one. If not, the browser may use an online voice from its maker, which receives the line being read. A child’s nickname is never read out. Turn off Reading aloud to stop it.'));
+    h('p', {}, 'Lines are read by a voice on this device when there is one. If not, the browser may use an online voice from its maker, which receives the line being read. A child’s nickname is never read out. Turn off Reading aloud to stop it.'),
+    h('p', { class: 'hint' }, `Version ${document.querySelector('meta[name="version"]')?.content ?? ''}`));
 }

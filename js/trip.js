@@ -36,12 +36,12 @@ function remember(id, print) {
   try { sessionStorage.setItem(SEEN, JSON.stringify([...lately])); } catch { /* no storage: memory only */ }
 }
 
-// A round the game itself can vouch for, not seen lately. After eight tries it moves a level over, and
-// failing that takes the one seen longest ago, so the same seed always gives the same answer.
+// A round the game itself can vouch for, not seen lately. After eight tries it moves a level down, never up
+// past what an age is offered, and failing that takes the one seen longest ago, so the same seed always gives the same answer.
 export function compose(game, level, seed, pickWith, old) {
   const sound = (puzzle, lv) => { try { return game.verify?.(puzzle, lv) !== false; } catch { return false; } };
   let stale = null;
-  for (const [k, lv] of [level, level > 0 ? level - 1 : level + 1].entries()) {
+  for (const [k, lv] of (level > 0 ? [level, level - 1] : [level]).entries()) {
     for (let i = 0; i < TRIES; i++) {
       const rng = seeded(i || k ? mix(seed, k * TRIES + i) : seed);
       let puzzle;
@@ -182,18 +182,8 @@ export function trip(view, scope, app, game, stop = null) {
       return Number.isInteger(n) && n > 0 && n < ROUNDS ? n : 0;
     } catch { return 0; }
   };
-  let slips = 0, won = false, helped = false;
+  let slips = 0, won = false; // slips choose the words of this one cheer and are then forgotten
   let guiding = null; // restarts the wait before the next hint
-  const outcome = () => ({
-    k: 'round', g: id, s: slips, ...(helped && { h: 1 }), ...(game.top != null && { top: game.top }),
-  });
-  const leave = () => {
-    if (won || !slips || store.current !== player) return;
-    log({ ...outcome(), q: 1 });
-    slips = 0;
-  };
-  scope.add(leave);
-  scope.on(window, 'pagehide', leave);
   scope.on(document, 'keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) app.go('#/'); });
 
   const controls = 'button:not(:disabled), input:not(:disabled), [tabindex="0"]';
@@ -246,7 +236,6 @@ export function trip(view, scope, app, game, stop = null) {
     paintDots(k);
     slips = 0;
     won = false;
-    helped = false;
     guiding = null;
     // Rounds are made as they are played.
     const at = mix(base, n);
@@ -261,9 +250,7 @@ export function trip(view, scope, app, game, stop = null) {
     const sc = roundScope;
     let waits = null, show = null, pawed = false, sendOff = null;
     const pointAt = step => {
-      const what = aim(show(Math.min(step, 3)));
-      if (step > 1 || what.answer) helped = true;
-      return what.ends;
+      return aim(show(Math.min(step, 3))).ends;
     };
     const hint = step => {
       if (!show || won || sc.dead || step < 1) return;
@@ -310,7 +297,6 @@ export function trip(view, scope, app, game, stop = null) {
         hint(baby ? slips : slips - 1);
       },
       // Asking for help is good sense, never a mistake.
-      helped() { helped = true; },
       // guide(fn) starts the wait for a hint: fn(1) points, fn(2) narrows, fn(3) shows how. guide(null) stops it.
       // fn returns what to touch: an element, [from, to] to carry, or { el, answer: true } if it gives the answer away.
       guide(fn) {
@@ -340,7 +326,7 @@ export function trip(view, scope, app, game, stop = null) {
         won = true;
         waits?.dispose();
         again.classList.remove('cue');
-        log(outcome());
+        log({ k: 'round', g: id });
         trial++;
         shells.show(count(), true);
         const last = k + 1 === ROUNDS;
@@ -361,7 +347,7 @@ export function trip(view, scope, app, game, stop = null) {
         const line = slips && !baby ? `${praise} You kept going.` : praise;
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;
-        const memory = now > before ? story?.lines[now - 1] : null;
+        const memory = now > before && story ? story.lines[(now - 1) % story.lines.length] : null;
         cheer.textContent = line;
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;

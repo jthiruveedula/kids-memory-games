@@ -18,17 +18,11 @@ export const STORY = {
   moth: page('The Dance', 'A moth landed by the water and saw another moth.', 'It was only her reflection.', 'Oona held very still, so they could dance.'),
 };
 
-export const FINALE = [
-  'Now I remember.',
-  'I was never forgetful. I was full.',
-  'Thank you for carrying some of it for me.',
-];
-
-// total = pieces found so far (0..24). Each entry is [fewest pieces, line].
+// total = pieces found so far so far. Each entry is [fewest pieces, line].
 const SAYS = [
   [0, 'Hello, little one. Sit with me.'],
   [1, 'Oh! That one feels warm.'],
-  [3, 'A whole page! I remember it now.'],
+  [3, 'What a page! I remember it now.'],
   [5, 'My island is waking up.'],
   [8, 'You are good at keeping things.'],
   [11, 'I can see so much more now.'],
@@ -38,7 +32,17 @@ const SAYS = [
   [23, 'I dreamed a new song for you.'],
   [24, 'What a day we could have. Thank you.'],
 ];
-export const OONA_SAYS = total => SAYS.findLast(([n]) => total >= n)?.[1] ?? SAYS[0][1];
+// Pieces never run out, so after the list Oona's words go round, a new one every second piece.
+const ALWAYS = [
+  'I was never forgetful. I was full.',
+  'Thank you for carrying some of it for me.',
+  'Something new is on my island today.',
+  'Another trip, another story.',
+  'The waves are humming our song.',
+];
+const LAST = SAYS.at(-1)[0];
+export const OONA_SAYS = total => (total > LAST ? ALWAYS[((total - LAST - 1) >> 1) % ALWAYS.length]
+  : SAYS.findLast(([n]) => total >= n)?.[1] ?? SAYS[0][1]);
 
 // Between places Oona says where the story goes next. It never runs out: after the third place a new part begins.
 export const OONA_NEXT = (n, place) => `${['First', 'Then', 'And now'][n] ?? 'Next'}: ${place}.`;

@@ -4,6 +4,7 @@
 .wake-gate { width: min(100%, 26rem); color: var(--c-ink); }
 .wake-gate:not(:empty) { padding: var(--s-4); border-radius: var(--r-l); background: var(--c-paper); }
 .sleeper-art, .sleeper-art svg { display: block; width: 100%; height: auto; }
+/* A loop kept on purpose, like the blink in pals.css: still in calm mode, reduced motion and off screen. */
 .sleeper-art svg { animation: breathe 5s var(--ease-in-out) infinite; transform-origin: 50% 80%; }
 @keyframes breathe { 50% { transform: scale(1.02); } }
 .friends { display: flex; justify-content: center; gap: var(--s-3); list-style: none; }

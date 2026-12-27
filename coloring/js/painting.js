@@ -94,7 +94,7 @@ export function painting(app, scope, page) {
   const slot = big ? button(scope, { class: 'big tool', 'aria-pressed': 'false' }, () => (isOn(brush.id) && narrow() ? openBrushes() : take(brush.id))) : null;
   const more = big ? button(scope, { class: 'big tool more', 'aria-label': 'More brushes', 'aria-expanded': 'false' }, () => openBrushes(), icon('more')) : null;
   const mixer = button(scope, { class: 'big tool mixer', 'aria-label': 'Mix two colours', 'aria-expanded': 'false' }, () => openMixer(), icon('mixer'));
-  tools.append(tool('bucket', 'Fill', () => take('bucket')), ...(big ? [slot, more] : FIRST.A.map(brushButton)), tool('eraser', ERASER.say, () => take('eraser')), mixer);
+  tools.append(tool('bucket', 'Fill', () => take('bucket')), ...(big ? [slot, more] : FIRST.A.map(brushButton)), tool('eraser', ERASER.say, () => take('eraser')), ...(big ? [mixer] : [])); // mixing starts with the 4 to 6 tools
   function lookTools() {
     if (slot) { slot.replaceChildren(icon(brush.id)); slot.setAttribute('aria-label', brush.say); slot.setAttribute('aria-pressed', String(isOn(brush.id))); }
     for (const [id, b] of toolButtons) {

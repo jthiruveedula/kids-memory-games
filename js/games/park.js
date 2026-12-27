@@ -161,7 +161,6 @@ export default {
     async function replay(el) {
       if (phase !== 'find') return busy(ctx, el);
       watching();
-      ctx.helped();
       ctx.guide(null);
       unpoint([...doors, row]);
       ctx.tell('Watch again.');
