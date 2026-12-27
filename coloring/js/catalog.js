@@ -8,6 +8,7 @@ import { DRAWN_VERSION, KINDS, blankPaper, build, drawnId, drawnPage, readId } f
 export const SETS = [
   { id: 'cast', say: 'Friends', art: 'whale' },
   { id: 'vehicles', say: 'Cars and trucks', art: 'bus' },
+  { id: 'food', say: 'Fruit and veg', art: 'apple' },
   { id: 'nature', say: 'Outside', art: 'flower' },
   { id: 'scenes', say: 'Places', art: 'house' },
   { id: 'shapes', say: 'Shapes', art: 'star' },
@@ -36,7 +37,15 @@ const FESTIVE_DAYS = [-4, -2, 0];
 
 /** Whether this family wants to see the page at all. */
 export const wanted = (page, spooky) => spooky || !page.spooky;
-const suits = (page, band) => band !== 'A' || page.tier === 1;
+/** Some drawings are too fine for the youngest, and a few are for the oldest only. */
+const oldEnough = (k, band) => !k.from || band === 'C' || (k.from === 'B' && band !== 'A');
+const suits = (page, band) => (band !== 'A' || page.tier === 1) && oldEnough(page, band);
+// There are so many foods that a mixed shelf would be half a grocer's. It takes a few.
+const FEW = 3;
+function mixed(rng, band) {
+  const fit = plain.filter(k => oldEnough(k, band));
+  return [...fit.filter(k => k.set !== 'food'), ...shuffle(rng, fit.filter(k => k.set === 'food')).slice(0, FEW)];
+}
 /** May this child open the page? Every list, the resume card and the address bar ask here. */
 export const allowed = (page, { band, spooky }) => !!page && (!!page.blank || (suits(page, band) && wanted(page, spooky)));
 /** Where an address leads. A page from an old link that is not for this child leads to hello. */
@@ -51,20 +60,22 @@ export function todaysPage(day, band, starters = [], spooky = true) {
   const seed = mix(day, band !== 'A' ? 77 : 76);
   const rng = seeded(seed);
   const festive = spooky ? halloween[FESTIVE_DAYS.indexOf(fromHalloween(day))] : null;
-  if (festive) return drawnId(festive.id, seed, band !== 'B');
+  if (festive) return drawnId(festive.id, seed, band === 'A');
   const own = starters.filter(p => suits(p, band));
   if (own.length && rng() < 1 / 3) return one(rng, own).id;
-  return drawnId(one(rng, plain).id, seed, band !== 'B');
+  return drawnId(one(rng, mixed(rng, band)).id, seed, band === 'A');
 }
 
 /** n newly drawn pages, each a different kind. `set` keeps to one shelf, which holds its festival pages all year. */
 export function fresh(seed, band, { n = 6, spooky = true, set, day = dayOf() } = {}) {
   const extra = !spooky ? [] : set ? halloween : seasonal(day);
-  const shelf = [...plain, ...extra].filter(k => !set || k.set === set);
   const rng = seeded(seed);
+  const shelf = set ? [...plain, ...extra].filter(k => k.set === set && oldEnough(k, band)) : [...mixed(rng, band), ...extra];
+  // On a shelf of its own, half the oldest painter's pages are the unhurried plates, so they are never buried.
+  const plates = set && band === 'C' ? shuffle(rng, shelf.filter(k => k.plate)).slice(0, n >> 1) : [];
   const out = [];
   while (shelf.length && out.length < n) {
-    for (const k of shuffle(rng, shelf)) if (out.length < n) out.push(drawnId(k.id, mix(seed, out.length + 1), band !== 'B'));
+    for (const k of [...plates, ...shuffle(rng, shelf.filter(k => !plates.includes(k)))]) if (out.length < n) out.push(drawnId(k.id, mix(seed, out.length + 1), band === 'A'));
   }
   return out;
 }
@@ -73,8 +84,8 @@ export const blankId = seed => `blank-${base36(seed)}`;
 
 /** Starter pages in an order that changes with the seed. Simple ones come first for the youngest. */
 export function shelfOrder(starters, seed, band) {
-  const mixed = shuffle(seeded(seed), [...starters]);
-  return band !== 'A' ? mixed : [...mixed.filter(p => p.tier === 1), ...mixed.filter(p => p.tier !== 1)];
+  const all = shuffle(seeded(seed), [...starters]);
+  return band !== 'A' ? all : [...all.filter(p => p.tier === 1), ...all.filter(p => p.tier !== 1)];
 }
 
 export class Catalog {

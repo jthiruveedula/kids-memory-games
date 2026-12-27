@@ -9,6 +9,7 @@ const plain = ({ name, hex, mixed = 0 }) => ({ name, hex, mixed });
 export class Prefs {
   #disk; #key; #data; #who; #home = null; #old;
   mine = []; recents = []; pinned = [];
+  widths = { brush: 1, rub: 1 };   // thin, middle or thick, for the brush and for the eraser
   /** @param little true for the youngest players, who start with the simplest tools and no spooky pages.
    *  @param size the profile's age group, which picks the tools until a grown-up does. */
   constructor(disk, who, little, size) {
@@ -27,6 +28,7 @@ export class Prefs {
       help: ['grow', 'on', 'off'].includes(d.help) ? d.help : 'grow',
       done: Number.isInteger(d.done) && d.done > 0 ? d.done : 0,
       hand: d.hand !== false,
+      studio: d.studio === true,
       spooky: spookySet ? d.spooky : !little,
       bandSet,
       spookySet,
@@ -43,6 +45,7 @@ export class Prefs {
     this.mine = [...mixes.filter(real).map(plain), ...this.mine.filter(m => !known.has(m.hex))].slice(-MAX_MINE);
     this.recents = (colours?.recents ?? []).filter(real).slice(0, RECENT);
     this.pinned = (colours?.pinned ?? []).filter(real).slice(0, PINNED);
+    for (const kind of ['brush', 'rub']) if ([0, 1, 2].includes(colours?.widths?.[kind])) this.widths[kind] = colours.widths[kind];
     if (!this.#old.length) return;
     try {
       let at = 1;
@@ -55,6 +58,9 @@ export class Prefs {
   get help() { return this.#data.help; }
   get done() { return this.#data.done; }
   get hand() { return this.#data.hand; }
+  get studio() { return this.#data.studio; }
+  /** The tools and pages on offer: Studio brings them all, whatever the band. */
+  get kit() { return this.studio ? 'C' : this.band; }
   get spooky() { return this.#data.spooky; }
 
   /** How far a brush may wander: 1 one place, 2 its neighbours too, 3 the whole drawing, 4 anywhere. */
@@ -93,5 +99,11 @@ export class Prefs {
     this.pinned = this.isPinned(paint) ? this.pinned.filter(p => p.hex !== paint.hex) : [...this.pinned, plain(paint)].slice(-PINNED);
     this.#colours();
   }
-  #colours() { this.#home?.set(this.#who, { recents: this.recents, pinned: this.pinned }).catch(() => {}); }
+  /** How thick the brush or the eraser draws: 0 thin, 1 middle, 2 thick. */
+  setWidth(kind, index) {
+    if (!(kind in this.widths) || ![0, 1, 2].includes(index)) return;
+    this.widths[kind] = index;
+    this.#colours();
+  }
+  #colours() { this.#home?.set(this.#who, { recents: this.recents, pinned: this.pinned, widths: { ...this.widths } }).catch(() => {}); }
 }

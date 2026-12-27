@@ -7,7 +7,7 @@ import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
 import { SETS, allowed as mayOpen, blankId, fresh, route, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
-import { KINDS, drawnId, readId, sketch } from '../coloring/js/draw.js';
+import { KINDS, drawnId, drawnPage, readId, sketch, swapOf } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, Gallery, modern, tooMany } from '../coloring/js/gallery.js';
 import { SKILLS } from '../coloring/js/grownups.js';
@@ -15,6 +15,8 @@ import { gallery as wall } from '../coloring/js/wall.js';
 import { mood } from '../coloring/js/parts.js';
 import { Prefs } from '../coloring/js/prefs.js';
 import { hello, whoFirst } from '../coloring/js/hello.js';
+import { CLOSEST, STEPS, WHOLE, closer, css, farther, shift, zoomTo } from '../coloring/js/view.js';
+import { EASY, STAMPS, face } from '../coloring/js/stamps.js';
 import { Scope } from '../js/engine/scope.js';
 import { BOX, MODELS, REACH, SEEN, VIEWS, picture, reach, share, view } from '../coloring/js/models.js';
 import { clean, homeward, isTap, nextView } from '../coloring/js/turn.js';
@@ -208,7 +210,43 @@ test("today's page holds all day, changes daily, and suits the child", () => {
 
 test('every kind of page can be drawn, for either hand', () => {
   const pen = new Proxy({}, { get: () => () => {}, set: () => true });
-  for (const { id } of KINDS) for (const big of [true, false]) for (let seed = 1; seed <= 12; seed++) sketch(pen, drawnId(id, seed, big), 1);
+  for (const { id, from, plate } of KINDS) for (let seed = 1; seed <= 12; seed++) {
+    for (const big of from ? [false] : [true, false]) sketch(pen, drawnId(id, seed, big), 1);
+    if (plate) sketch(pen, drawnId(id, seed, false, true), 1);
+  }
+});
+
+test('fruit and veg: ten for the youngest, the finer ones for those who can manage them', () => {
+  const food = band => new Set(Array.from({ length: 200 }, (_, s) => fresh(s + 1, band, { set: 'food' })).flat().map(id => readId(id).kind));
+  assert.equal(food('A').size, 10);
+  assert.ok(![...food('A')].some(k => k.from), 'nothing cut or crowded for the youngest');
+  assert.ok(![...food('B')].some(k => k.from === 'C'));
+  assert.equal([...food('C')].filter(k => k.plate).length, 5);
+  for (let s = 1; s <= 50; s++) {
+    const six = fresh(s, 'C', { set: 'food' }).map(id => readId(id).kind);
+    assert.equal(new Set(six).size, 6);
+    assert.equal(six.slice(0, 3).filter(k => k.plate).length, 3, 'plates come first on their own shelf');
+  }
+  assert.ok(fresh(3, 'C').every(id => !readId(id).big), 'the oldest get the detailed drawings');
+  for (let s = 1; s <= 100; s++) for (const band of ['A', 'B', 'C']) {
+    assert.ok(fresh(s, band).filter(id => readId(id).kind.set === 'food').length <= 3, 'food never fills a mixed shelf');
+    assert.ok(mayOpen(drawnPage(todaysPage(20000 + s, band)), { band, spooky: true }));
+  }
+  assert.equal(readId('made-applecut-a-1'), null);
+  assert.equal(readId('made-apple-c-1'), null);
+});
+
+test('the swap button goes there and back', () => {
+  let swaps = 0;
+  for (const { id, from } of KINDS) {
+    const page = drawnId(id, 7, false), other = swapOf(page);
+    if (!from) assert.equal(swapOf(drawnId(id, 7, true)), null);
+    if (!other) continue;
+    swaps++;
+    assert.notEqual(other.id, page);
+    assert.equal(swapOf(other.id).id, page);
+  }
+  assert.equal(swaps, 25);
 });
 
 test('a family can leave Halloween out', () => {
@@ -698,4 +736,44 @@ test('nothing moves for ever, a calm page holds still, and asleep is not told by
   assert.match(css, /prefers-reduced-motion/);
   assert.ok(Number(css.match(/\.big\.asleep \{ opacity: ([\d.]+)/)[1]) >= .55);
   assert.match(css, /\.big\.asleep[^{]*\{ outline: [^;]*dashed/);
+});
+
+test('looking closer never shows past the edge, and a pinch keeps what it holds', () => {
+  const inside = v => v.x <= 0 && v.y <= 0 && v.x >= 1 - v.z - 1e-9 && v.y >= 1 - v.z - 1e-9;
+  let v = WHOLE;
+  for (const z of STEPS.slice(1)) { v = closer(v); assert.equal(v.z, z); assert.ok(inside(v)); }
+  assert.equal(closer(v).z, CLOSEST);
+  for (const way of [[9, 9], [-9, -9], [.3, -.3]]) assert.ok(inside(shift(v, ...way)));
+  while (v.z > 1) v = farther(v);
+  assert.deepEqual({ ...v }, { ...WHOLE });
+  assert.equal(css(v), '', 'a whole page carries no transform');
+
+  const held = [.4, .6], near = zoomTo(WHOLE, 2, held);
+  held.forEach((p, i) => {
+    const spot = (p - [near.x, near.y][i]) / near.z;
+    assert.ok(Math.abs(spot - p) < 1e-9, 'the same spot of the picture stays under the fingers');
+  });
+  assert.equal(zoomTo(WHOLE, 99).z, CLOSEST);
+});
+
+test('every stamp draws in every kind of colour, and the first three exist', () => {
+  assert.equal(EASY.length, 3);
+  for (const id of EASY) assert.ok(Object.hasOwn(STAMPS, id), id);
+  for (const id of Object.keys(STAMPS)) for (const colour of ['#e23b3b', 'rainbow', 'glitter']) {
+    const svg = face(id, colour);
+    assert.match(svg, /^<svg /);
+    assert.doesNotMatch(svg, /undefined|NaN/, `${id} ${colour}`);
+  }
+});
+
+test('Studio is off until chosen, brings every tool, and leaves the age setting alone', () => {
+  const store = disk();
+  const prefs = prefsFor('little', null, store);
+  assert.equal(prefs.studio, false);
+  assert.equal(prefs.kit, 'B');
+  prefs.set('studio', true);
+  const again = prefsFor('little', null, store);
+  assert.deepEqual([again.studio, again.kit, again.band], [true, 'C', 'B']);
+  again.set('studio', false);
+  assert.equal(prefsFor('little', null, store).kit, 'B');
 });

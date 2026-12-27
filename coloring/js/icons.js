@@ -23,7 +23,7 @@ const ICONS = {
   glitter: `<path d="M28 8l6 16 16 6-16 6-6 16-6-16-16-6 16-6z" fill="currentColor" ${INK}/><path d="M50 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fffef8" ${INK} stroke-width="3"/>`,
   eraser: `<path d="M10 40 34 14l20 18-22 24H22z" fill="#f7a9b8" ${INK}/><path d="M10 40l12 16h10l6-7-17-21z" fill="#fffef8" ${INK}/>`,
   mixer: `<circle cx="22" cy="26" r="16" fill="#ffc81a" ${INK}/><circle cx="42" cy="26" r="16" fill="#1d5fc4" ${INK}/><path d="M32 13.500a16 16 0 0 1 0 25 16 16 0 0 1 0-25z" fill="#43a852" ${INK}/><path d="M32 46v12M26 52h12" fill="none" ${INK}/>`,
-  more: `<path d="M32 6l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 25l18-2z" fill="#ffc81a" ${INK}/>`,
+  more: `<circle cx="14" cy="32" r="7" fill="#ffc81a" ${INK}/><circle cx="32" cy="32" r="7" fill="#ffc81a" ${INK}/><circle cx="50" cy="32" r="7" fill="#ffc81a" ${INK}/>`,
   frame: `<path d="M6 10h52v44H6z" fill="#c98a4b" ${INK}/><path d="M15 19h34v26H15z" fill="#fffef8" ${INK}/><path d="M17 43l10-13 8 8 5-5 7 10z" fill="#43a852" ${INK} stroke-width="3"/>`,
   left: `<path d="M42 10 18 32l24 22z" fill="#ffc81a" ${INK}/>`,
   right: `<path d="M22 10l24 22-24 22z" fill="#ffc81a" ${INK}/>`,
@@ -37,6 +37,15 @@ const ICONS = {
   wheel: `<circle cx="32" cy="32" r="25" fill="#fffef8" ${INK}/><path d="M32 32V7a25 25 0 0 1 21.700 12.500z" fill="#ffc81a"/><path d="M32 32l21.700-12.500a25 25 0 0 1 0 25z" fill="#43a852"/><path d="M32 32l21.700 12.500A25 25 0 0 1 32 57z" fill="#1d5fc4"/><path d="M32 32v25a25 25 0 0 1-21.700-12.500z" fill="#6d3fc0"/><path d="M32 32 10.300 44.500a25 25 0 0 1 0-25z" fill="#d9381e"/><path d="M32 32 10.300 19.500A25 25 0 0 1 32 7z" fill="#f59e0b"/><circle cx="32" cy="32" r="25" fill="none" ${INK}/>`,
   hand: `<path d="M23 34V12a5 5 0 0 1 10 0v16l15 4c4 1 5 4 4 8l-3 18H28L14 42c-3-5 3-9 7-5z" fill="#fffef8" ${INK}/>`,
   heart: `<path d="M32 54C6 36 10 14 22 14c6 0 10 6 10 6s4-6 10-6c12 0 16 22-10 40z" fill="currentColor" ${INK}/>`,
+  up: `<path d="M10 42 32 18l22 24z" fill="#ffc81a" ${INK}/>`,
+  down: `<path d="M10 22l22 24 22-24z" fill="#ffc81a" ${INK}/>`,
+  plus: `<path d="M26 10h12v16h16v12H38v16H26V38H10V26h16z" fill="#ffc81a" ${INK}/>`,
+  minus: `<path d="M10 26h44v12H10z" fill="#ffc81a" ${INK}/>`,
+  swap: `<path d="M8 22h30V11l18 17-18 17V34H8z" transform="translate(0 -6) scale(1 .8)" fill="#ffc81a" ${INK}/><path d="M56 22H26V11L8 28l18 17V34h30z" transform="translate(0 22) scale(1 .8)" fill="#fffef8" ${INK}/>`,
+  tuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 20l10 10 10-10" fill="none" ${INK}/>`,
+  untuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 30l10-10 10 10" fill="none" ${INK}/>`,
+  stamp: `<path d="M24 34c4-6-2-10-2-16a10 10 0 0 1 20 0c0 6-6 10-2 16z" fill="#ffc81a" ${INK}/><rect x="10" y="34" width="44" height="12" rx="4" fill="#fffef8" ${INK}/><path d="M14 55h36" fill="none" ${INK}/>`,
+  print: `<path d="M18 24V8h28v16" fill="#fffef8" ${INK}/><rect x="8" y="24" width="48" height="22" rx="6" fill="#ffc81a" ${INK}/><path d="M18 38h28v18H18z" fill="#fffef8" ${INK}/>`,
 };
 export const ICON_NAMES = Object.keys(ICONS);
 export const icon = (name, cls = 'ico') => draw(svg(ICONS[name]), cls);
