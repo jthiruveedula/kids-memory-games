@@ -3,7 +3,7 @@ import { Scope } from './engine/scope.js';
 import { AVATARS, Store } from './engine/store.js';
 import { Audio } from './engine/audio.js';
 import { initFx } from './engine/fx.js';
-import { button, buzzes, h, hold, pic } from './engine/dom.js';
+import { button, buzzes, h, hold, pic, restUnseen } from './engine/dom.js';
 import { isBaby, isCalm } from './engine/keeper.js';
 import { GAMES, PLAYS } from './games/index.js';
 import { island } from './views/island.js';
@@ -132,18 +132,8 @@ function render(focus) {
     if (name) history.replaceState(null, '', `${location.pathname}${location.search}#/`);
     island(view, scope, app);
   }
-  watch(scope);
+  restUnseen(view, scope);
   if (focus) view.querySelector('h1')?.focus({ preventScroll: true });
-}
-
-// A looping friend that has scrolled out of sight rests until it is back.
-function watch(scope) {
-  if (!('IntersectionObserver' in globalThis)) return;
-  const io = new IntersectionObserver(seen => {
-    for (const e of seen) e.target.classList.toggle('unseen', !e.isIntersecting);
-  });
-  for (const el of view.querySelectorAll('.sleeper-art, .bob, svg:has(.pip-lid)')) io.observe(el);
-  scope.add(() => io.disconnect());
 }
 
 initFx(document.getElementById('fx'));

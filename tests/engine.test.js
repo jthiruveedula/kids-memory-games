@@ -345,3 +345,25 @@ test('gentle sound drops high notes by whole octaves', () => {
   assert.equal(soften(2400, true), 1200);
   assert.equal(soften(880, true), 880);
 });
+
+test('friends scrolled out of sight rest, and stop being watched when the screen changes', async () => {
+  const { restUnseen } = await import('../js/engine/dom.js');
+  const friend = { on: null, classList: { toggle: (_, v) => { friend.on = v; } } };
+  const seen = [];
+  let tell, off, stopped = false;
+  globalThis.IntersectionObserver = class {
+    constructor(f) { tell = f; }
+    observe(el) { seen.push(el); }
+    disconnect() { stopped = true; }
+  };
+  try {
+    restUnseen({ querySelectorAll: () => [friend] }, { add: f => { off = f; } });
+  } finally { delete globalThis.IntersectionObserver; }
+  assert.deepEqual(seen, [friend]);
+  tell([{ target: friend, isIntersecting: false }]);
+  assert.equal(friend.on, true);
+  tell([{ target: friend, isIntersecting: true }]);
+  assert.equal(friend.on, false);
+  off();
+  assert.ok(stopped);
+});
