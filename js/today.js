@@ -15,7 +15,12 @@ export function mix(a, b = 0) {
 }
 export const freshSeed = () => mix(Date.now() | 0, Math.floor(Math.random() * 2 ** 31));
 
-const fits = size => game => !isBaby(size) || TODDLER.has(game.id);
+// Which games a child of this age may open. The youngest only get the gentle ones.
+export const allowed = size => id => !isBaby(size) || TODDLER.has(id);
+const fits = size => game => allowed(size)(game.id);
+// Games so alike that a small child sees the same toy twice.
+const ALIKE = [['picnic', 'seesaw'], ['drop', 'ramp'], ['basket', 'wheels', 'roll']];
+const near = (hand, card) => ALIKE.some(set => set.includes(card.id) && hand.some(c => set.includes(c.id)));
 
 // A deck is dealt out over several days before it is shuffled again, so games do not come back too soon.
 function deal(list, day, n, salt) {
@@ -25,7 +30,8 @@ function deal(list, day, n, salt) {
     const at = day * n + i;
     const deck = shuffle(seeded(mix(Math.floor(at / list.length), salt)), list);
     let card = deck[at % list.length];
-    if (hand.includes(card)) card = deck.find(c => !hand.includes(c)) ?? card;
+    const taken = c => hand.includes(c) || near(hand, c);
+    if (taken(card)) card = deck.find(c => !taken(c)) ?? deck.find(c => !hand.includes(c)) ?? card;
     hand.push(card);
   }
   return hand;

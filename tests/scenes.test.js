@@ -78,3 +78,15 @@ test('Oona always has something short to say', () => {
   for (const l of lines) assert.ok(l && l.length <= 60, l);
   assert.ok(new Set(lines).size >= 9);
 });
+
+test('every family has a backdrop that draws cleanly from any seed', async () => {
+  const { backdrop } = await import('../js/scenes.js');
+  const { seeded } = await import('../js/engine/random.js');
+  for (const family of ['cars', 'maths', 'physics', 'colour', 'unknown']) {
+    for (const seed of [0, 1, 2, 7, 99, 12345]) {
+      const art = backdrop(family, seeded(seed));
+      assert.match(art, /^<svg[^]*<\/svg>$/, `${family} ${seed}`);
+      assert.doesNotMatch(art, /NaN|undefined/, `${family} ${seed}`);
+    }
+  }
+});

@@ -24,9 +24,13 @@
 #home .hero-whale { width: 48%; height: 72%; }
 .sound-slot, .grown-link { position: absolute; top: max(var(--s-2), env(safe-area-inset-top)); z-index: 1; }
 .sound-slot { left: var(--side); }
-.sound-slot .icon-btn { width: var(--tap); height: var(--tap); }
+.sound-slot .icon-btn { display: flex; align-items: center; gap: var(--s-2); width: auto; min-width: var(--tap); height: var(--tap); padding-inline: var(--s-3); }
+.sound-slot .icon-btn::after { content: "Sound on"; font-weight: 700; white-space: nowrap; }
+.sound-slot .icon-btn[aria-pressed="false"]::after { content: "Sound off"; }
+.sound-slot .icon-btn .pic { flex: none; width: 28px; height: 28px; }
 .grown-link, .grown-more { display: inline-flex; align-items: center; min-height: 48px; padding-inline: var(--s-4); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); font-weight: 700; }
 .grown-link { right: var(--side); }
+.grown-link.hold, .grown-more.hold { border: 0; cursor: pointer; }
 .grown-more { margin-top: var(--s-4); }
 #home .btn.big { min-height: var(--tap); }
 .welcome { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4) var(--s-6); max-width: 72rem; margin-inline: auto; padding: var(--s-2) var(--side) 0; }
@@ -44,14 +48,14 @@
 
 .tries { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-5); margin-top: var(--s-5); }
 #home .tries img { height: auto; aspect-ratio: 4 / 3; border-radius: var(--r-l); }
-.tries summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); min-height: 52px; padding-block: var(--s-2); font-size: var(--t-m); font-weight: 700; line-height: 1.25; cursor: pointer; list-style: none; touch-action: manipulation; }
-.tries summary::-webkit-details-marker { display: none; }
-.tries summary::after { content: ""; flex: none; width: 12px; height: 12px; margin-right: var(--s-1); border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-3px) rotate(45deg); }
-.tries details[open] summary::after { transform: translateY(3px) rotate(225deg); }
+.tries .ask { padding-block: var(--s-2); font-size: var(--t-m); font-weight: 700; line-height: 1.25; }
+.answers { margin-top: var(--s-4); }
+.answers summary { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
 
 #hunt-picture { will-change: auto; }
 .hide-spot { position: absolute; width: max(48px, 11%); aspect-ratio: 1; translate: -50% -50%; border: 0; border-radius: var(--r-pill); background: none; }
 .hide-spot::after { content: ""; position: absolute; inset: 0; border: 5px solid var(--c-focus-halo); border-radius: inherit; opacity: 0; scale: 0.8; transition: opacity var(--d-slow) var(--ease-out), scale var(--d-slow) var(--ease-out); }
+.hide-spot[aria-pressed="false"]::after { opacity: 0.45; border-width: 3px; }
 .hide-spot[aria-pressed="true"]::after { opacity: 1; scale: 1; }
 .hide-spot.circle { left: 23.8%; top: 15.3%; }
 .hide-spot.square { left: 55.9%; top: 15.3%; }
@@ -62,7 +66,7 @@
 .play { padding: var(--s-3) var(--side) var(--s-5); }
 .games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); max-width: 72rem; margin-inline: auto; }
 .game { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); height: 100%; padding: var(--s-2); border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--paper); color: var(--c-ink); text-align: center; text-decoration: none; touch-action: manipulation; }
-.game img, .game .pic { width: 100%; height: auto; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-m); object-fit: cover; }
+.game img { width: 100%; height: auto; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-m); object-fit: cover; }
 .card-words { line-height: 1.2; }
 .card-words b { display: block; font-size: var(--t-m); }
 .age { position: absolute; top: var(--s-3); left: var(--s-3); padding: var(--s-1) var(--s-2); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.2; }
@@ -77,6 +81,19 @@
 .game.moth { --paper: var(--p-moth); }
 .game:active { translate: 0 2px; }
 @media (hover: hover) { .game:hover { translate: 0 -2px; } }
+
+/* the little machines: every one of them, two across on the smallest phone */
+.little { padding: var(--s-5) var(--side) var(--s-7); }
+.little h2 { font-size: var(--t-xl); text-align: center; }
+#home .little-pip { width: min(100%, 26rem); height: auto; aspect-ratio: 4 / 3; margin: var(--s-3) auto 0; border-radius: var(--r-l); }
+.toys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); max-width: 72rem; margin: var(--s-5) auto 0; }
+.toy { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); height: 100%; min-height: 120px; padding: var(--s-3) var(--s-2); border: 3px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); text-align: center; text-decoration: none; font-weight: 700; line-height: 1.2; touch-action: manipulation; }
+.toy-art { display: block; width: 100%; max-width: 9rem; height: 84px; }
+.toy-art svg { display: block; width: 100%; height: 100%; }
+.toy:active { translate: 0 2px; }
+.toys li[hidden], .games li[hidden] { display: none; }
+@media (min-width: 560px) { .toys { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .toys { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s-4); } }
 
 .night picture { position: absolute; inset: 0; }
 .night .dusk { opacity: 0; }
@@ -125,3 +142,7 @@
   .inner > *, .tries > li, .hide-spot::after { transition-duration: 1ms; }
   .hide-spot::after { scale: 1; }
 }
+.grown-link[hidden], .grown-more[hidden] { display: none; }
+/* Keeps the labelled pill: the baby round-button size must not squeeze the words out. */
+html.baby .sound-slot .icon-btn { width: auto; min-width: 72px; height: 72px; }
+@media (max-width: 360px) { .sound-slot .icon-btn, html.baby .sound-slot .icon-btn { min-width: 0; padding-inline: var(--s-2); gap: var(--s-1); } }

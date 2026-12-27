@@ -1,7 +1,7 @@
 {
   "name": "The Whale Who Forgot",
   "short_name": "Oona",
-  "description": "Gentle memory games for children aged 4 to 10.",
+  "description": "Gentle memory games for children aged 2 to 10.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",

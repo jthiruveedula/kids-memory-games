@@ -165,18 +165,26 @@ function mount(ctx, puzzle) {
     const path = fill(planks, space(), free());
     if (!path) {
       lift.classList.add('br-hint');
-      return ctx.tell('Lift the last plank.');
+      ctx.tell('Lift the last plank.');
+      return { el: lift, answer: true };
     }
     const i = path[0];
     if (step === 1) {
-      nudge(scope, spare[i], 'br-point', 1000);
-      return ctx.tell(`${space()} to fill. Which plank fits?`);
+      // the tapping gesture only: not one of the planks that solve it, when there is another
+      const any = free().find(k => !path.includes(k)) ?? i;
+      nudge(scope, spare[any], 'br-point', 1000);
+      ctx.tell(`${space()} to fill. Which plank fits?`);
+      return spare[any];
     }
     for (const k of free()) if (!path.includes(k)) spare[k].classList.add('br-dim');
-    if (step === 2) return ctx.tell('These planks can fill the space.');
+    if (step === 2) {
+      ctx.tell('These planks can fill the space.');
+      return { el: spare[i], answer: true };
+    }
     spare[i].classList.add('br-hint');
     ghost(planks[i]);
     ctx.tell(`Try the ${planks[i]} plank.`);
+    return { el: spare[i], answer: true };
   }
 
   // Speaks up when the planks already laid can no longer lead to a full bridge.
@@ -191,7 +199,11 @@ function mount(ctx, puzzle) {
   }
 
   function put(i, e) {
-    if (done || laid.includes(i)) return;
+    if (done || laid.includes(i)) {
+      if (ctx.busy) return ctx.busy(spare[i]);
+      audio.tap();
+      return nudge(scope, spare[i], 'busy-tap', 300);
+    }
     const b = spare[i], left = space();
     if (planks[i] > left) {
       slips++; clean = false;

@@ -97,18 +97,31 @@ function mount(ctx, { word, tiles }) {
 
   const unguide = () => [ready, hear, again, ...keys].forEach(el => el.classList.remove('is-call', 'is-dim'));
 
-  // 1 point, 2 fade the rest, 3 show the letter in its place.
+  // Every tap gets an answer.
+  const busy = el => {
+    if (ctx.busy) return ctx.busy(el);
+    audio.tap();
+    nudge(scope, el, 'busy-tap', 300);
+  };
+
+  // 1 shows the tapping gesture (Ready, or hear the word again), 2 fades the rest, 3 shows the letter in its place.
   function guide(step) {
     unguide();
     if (done) return;
     const target = looking ? ready : keys.find(k => !k.classList.contains('is-used') && k.textContent === word[filled]);
     if (!target) return;
+    if (step === 1) {
+      const el = looking ? ready : hear;
+      el.classList.add('is-call');
+      return el;
+    }
     target.classList.add('is-call');
     if (step > 1) [hear, again, ...keys].forEach(el => el.classList.toggle('is-dim', el !== target));
     if (step > 2) {
       if (!looking) hint();
       ctx.tell(looking ? 'Tap Ready.' : 'Tap the glowing letter.');
     }
+    return looking ? target : { el: target, answer: true };
   }
 
   function hide(byKey) {
@@ -137,13 +150,13 @@ function mount(ctx, { word, tiles }) {
   }
 
   function choose(key, byKey) {
-    if (done || looking || key.classList.contains('is-used')) return;
+    if (done || looking || key.classList.contains('is-used')) return busy(key);
     const slot = slots[filled];
     if (key.textContent !== word[filled]) {
       misses++;
       missed = true;
       ctx.slip(key);
-      if (misses >= 2) { hint(); ctx.tell('Try the glowing letter.'); }
+      if (misses >= 2) { ctx.helped(); hint(); ctx.tell('Try the glowing letter.'); }
       return;
     }
     unguide();

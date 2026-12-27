@@ -72,3 +72,15 @@ export function hold(scope, props, ms, fn, ...kids) {
   scope.on(b, 'contextmenu', e => e.preventDefault());
   return b;
 }
+
+// The usable button closest to a point, if the point is at most `reach` pixels outside it.
+export function nearest(root, x, y, reach = 24) {
+  let best = null, gap = reach;
+  for (const b of root.querySelectorAll?.('button:not(:disabled):not([data-far]):not(.unseen):not(.used)') ?? []) {
+    const r = b.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+    if (d <= gap) { best = b; gap = d; }
+  }
+  return best;
+}

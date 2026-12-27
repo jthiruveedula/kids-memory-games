@@ -1,8 +1,8 @@
-// Elephant's Basket. Skill: give a set of one, two or three (one tag each, last word says how many).
-// Core loop: the empty places show how many, tap an apple, it hops into a place.
-// Machine: one basket with exactly that many places; it is done when no place is empty.
-// Feedback: each apple rings a higher note and is counted aloud; nothing can be wrong.
-// Ramp: age two gives one or two, age three gives one to three.
+// Elephant's Basket. Skill: give a set of one, two or three, and (after age two) say when that is enough.
+// Core loop: tap an apple, it hops into the basket; from level 1 press the tick when it is enough.
+// Machine: one basket. A spare apple is kindly handed back.
+// Feedback: each apple rings a higher note and is counted aloud.
+// Ramp: 0 places show one or two; 1 places, one to three, tick; 2 a picture card instead of places.
 import { h, draw, pic, button, nudge } from '../engine/dom.js';
 import { int, one } from '../engine/random.js';
 import { place } from '../art.js';
@@ -53,32 +53,51 @@ const ELEPHANT = '<g stroke="var(--a-navy)" stroke-width="3" stroke-linejoin="ro
   + '<path class="f-blue" stroke="var(--a-navy)" stroke-width="3" d="M86 60C90 90 82 120 90 140C98 158 130 156 132 134L118 132C118 142 108 144 107 134C104 112 112 90 114 60"/>';
 const elephant = () => frame(ELEPHANT, 200, 170);
 
-// The three hints: point at the answer, fade the rest, then show how. `now()` names what matters.
+// Every tap gets an answer, even while something is moving.
+export function wiggle(ctx, el) {
+  if (ctx.busy) return ctx.busy(el);
+  ctx.audio.tap();
+  nudge(ctx.scope, el, 'point', 600);
+}
+// One rising note for the n-th thing counted.
+export const count = (audio, n) => (audio.count ? audio.count(n) : audio.note(n * 2, 0.35));
+
+// The three hints: show the gesture, then fade the rest, then show how. `now()` names what matters:
+// `gesture` is what the paw may touch first (never the answer in a choice), `target` is the answer.
 export function hints(ctx, now) {
   ctx.guide(step => {
-    const { target, others = [], say } = now();
+    const { target, gesture, answer, reveal, others = [], say } = now();
     if (!target) return;
-    if (step === 1) nudge(ctx.scope, target, 'point', 1100);
-    if (step >= 2) for (const el of others) el.classList.add('faded');
+    if (step === 1) {
+      const el = gesture ?? target;
+      nudge(ctx.scope, el, 'point', 1100);
+      return answer ? { el, answer: true } : el;
+    }
+    reveal?.();
+    for (const el of others) el.classList.add('faded');
     if (step === 3) {
       target.classList.add('glow');
       ctx.tell(say);
     }
+    return { el: target, answer: true };
   });
 }
 export const unhint = els => { for (const el of els) el.classList.remove('faded', 'glow'); };
+
+const SUPPLY = [3, 4, 5];
 
 export default {
   id: 'basket',
   title: "Elephant's Basket",
   place: "Elephant's Picnic",
-  skill: 'Practises counting out a small set, one apple for each place.',
+  skill: 'Practises counting out one, two or three. After the first rounds, your child says when it is enough.',
   tip: 'At snack time ask for two grapes, and count them into a hand together.',
   free: false,
-  top: 1,
+  top: 2,
   voice: 'maths',
   paper: 'maths',
-  close: 'The elephant has a full basket. Thank you.',
+  family: 'maths',
+  close: 'Thank you for the picnic, says the elephant.',
   ask: 'Can you bring me two spoons?',
   scene: () => frame(ELEPHANT
     + '<path class="f-wood" stroke="var(--a-navy)" stroke-width="3" d="M26 138H174L160 196H40Z"/>'
@@ -87,7 +106,7 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'basket', () => {
-      const supply = level < 1 ? 3 : 4;
+      const supply = SUPPLY[level];
       return {
         food: one(rng, FRUIT), want: int(rng, 1, level < 1 ? 2 : 3), supply,
         // Which of the waiting things sit a little higher, so the row never looks the same twice.
@@ -99,40 +118,63 @@ export default {
   verify({ food, want, supply, lift }, level) {
     if (!FRUIT.includes(food)) throw new Error('basket: unknown food');
     if (![1, 2, 3].includes(want) || (level < 1 && want > 2)) throw new Error('basket: wrong number wanted');
-    if (supply !== (level < 1 ? 3 : 4) || lift?.length !== supply) throw new Error('basket: wrong supply');
+    if (supply !== SUPPLY[level] || lift?.length !== supply) throw new Error('basket: wrong supply');
     return true;
   },
 
   mount(ctx, { food, want, supply, lift }) {
-    const { scope, audio } = ctx;
-    let got = 0;
-    const slots = Array.from({ length: want }, () => h('span', { class: 'slot' }));
+    const { scope, audio, level } = ctx;
+    const tick = level >= 1; // the child says when it is enough
+    const card = level >= 2; // no places to fill: a picture shows how many
+    let got = 0, over = false;
+    const slots = card ? [] : Array.from({ length: want }, () => h('span', { class: 'slot' }));
     const basket = h('div', { class: 'basket' }, slots);
     const items = Array.from({ length: supply }, (_, i) =>
       button(scope, { class: lift[i] ? 'item up' : 'item', 'aria-label': food }, give, pic(food)));
-    const root = h('div', { class: 'g g-basket' },
-      h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket), h('div', { class: 'supply' }, items));
+    const done = tick && button(scope, { class: 'enough', 'aria-label': 'That is enough' }, finish, pic('check'));
+    const order = card && h('div', { class: 'order', role: 'img', 'aria-label': apples(want, food) },
+      Array.from({ length: want }, () => pic(food)));
+    const root = h('div', { class: `g g-basket${tick ? ' choose' : ''}${supply > 4 ? ' many' : ''}` },
+      h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket), order, done, h('div', { class: 'supply' }, items));
     ctx.stage.append(root);
-    ctx.tell(`Give the elephant ${apples(want, food).toLowerCase()}.`);
-    hints(ctx, () => ({
-      target: got < want ? items.find(b => !b.disabled) : null,
-      say: `Tap the ${food}. It hops into the basket.`,
-    }));
+    const ask = `Give the elephant ${apples(want, food).toLowerCase()}.`;
+    ctx.tell(tick ? `${ask} Then tap the tick.` : ask);
+    hints(ctx, () => (over ? { target: null } : tick && got === want
+      ? { target: done, answer: true, say: 'That is enough. Tap the tick.' }
+      : { target: items.find(b => !b.classList.contains('gone')), say: `Tap the ${food}. It hops into the basket.` }));
 
     function give(el) {
-      if (got >= want || el.disabled) return;
-      const slot = slots[got++];
-      unhint(items);
+      if (over || el.classList.contains('gone')) return wiggle(ctx, el);
+      if (got >= want) {
+        // One too many: it comes straight back.
+        audio.soft();
+        nudge(scope, el, 'handed-back', 900);
+        return ctx.tell(`Here is your ${food} back. The elephant has enough.`);
+      }
+      got++;
+      unhint([...items, ...(done ? [done] : [])]);
       const thing = pic(food);
+      const slot = card ? h('span', { class: 'slot' }) : slots[got - 1];
+      if (card) basket.append(slot);
       slot.append(thing);
       slot.classList.add('full');
       hop(el, thing);
-      el.disabled = true;
       el.classList.add('gone');
-      audio.note(got * 2, 0.35);
-      if (got < want) return ctx.tell(`${WORDS[got]}.`);
+      count(audio, got);
+      if (tick || got < want) return ctx.tell(`${WORDS[got]}.`);
+      finish();
+    }
+
+    function finish() {
+      if (over) return wiggle(ctx, done);
+      if (got < want) {
+        ctx.slip(done);
+        return ctx.tell(ask);
+      }
+      over = true;
       ctx.guide(null);
-      for (const b of items) { b.disabled = true; if (!b.classList.contains('gone')) b.classList.add('faded'); }
+      unhint([...items, ...(done ? [done] : [])]);
+      for (const b of items) if (!b.classList.contains('gone')) b.classList.add('faded');
       ctx.tell(`${apples(want, food)}. Thank you!`);
       root.classList.add('done');
       heard(scope, 900).then(() => ctx.win(basket));

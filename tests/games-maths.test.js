@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import basket from '../js/games/basket.js';
 import picnic from '../js/games/picnic.js';
 import same from '../js/games/same.js';
-import roll from '../js/games/roll.js';
+import pond, { FLOATS, SINKS } from '../js/games/pond.js';
 import steps from '../js/games/steps.js';
 import { seeded, sample } from '../js/engine/random.js';
 
-const GAMES = [basket, picnic, same, roll, steps];
+const GAMES = [basket, picnic, same, steps];
 const build = (game, level, seed) => {
   const rng = seeded(seed * 100 + level);
   return game.make(level, rng, (pool, n) => sample(rng, pool, n));
 };
 const each = (game, fn) => {
-  for (const level of [0, 1]) for (let seed = 1; seed <= 300; seed++) fn(build(game, level, seed), level, seed);
+  for (let level = 0; level <= game.top; level++) for (let seed = 1; seed <= 300; seed++) fn(build(game, level, seed), level, seed);
 };
 
 // Just enough DOM to mount a game and tap it.
@@ -72,7 +72,8 @@ const clean = (game, text) => assert.doesNotMatch(text, /[0-9+=?]{2}|[0-9+=]|und
 
 for (const game of GAMES) {
   test(`${game.id}: fields, pictures and words`, () => {
-    assert.equal(game.top, 1);
+    assert.equal(game.top, 2);
+    assert.equal(game.family, 'maths');
     assert.equal(game.voice, 'maths');
     assert.equal(game.paper, 'maths');
     for (const f of ['title', 'place', 'skill', 'tip', 'close', 'ask']) clean(game, game[f]);
@@ -91,7 +92,7 @@ for (const game of GAMES) {
   });
 
   test(`${game.id}: plays to one win in at most five taps, with no digits`, async () => {
-    for (const level of [0, 1]) for (let seed = 1; seed <= 40; seed++) {
+    for (let level = 0; level <= game.top; level++) for (let seed = 1; seed <= 40; seed++) {
       const out = await play(game, build(game, level, seed), level);
       assert.equal(out.won, 1);
       assert.equal(out.slips, 0);
@@ -102,17 +103,13 @@ for (const game of GAMES) {
 }
 
 test('item caps and ratios', () => {
-  each(basket, (p, level) => assert.ok(p.want <= (level ? 3 : 2) && p.supply <= 4));
+  each(basket, (p, level) => assert.ok(p.want <= (level ? 3 : 2) && p.supply <= level + 3));
   each(picnic, (p, level) => {
     const [a, b] = [...p.piles].sort((x, y) => x - y);
-    assert.ok(b >= 2 * a && b <= 5, 'never a close pair');
+    assert.ok(b >= 2 * a && b <= 3, 'never a close pair, never more than three');
     if (!level) assert.deepEqual([a, b], [1, 3]);
   });
-  each(same, (p, level) => { assert.equal(p.choices.length, 2); if (!level) assert.equal(p.type, 'same'); });
-  each(roll, (p, level) => {
-    assert.ok(p.groups[0] + p.groups[1] <= 3);
-    assert.equal(p.choices === null, level === 0);
-  });
+  each(same, (p, level) => { assert.equal(p.choices.length, level < 2 ? 2 : 3); if (!level) assert.equal(p.type, 'same'); });
   each(steps, (p, level) => assert.equal(p.tray.length, level ? 3 : 2));
 });
 
@@ -138,6 +135,53 @@ test('verify rejects broken puzzles', () => {
   assert.throws(() => basket.verify({ want: 3, supply: 3 }, 0), /basket:/);
   assert.throws(() => picnic.verify({ food: 'apple', piles: [2, 3], lay: 0 }, 1), /picnic:/);
   assert.throws(() => same.verify({ type: 'kind', target: 'lion', answer: 'owl', choices: ['owl', 'apple'] }, 0), /same:/);
-  assert.throws(() => roll.verify({ groups: [1, 1], choices: [2, 3] }, 1), /roll:/);
   assert.throws(() => steps.verify({ tray: ['big', 'small'], order: ['middle'] }, 0), /steps:/);
+});
+
+test('pool: 12 different puzzles at level 0, 30 above', () => {
+  for (const game of [basket, picnic, same, steps]) for (let level = 0; level <= game.top; level++) {
+    const seen = new Set();
+    for (let seed = 1; seed <= 400; seed++) seen.add(JSON.stringify(build(game, level, seed)));
+    assert.ok(seen.size >= (level ? 30 : 12), `${game.id} ${level}: ${seen.size}`);
+  }
+});
+
+test('basket: a spare apple is handed back and an early tick is only a try again', () => {
+  const mount = (level, want) => {
+    const stage = new El(), said = [], log = { won: 0, slips: 0 };
+    const scope = { on: (el, ev, fn) => { el.on[ev] = fn; }, after() {}, wait: () => Promise.resolve() };
+    basket.mount({ stage, scope, level, audio: new Proxy({}, { get: () => () => {} }), tell: t => said.push(t), guide() {},
+      slip: () => log.slips++, win: () => log.won++ }, { food: 'apple', want, supply: level + 3, lift: [0, 0, 0, 0, 0] });
+    const all = stage.buttons();
+    return { log, said, apples: all.filter(b => b.attrs['aria-label'] === 'apple'), tick: all.find(b => b.attrs['aria-label'] === 'That is enough') };
+  };
+  for (const level of [1, 2]) {
+    const t = mount(level, 1);
+    t.tick.on.click({});
+    assert.equal(t.log.slips, 1);
+    t.apples[0].on.click({});
+    t.apples[1].on.click({});
+    assert.ok(!t.apples[1].classList.contains('gone'));
+    assert.match(t.said.at(-1), /back/);
+    assert.equal(t.log.won, 0);
+  }
+  assert.equal(mount(0, 1).tick, undefined);
+});
+
+test('pond: endless free play, seeded, 12 layouts at level 0 and 30 above', () => {
+  assert.equal(pond.free, true);
+  assert.equal(pond.family, 'physics');
+  assert.match(pond.skill, /no end/i);
+  for (const level of [0, 1]) {
+    const seen = new Set();
+    for (let seed = 1; seed <= 400; seed++) {
+      const p = pond.make(level, seeded(seed), () => []);
+      assert.equal(pond.verify(p, level), true);
+      assert.equal(p.things.length, level ? 3 : 2);
+      assert.ok(p.things.some(t => t.floats && FLOATS.includes(t.name)) && p.things.some(t => !t.floats && SINKS.includes(t.name)));
+      seen.add(JSON.stringify(p));
+    }
+    assert.ok(seen.size >= (level ? 30 : 12), `${level}: ${seen.size}`);
+  }
+  assert.throws(() => pond.verify({ things: [] }, 0));
 });

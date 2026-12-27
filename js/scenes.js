@@ -10,7 +10,7 @@ const R = (c, x, y, w, h, r = 0) => `<rect class="f-${c}" x="${x}" y="${y}" widt
 const L = (c, d, w = 5) => `<path class="s-${c}" d="${d}" fill="none" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const G = (t, ...s) => `<g transform="${t}">${s.join('')}</g>`;
 const at = (x, y, s = 1, ...kids) => G(`translate(${x} ${y}) scale(${s})`, ...kids);
-const many = (list, fn) => list.map(a => fn(...a)).join('');
+const many = (list, fn) => list.map(a => fn(...[].concat(a))).join('');
 
 // A wavy cut-paper edge from x0 to x1 at height y, filled down to `bottom`.
 function wave(y, amp, len, x0, x1, bottom) {
@@ -99,6 +99,13 @@ const SPOT_ART = {
 };
 
 const PUFF = 'M-52 10C-70 10-68-12-48-10C-46-28-16-32-6-16C8-30 34-24 34-8C62-12 66 10 46 10Z';
+// Oona asleep on the night sea, for the goodnight page.
+export const sleepingOona = () => `<svg class="art sleeper" viewBox="0 0 400 260" aria-hidden="true" focusable="false">${
+  oona(200, 150, 1.5, { eye: 'closed' })}${zed(296, 84, 1.6)}${zed(326, 52, 2.2)}${L('foam', 'M30 222q30-16 60 0t60 0t60 0t60 0t60 0t60 0', 7)}</svg>`;
+
+// One place on its own, for a picture tile.
+export const spotArt = id => `<svg class="art spot-pic" viewBox="-75 -75 150 145" aria-hidden="true" focusable="false">${SPOT_ART[id]()}</svg>`;
+
 function spot(id, [x, y], s, foggy) {
   return `<g class="spot spot-${id}${foggy ? ' is-foggy' : ''}" transform="translate(${x} ${y}) scale(${s})">` +
     `<g class="fog-back">${G('translate(0 6) scale(1.350 1.900)', P('foam', PUFF))}</g>` +
@@ -341,3 +348,27 @@ export const finale = () =>
   `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="${FINALE.join(' ')}">` +
   sky() + C('sun', 200, 128, 112) + water(206) + oona(196, 178, 1.480) + islet(182, 116, 1.150) +
   sparkle(52, 56, 1.600) + sparkle(348, 52, 1.900) + '</svg>';
+
+// ---------------------------------------------------------------- game backdrops
+// One island behind every game: sky, the sea on the horizon, hills and two trees. The ground says which family it is.
+const GROUND = {
+  cars: x => R('stone', 0, 520, 800, 44) + many([0, 1, 2, 3, 4, 5, 6], i => R('foam', 30 + i * 118, 540, 52, 6, 3)) + place('rock', x, 506, 0.6),
+  maths: x => many([0, 1, 2], i => place('apple', x + i * 46, 556, 0.45)) + L('wood', 'M24 520H200M40 500v40M110 500v40M180 500v40', 7),
+  physics: x => P('sand', 'M520 600Q640 500 800 470V600Z') + many([0, 1, 2], i => place('rock', x + i * 62, 552 + (i % 2) * 10, 0.5)),
+  colour: x => many([['red', 0], ['sun', 1], ['pink', 2], ['plum', 3], ['amber', 4]], (c, i) =>
+    L('moss', `M${x + i * 64} 566v-26`, 4) + C(c, x + i * 64, 536, 11) + C('foam', x + i * 64, 536, 4)),
+};
+export function backdrop(family, rng) {
+  const luck = typeof rng === 'function' ? rng : () => 0.5;
+  const key = Object.hasOwn(GROUND, family) ? family : 'colour';
+  const nudge = span => Math.round(luck() * span);
+  return `<svg class="art backdrop ${key}" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${
+    '<rect class="sc-sky-top" width="800" height="600"/>' + K('sky-low', wave(240, 22, 400, 0, 800, 600)) +
+    C('sun', 90 + nudge(120), 90, 42) + cloud(470 + nudge(180), 80 + nudge(40), 0.9) +
+    R('sea', 0, 350, 800, 250) + L('foam', `M${60 + nudge(80)} 380h70M${540 + nudge(80)} 398h90`, 5) +
+    P('leaf', 'M0 600V430Q120 372 280 458Q340 490 420 600Z') +
+    P('moss', 'M430 600Q560 420 700 436Q760 444 800 424V600Z') +
+    place('tree', 70 + nudge(40), 424, 1.3) + place('tree', 704 + nudge(40), 418, 1.05) +
+    P('leaf', 'M0 600V494Q200 458 400 492T800 482V600Z') + GROUND[key](230 + nudge(120))
+  }</svg>`;
+}

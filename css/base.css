@@ -22,7 +22,7 @@ textarea { width: 100%; resize: vertical; overflow-wrap: anywhere; }
 .icon-btn { flex: none; display: inline-grid; place-items: center; width: 48px; height: 48px; border: 0; border-bottom: 3px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); }
 .icon-btn.listen { width: 64px; height: 64px; }
 .icon-btn.listen .pic { width: 40px; height: 40px; }
-.icon-btn.cue { box-shadow: 0 0 0 4px var(--c-correct); animation: cue 1s var(--ease-in-out) 3; }
+.icon-btn.cue { box-shadow: 0 0 0 4px var(--k-amber-deep); animation: cue 1s var(--ease-in-out) 3; }
 @keyframes cue { 50% { transform: scale(1.06); } }
 .icon-btn .pic { width: 30px; height: 30px; }
 .tile { display: grid; place-items: center; width: var(--cell, 64px); height: var(--cell, 64px); min-width: 44px; min-height: 44px; border: 0; border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); }
@@ -97,6 +97,40 @@ noscript { display: block; padding: var(--s-5); }
 
 @media (prefers-reduced-motion: reduce) {
   .icon-btn.cue { animation: none; outline: 3px solid var(--c-focus-halo); }
-  .cheer.show { animation: blink 150ms linear; }
 }
-@keyframes blink { 50% { opacity: 0.6; } }
+
+/* Taps: no double-tap zoom on links or buttons. */
+a { touch-action: manipulation; }
+@media (max-width: 700px) { .btn { white-space: normal; text-align: center; } }
+
+/* The youngest get the biggest buttons. */
+html.baby .icon-btn { width: 72px; height: 72px; }
+html.baby .icon-btn .pic { width: 40px; height: 40px; }
+html.baby .topbar { flex-wrap: wrap; }
+@media (max-width: 400px) { html.baby .icon-btn { width: 60px; height: 60px; } }
+
+/* Play helpers: a tap while busy, the showing paw, a still hint, the scene behind the stage. */
+.busy-tap { animation: busy-tap 300ms var(--ease-in-out); }
+@keyframes busy-tap { 50% { scale: 0.95; } }
+.ghost-paw { filter: drop-shadow(0 3px 4px var(--c-line)); }
+.hint-still { outline: 4px solid var(--k-amber-deep); outline-offset: 3px; }
+.backdrop, .backdrop-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.backdrop-art svg { display: block; width: 100%; height: 100%; }
+.stage-wrap > .stage { z-index: 1; }
+
+/* The end of a trip: one big choice, small quiet ones, room below for a resting hand. */
+.ending .row.settling { opacity: 0.5; }
+.ending .btn.pic-btn { flex-direction: column; gap: var(--s-1); min-width: 96px; min-height: 96px; }
+.ending .btn.pic-btn :is(.pic, .next-art) { width: 48px; height: 48px; }
+.ending .btn.primary { min-width: 140px; min-height: 120px; font-size: var(--t-l); }
+.ending .btn.primary :is(.pic, .next-art) { width: 64px; height: 64px; }
+.ending .btn.night { min-width: 140px; min-height: 120px; flex-direction: column; }
+.ending .btn.night .pic { width: 56px; height: 56px; }
+
+/* Calm: nothing loops on its own. */
+.calm :is(.icon-btn.cue, .cheer, .pip-lid) { animation: none; }
+
+/* Safety net: whatever a sheet forgets, a still screen wins. The held-press fill stays, it is progress. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.hold-fill), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

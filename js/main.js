@@ -3,13 +3,17 @@ import { Scope } from './engine/scope.js';
 import { AVATARS, Store } from './engine/store.js';
 import { Audio } from './engine/audio.js';
 import { initFx } from './engine/fx.js';
-import { button, h, pic } from './engine/dom.js';
+import { button, h, hold, pic } from './engine/dom.js';
+import { isBaby, isCalm } from './engine/keeper.js';
 import { GAMES, PLAYS } from './games/index.js';
 import { map } from './views/map.js';
 import { book } from './views/book.js';
 import { who } from './views/who.js';
 import { grownups } from './views/grownups.js';
-import { adventure, dayOf, STOPS } from './today.js';
+import { restView } from './views/rest.js';
+import { resting } from './rest.js';
+import { reloadOnUpdate } from './update.js';
+import { adventure, allowed, dayOf, STOPS } from './today.js';
 import { trip } from './trip.js';
 import { home } from './home.js';
 
@@ -20,16 +24,36 @@ const store = new Store(disk);
 const audio = new Audio(store.settings);
 const root = document.getElementById('app');
 
-// Test hooks: ?seed=7&level=3 (before or after the hash).
-const params = new URLSearchParams(location.search || location.hash.split('?')[1] || '');
+// Test hooks: ?seed=7&level=3 (before or after the hash). Only on a developer's own machine.
+const local = /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(location.hostname);
+const params = new URLSearchParams(local ? location.search || location.hash.split('?')[1] || '' : '');
 const number = name => (params.has(name) && Number.isFinite(+params.get(name)) ? +params.get(name) : null);
 
 let scope = new Scope();
 let homeTop = null; // where the front page was scrolled to; null until it has been left once
 let atHome = false;
 let leftAt = 0;
+// Each game's own stylesheet arrives with the game. `game.css` (a name or a list) wins over this table.
+const SHEETS = {
+  cars: ['park', 'wash', 'wheels', 'flag'], colour: ['paint'],
+  maths: ['basket', 'picnic', 'same', 'roll', 'steps'], physics: ['drop', 'ramp', 'pond', 'seesaw', 'push'],
+};
+const sheets = new Map(); // file name -> promise that settles once the sheet is in (or has failed: play anyway)
+function sheet(name) {
+  if (!sheets.has(name)) {
+    sheets.set(name, new Promise(done => {
+      const link = h('link', { rel: 'stylesheet', href: `css/games/${name}.css` });
+      link.addEventListener('load', done, { once: true });
+      link.addEventListener('error', () => { link.remove(); sheets.delete(name); done(); }, { once: true });
+      document.head.append(link);
+    }));
+  }
+  return sheets.get(name);
+}
+
 const app = {
   store, audio, games: GAMES,
+  css: game => Promise.all([game.css ?? Object.keys(SHEETS).find(k => SHEETS[k].includes(game.id)) ?? game.id].flat().map(sheet)),
   seed: number('seed'),
   level: number('level'),
   trips: 0, // finished in this sitting
@@ -40,10 +64,15 @@ const app = {
   render: () => render(true),
   title(text) { document.title = text ? `${text} - The Whale Who Forgot` : 'The Whale Who Forgot'; },
   // Shared topbar pieces.
+  // For ages 2 and 3 the ways out are held, so a resting palm does not end a game.
   iconButton(sc, glyph, label, fn, cls = '') {
-    return button(sc, { class: `icon-btn ${cls}`, 'aria-label': label, title: label }, fn, pic(glyph));
+    const ms = store.profile && isBaby(store.state.size) && { back: 800, gear: 1500 }[glyph];
+    const props = { class: `icon-btn ${cls}`, 'aria-label': ms ? `${label}: press and hold` : label, title: label };
+    return ms ? hold(sc, props, ms, fn, pic(glyph)) : button(sc, props, fn, pic(glyph));
   },
   soundButton(sc) {
+    // A grown-up can lock the sound: then there is no speaker to tap anywhere.
+    if (store.settings.lockSound) return h('span', { class: 'sound-locked', hidden: true });
     const paint = b => {
       const on = store.settings.sound;
       b.replaceChildren(pic(on ? 'speaker' : 'mute'));
@@ -69,7 +98,11 @@ function render(focus) {
   audio.hush();
   store.refresh();
   atHome = location.hash.length < 2;
-  document.documentElement.classList.toggle('in-app', !atHome);
+  const html = document.documentElement;
+  const size = store.profile ? store.state.size : null;
+  html.classList.toggle('in-app', !atHome);
+  html.classList.toggle('baby', isBaby(size));
+  html.classList.toggle('calm', Boolean(isCalm(store.settings, size)));
   if (atHome) {
     root.replaceChildren();
     app.title('');
@@ -83,12 +116,22 @@ function render(focus) {
   root.replaceChildren(view);
   scrollTo(0, 0);
   // Play comes first: a name and an age can be set later by a grown-up.
-  if (!store.profile) store.create({ name: 'Explorer', avatar: AVATARS[0], size: 'two' });
+  if (!store.profile) {
+    store.create({ name: 'Explorer', avatar: AVATARS[0], size: 'two' });
+    html.classList.add('baby');
+    html.classList.toggle('calm', Boolean(isCalm(store.settings, 'two')));
+  }
   const day = dayOf(), n = Number(id ?? 0);
   const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n } : null;
-  const game = stop ? adventure(day, store.state.size, GAMES, PLAYS)[n]
+  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS)[n]
     : name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
-  if (game) trip(view, scope, app, game, stop);
+  const game = found && allowed(store.state.size)(found.id) ? found : null;
+  // Enough for one sitting: the island is asleep until a grown-up says otherwise, or a while has passed.
+  const asleep = name === 'rest' || (game && resting(store.current, Date.now(), store.settings));
+  if (asleep) {
+    if (name !== 'rest') history.replaceState(null, '', `${location.pathname}${location.search}#/rest`);
+    restView(view, scope, app);
+  } else if (game) trip(view, scope, app, game, stop);
   else if (name === 'book') book(view, scope, app);
   else if (name === 'who') who(view, scope, app);
   else if (name === 'grownups') grownups(view, scope, app);
@@ -115,9 +158,9 @@ render(false);
 
 // Published copies only: the offline list is filled in by scripts/site.mjs.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  // Pictures shown before the worker took over have not passed through it yet: ask again so it keeps them.
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    for (const { currentSrc } of document.images) if (currentSrc) fetch(currentSrc).catch(() => { /* next visit */ });
-  }, { once: true });
-  navigator.serviceWorker.register('sw.js').catch(() => { /* the game works without it */ });
+  reloadOnUpdate({
+    container: navigator.serviceWorker, win: window, doc: document,
+    busy: () => /^#\/(play|today|grownups)/.test(location.hash),
+  });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* the game works without it */ });
 }

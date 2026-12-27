@@ -67,10 +67,11 @@
 
 .g-moth .mo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; min-height: 56px; }
 .g-moth .mo-pots, .g-moth .mo-acts { display: flex; align-items: center; gap: 6px; }
-.g-moth .mo-pot { width: 48px; height: 48px; min-width: 48px; padding: var(--s-2); border-radius: var(--r-pill); border: 3px solid var(--c-paper); display: grid; place-items: center; }
+/* .tile is also the island's card class, so the size is stated in full here. */
+.g-moth .mo-pot { width: 56px; height: 56px; min-width: 56px; min-height: 56px; justify-content: center; padding: var(--s-2); border-radius: var(--r-pill); border: 3px solid var(--c-paper); display: grid; place-items: center; }
 .g-moth .mo-pot .mo-mark { width: 100%; height: 100%; }
 .g-moth .mo-pot[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: 0 0 0 3px var(--k-berry); }
-.g-moth.is-baby .mo-pot, .g-moth.is-baby .mo-peek { width: var(--tap); height: var(--tap); min-width: var(--tap); }
+.g-moth.is-baby .mo-pot, .g-moth.is-baby .mo-peek { width: var(--tap); height: var(--tap); min-width: var(--tap); min-height: var(--tap); }
 .g-moth .mo-peek { width: 48px; height: 48px; }
 .g-moth .mo-peek .pic, .g-moth .mo-peek svg { display: block; width: 30px; height: 30px; }
 .g-moth .mo-ready, .g-moth .mo-check { min-height: 48px; min-width: 4.5rem; padding-inline: var(--s-4); }

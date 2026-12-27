@@ -7,6 +7,7 @@ import { h, button, draw, pic } from '../engine/dom.js';
 import { int, shuffle } from '../engine/random.js';
 import { art as frame } from '../pals.js';
 import { machine, point, still } from './drop.js';
+import { busy, nearTap } from './park.js';
 
 export const MIX = { 'red+yellow': 'orange', 'blue+yellow': 'green', 'blue+red': 'purple' };
 export const mix = (a, b) => MIX[[a, b].sort().join('+')];
@@ -20,15 +21,22 @@ const splash = (pair, [a, b] = [1, 6]) => `<circle cx="${16 + a * 24}" cy="-16" 
   + `<circle cx="${16 + b * 24}" cy="216" r="11" class="paint-${pair[1]}"/>`;
 const bowl = (inner = '') => '<rect x="-900" y="-900" width="2000" height="2000" class="f-sand"/>'
   + `<circle cx="100" cy="100" r="98" class="f-foam s-stone" stroke-width="4"/>${inner}`;
+// Something kind to say about every colour.
+const LIKE = {
+  red: 'Red, like a strawberry!', yellow: 'Yellow, like the sunshine!', blue: 'Blue, like the sea!',
+  orange: 'Orange, like a carrot!', green: 'Green, like a leaf!', purple: 'Purple, like a plum!',
+};
+// Room round the dish, so it sits fully inside its panel with today's splashes.
+const inPanel = inner => `<g transform="translate(24 32)">${inner}</g>`;
 // The two colours as curled halves of one disc; turning it swirls them.
 const HALF = 'M0 -90A90 90 0 0 1 0 90A45 45 0 0 1 0 0A45 45 0 0 0 0 -90Z';
-const say = c => `${c[0].toUpperCase()}${c.slice(1)}!`;
 
 export default {
   id: 'paint',
   title: 'Mixing Puddles',
+  family: 'colour',
   place: 'The Puddles',
-  skill: 'Hears colour names and sees two colours make a new one. There is nothing to get right.',
+  skill: 'Free play that never ends by itself: hears colour names and sees red, yellow and blue paint make orange, green and purple. Nothing to get right.',
   tip: 'Mix two colours of washable paint on paper and name what you see.',
   free: true,
   top: 0,
@@ -56,15 +64,20 @@ export default {
 
   mount(ctx, { pairs, splats }) {
     const { scope, audio } = ctx;
-    const box = machine(bowl(splash(pairs[0], splats) + '<g transform="translate(100 100)"><circle class="flood under" r="90"/><circle class="flood over" r="90"/>'
-      + `<g class="swirl away"><path class="one" d="${HALF}"/><path class="two" d="${HALF}" transform="rotate(180)"/></g></g>`), 200, 200);
+    const box = machine(inPanel(bowl(splash(pairs[0], splats) + '<g transform="translate(100 100)"><circle class="flood under" r="90"/><circle class="flood over" r="90"/>'
+      + `<g class="swirl away"><path class="one" d="${HALF}"/><path class="two" d="${HALF}" transform="rotate(180)"/></g></g>`)), 248, 264);
     const under = box.querySelector('.under'), over = box.querySelector('.over');
     const swirl = box.querySelector('.swirl'), one = box.querySelector('.one'), two = box.querySelector('.two');
-    let turn = 0, inBowl = null, mixed = null, busy = false;
+    let turn = 0, inBowl = null, mixed = null, pouring = false;
     const puddles = h('div', { class: 'row puddles' });
     const show = () => {
       puddles.replaceChildren(...pairs[turn].map(c =>
-        button(scope, { class: 'puddle', 'aria-label': c }, () => pour(c), draw(blob(c)))));
+        button(scope, { class: 'puddle', 'aria-label': c }, el => pour(c, el), draw(blob(c)))));
+      // New puddles spread out slowly enough to watch.
+      for (const el of puddles.children) {
+        el.animate?.(still() ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+          { duration: 700, easing: 'ease-out' });
+      }
     };
     const empty = () => {
       inBowl = mixed = null;
@@ -85,38 +98,42 @@ export default {
         : [{ opacity: 1, transform: 'rotate(0deg)' }, { opacity: 1, transform: 'rotate(300deg)', offset: 0.6 },
           { opacity: 0, transform: 'rotate(420deg)' }], { duration: still() ? 150 : 1200, easing: 'ease-out' });
     };
-    const next = button(scope, { class: 'pick next', 'aria-label': 'Another puddle' }, () => {
-      if (busy) return;
+    const next = button(scope, { class: 'btn quiet next' }, el => {
+      if (pouring) return busy(ctx, el);
       turn = (turn + 1) % pairs.length;
       audio.tap();
       empty();
       show();
       ctx.tell('New puddles!');
-    }, pic('replay'));
-    const done = button(scope, { class: 'pick done', 'aria-label': 'All done' }, () => ctx.win(done), pic('check'));
-    ctx.stage.append(h('div', { class: 'g g-paint' }, box, puddles, h('div', { class: 'row' }, next, done)));
+    }, pic('replay'), h('span', {}, 'Another puddle'));
+    // Kept up in the corner, well away from the puddles, so a small hand does not end play by accident.
+    const done = button(scope, { class: 'btn quiet done', 'data-far': '' }, () => ctx.win(done), pic('check'), h('span', {}, 'All done'));
+    const root = h('div', { class: 'g g-paint' }, h('div', { class: 'row top' }, done), box, puddles, h('div', { class: 'row' }, next));
+    ctx.stage.append(root);
+    nearTap(scope, root);
+    scope.on(box, 'click', () => busy(ctx, box));
     show();
     ctx.tell('Tap one puddle, then the other.');
-    ctx.guide(() => point(scope, puddles.children[0]));
+    ctx.guide(() => { const el = puddles.children[0]; point(scope, el); return el; });
 
-    async function pour(c) {
-      if (busy) return;
-      busy = true;
+    async function pour(c, el) {
+      if (pouring) return busy(ctx, el);
+      pouring = true;
       if (inBowl && inBowl !== c) {
         const made = mix(inBowl, c);
         audio.good();
         fill(made);
         stir(inBowl, c);
-        ctx.tell(say(made));
+        ctx.tell(LIKE[made]);
         inBowl = null;
       } else {
         // A second tap on the same puddle only says its name again; after a mix, start fresh.
         if (inBowl !== c) { empty(); fill(c); inBowl = c; }
         audio.note(COLOURS.indexOf(c), 0.4);
-        ctx.tell(say(c));
+        ctx.tell(LIKE[c]);
       }
       await scope.wait(400);
-      busy = false;
+      pouring = false;
     }
   },
 };

@@ -5,6 +5,7 @@ import park from '../js/games/park.js';
 import wash from '../js/games/wash.js';
 import wheels from '../js/games/wheels.js';
 import flag from '../js/games/flag.js';
+import paint, { mix } from '../js/games/paint.js';
 import { pipArt, palArt, art, PALS } from '../js/pals.js';
 import { seeded, sample } from '../js/engine/random.js';
 
@@ -28,7 +29,8 @@ for (const game of GAMES) {
     for (const k of ['id', 'title', 'place', 'skill', 'tip', 'close', 'ask']) assert.ok(game[k], k);
     assert.equal(game.voice, 'cars');
     assert.equal(game.paper, 'cars');
-    assert.equal(game.top, 1);
+    assert.equal(game.top, 2);
+    assert.equal(game.family, 'cars');
     assert.equal(game.free, false);
     for (const markup of [game.art(), game.scene()]) {
       assert.match(markup, /^<svg /);
@@ -39,19 +41,21 @@ for (const game of GAMES) {
 
 test('caps: tiny sets at each age', () => {
   for (let seed = 1; seed <= 500; seed++) {
-    for (const level of [0, 1]) {
-      assert.equal(build(park, level, seed).bays.length, level + 2);
-      assert.ok(build(wash, level, seed).steps.length <= (level ? 4 : 2));
-      assert.equal(build(wheels, level, seed).count, level ? 4 : 2);
+    for (let level = 0; level <= 2; level++) {
+      assert.equal(build(park, level, seed).bays.length, level ? 3 : 2);
+      assert.equal(build(wash, level, seed).steps.length, level + 2);
+      const w = build(wheels, level, seed);
+      assert.ok(w.count <= (level ? 3 : 2));
+      assert.equal(w.tray.length - w.count, level === 2 ? 1 : 0);
       const f = build(flag, level, seed);
-      assert.equal(f.pattern.length, level + 2);
+      assert.equal(f.pattern.length, level ? 3 : 2);
       assert.equal(f.kinds.length, level + 2);
     }
   }
 });
 
 test('verify rejects broken puzzles', () => {
-  assert.throws(() => park.verify({ ...build(park, 0, 1), spot: 2 }, 0), /park:/);
+  assert.throws(() => park.verify({ ...build(park, 0, 1), spots: [2] }, 0), /park:/);
   assert.throws(() => wash.verify({ ...build(wash, 1, 1), stations: ['go'] }, 1), /wash:/);
   assert.throws(() => wheels.verify({ ...build(wheels, 1, 1), tray: [] }, 1), /wheels:/);
   assert.throws(() => flag.verify({ ...build(flag, 1, 1), pattern: ['star'] }, 1), /flag:/);
@@ -77,7 +81,7 @@ test('content gate: forty seeds give plenty of rounds, and none repeats straight
   for (const game of GAMES) {
     for (let level = 0; level <= game.top; level++) {
       const rounds = Array.from({ length: 40 }, (_, i) => JSON.stringify(build(game, level, i + 1)));
-      assert.ok(new Set(rounds).size >= 20, `${game.id} ${level}: ${new Set(rounds).size}`);
+      assert.ok(new Set(rounds).size >= 20 && new Set(Array.from({ length: 200 }, (_, i) => JSON.stringify(build(game, level, i + 1)))).size >= (level ? 30 : 12), `${game.id} ${level}: ${new Set(rounds).size}`);
       const rng = seeded(7);
       let before = '';
       for (let i = 0; i < 500; i++) {
@@ -87,4 +91,17 @@ test('content gate: forty seeds give plenty of rounds, and none repeats straight
       }
     }
   }
+});
+
+test('paint: toddler mixing only, at least twelve distinct rounds', () => {
+  const rounds = new Set();
+  for (let seed = 1; seed <= 200; seed++) {
+    const p = build(paint, 0, seed);
+    assert.equal(paint.verify(p), true);
+    assert.equal(new Set(p.pairs.flatMap(([a, b]) => [a, b, mix(a, b)])).size, 6);
+    rounds.add(JSON.stringify(p));
+  }
+  assert.ok(rounds.size >= 12);
+  assert.equal(paint.family, 'colour');
+  assert.equal(paint.free, true);
 });

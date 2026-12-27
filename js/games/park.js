@@ -1,9 +1,11 @@
 // Park Pip!  Skill: remembering where something went, over a short wait.
-// Core loop: watch a car roll into a garage, the covers close, tap the right door.
+// Core loop: Pip hosts; watch a friend roll into a garage, the covers close, tap the right door.
 // Machine: a row of treehouse garages with sliding covers; each roof has its own colour and shape.
 // Feedback: a wrong door opens on a smiling friend; the right one lights the treehouse.
-// Ramp: level 0 = 2 doors, 2 s sheer cover; level 1 = 3 doors, 4 s solid cover, a drifting leaf.
-import { h, draw, button } from '../engine/dom.js';
+// Ramp: level 0 = 2 doors, sheer cover; level 1 = 3 doors, solid cover, a drifting leaf;
+// level 2 = two friends park and Pip asks for one of them.
+// (This file also holds the small helpers the car games share.)
+import { h, draw, button, nearest, nudge, pic } from '../engine/dom.js';
 import { one, shuffle, int } from '../engine/random.js';
 import { art as frame, pipArt, palArt, wheelArt, crewArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
 
@@ -16,9 +18,28 @@ const SIGN_ART = {
 const stretch = markup => markup.replace('<svg ', '<svg preserveAspectRatio="none" ');
 const roof = sign => stretch(frame(`<path d="M1 39 50 2l49 37Z" class="f-${SIGNS[sign]}"/>`, 100, 40, 'roof'));
 const badge = sign => frame(SIGN_ART[sign], 100, 40);
-const rider = who => who === 'pip'
-  ? frame(pipArt(), 160, 112)
-  : frame(`${palArt(who)}<rect x="6" y="112" width="88" height="10" rx="5" class="f-wood"/>${wheelArt(24, 124, 11)}${wheelArt(76, 124, 11, 'heart')}`, 100, 136);
+const rider = who => frame(`${palArt(who)}<rect x="6" y="112" width="88" height="10" rx="5" class="f-wood"/>${wheelArt(24, 124, 11)}${wheelArt(76, 124, 11, 'heart')}`, 100, 136);
+
+// Every tap is answered, also while something is moving.
+export function busy(ctx, el) {
+  if (!el) return;
+  if (ctx.busy) return ctx.busy(el);
+  ctx.audio.tap();
+  nudge(ctx.scope, el, 'wiggle', 400);
+}
+// A tap that lands within 24px of a button counts for it. Buttons marked data-far (All done) never take one.
+export function nearTap(scope, root, miss) {
+  scope.on(root, 'click', e => {
+    if (e.target?.closest?.('button')) return;
+    const best = nearest(root, e.clientX, e.clientY);
+    e.preventDefault?.();
+    if (best) best.click(); else miss?.();
+  });
+}
+// Pip the host and a picture button; either one plays the watching part again.
+export const host = (scope, again) => h('div', { class: 'host' },
+  button(scope, { class: 'pip-host', 'aria-label': 'Pip' }, again, draw(frame(pipArt(), 160, 112))),
+  button(scope, { class: 'btn quiet watch', 'aria-label': 'Watch again' }, again, pic('eye'), h('span', {}, 'Watch again')));
 const lamps = bays => bays.map((s, i) => {
   const x = 170 + (i - (bays.length - 1) / 2) * 38;
   return `<circle cx="${x}" cy="84" r="15" class="f-sand"/><g class="lamp"><circle cx="${x}" cy="84" r="15" class="f-sun"/></g>`
@@ -31,16 +52,16 @@ const tree = bays => frame('<rect x="150" y="100" width="40" height="40" class="
   + lamps(bays) + '<path d="M218 110v30M236 110v30M218 118h18M218 130h18" class="s-wood" fill="none" stroke-width="4"/>'
   + '<path d="M20 138h300" class="s-moss" stroke-width="6" stroke-linecap="round"/>'
   + `<g class="party">${at2(palArt('lion'), 24, 62, 0.62)}${at2(pipArt(), 250, 92, 0.42)}${at2(palArt('turtle'), 76, 72, 0.54)}</g>`, 340, 142, 'tree');
-const name = who => who === 'pip' ? 'Pip' : `the ${who}`;
 
 export default {
   id: 'park',
   title: 'Park Pip!',
+  family: 'cars',
   place: 'Treehouse Garage',
-  skill: 'Practises remembering where something went. More doors, a longer wait and a solid cover as it gets harder.',
+  skill: 'At first, watching where a friend goes. Next, remembering it behind a closed door. Then remembering which of two friends is where.',
   tip: 'Hide a toy car under one of two cups, wait a moment, and ask which cup it is under.',
   free: false,
-  top: 1,
+  top: 2,
   voice: 'cars',
   paper: 'cars',
   close: 'Everybody is home. Good night, garage.',
@@ -49,77 +70,109 @@ export default {
   make(level, rng) {
     const n = level >= 1 ? 3 : 2;
     return fresh(`park${level}`, () => {
-      const who = one(rng, ['pip', 'pip', ...PALS]);
+      // riders[0] is the one Pip asks for; spots[i] is where riders[i] parks.
+      const riders = shuffle(rng, PALS).slice(0, level >= 2 ? 2 : 1);
       return {
         bays: shuffle(rng, Object.keys(SIGNS)).slice(0, n),
-        who,
-        spot: int(rng, 0, n - 1),
-        peek: shuffle(rng, PALS.filter(p => p !== who)).slice(0, n),
+        riders,
+        spots: shuffle(rng, Array.from({ length: n }, (_, i) => i)).slice(0, riders.length),
+        peek: shuffle(rng, PALS.filter(p => !riders.includes(p))).slice(0, n),
         wait: level >= 1 ? 4000 : 2000,
         sheer: level < 1,
       };
     });
   },
 
-  verify({ bays, who, spot, peek, wait, sheer }, level) {
-    const n = level >= 1 ? 3 : 2;
+  verify({ bays, riders, spots, peek, wait, sheer }, level) {
+    const n = level >= 1 ? 3 : 2, m = level >= 2 ? 2 : 1;
     if (bays?.length !== n || new Set(bays).size !== n || bays.some(b => !SIGNS[b])) throw new Error('park: wrong garages');
-    if (who !== 'pip' && !PALS.includes(who)) throw new Error('park: unknown rider');
-    if (!Number.isInteger(spot) || spot < 0 || spot >= n) throw new Error('park: no such door');
-    if (peek?.length !== n || peek.includes(who) || peek.some(p => !PALS.includes(p))) throw new Error('park: wrong friends');
+    if (riders?.length !== m || new Set(riders).size !== m || riders.some(p => !PALS.includes(p))) throw new Error('park: unknown rider');
+    if (spots?.length !== m || new Set(spots).size !== m || spots.some(s => !Number.isInteger(s) || s < 0 || s >= n)) throw new Error('park: no such door');
+    if (peek?.length !== n || peek.some(p => !PALS.includes(p) || riders.includes(p))) throw new Error('park: wrong friends');
     if (wait !== (level >= 1 ? 4000 : 2000) || sheer !== level < 1) throw new Error('park: wrong cover');
     return true;
   },
 
-  mount(ctx, { bays, who, spot, peek, wait, sheer }) {
+  mount(ctx, { bays, riders, spots, peek, wait, sheer }) {
     const { scope, audio } = ctx;
+    const [who] = riders, [spot] = spots;
     let phase = 'watch';
-    let skip = null;
-    const rest = ms => new Promise(done => { skip = done; scope.after(ms, done); });
+    // Watching is never cut short: taps only wiggle.
+    const rest = ms => scope.wait(ms);
     const top = h('div', { class: 'house' }, draw(tree(bays)));
-    const inside = bays.map((s, i) => draw(i === spot ? rider(who) : frame(at2(palArt(peek[i]), 0, 0), 100, 120), i === spot ? 'car away' : 'friend'));
+    const inside = bays.map((s, i) => {
+      const r = spots.indexOf(i);
+      return r < 0 ? draw(frame(at2(palArt(peek[i]), 0, 0), 100, 120), 'friend unseen') : draw(rider(riders[r]), 'car away rider');
+    });
     const doors = bays.map((s, i) => button(scope, { class: `bay${sheer ? ' sheer' : ''}`, 'aria-label': `${SIGNS[s]} ${s} garage`, 'aria-disabled': 'true' }, el => choose(i, el),
       h('span', { class: 'room' }, inside[i], h('span', { class: 'shutter' }, h('span', { class: 'door' }, draw(badge(s), 'sign')))),
       h('span', { class: 'top' }, draw(roof(s), 'peak'), draw(badge(s), 'badge'))));
-    inside[spot].classList.add('rider');
     const leaf = h('div', { class: 'drive', 'aria-hidden': 'true' });
-    const root = h('div', { class: `g g-park doors-${bays.length}` }, top, h('div', { class: 'bays' }, doors), leaf);
-    // The other garages stay empty until a door is opened.
-    inside.forEach((el, i) => { if (i !== spot) el.classList.add('unseen'); });
+    const row = h('div', { class: 'bays' }, doors);
+    const pip = host(scope, el => replay(el));
+    const root = h('div', { class: `g g-park doors-${bays.length}` }, top, row, leaf, pip);
     ctx.stage.append(root);
-    scope.on(root, 'click', () => skip?.());
+    nearTap(scope, root, () => { if (phase !== 'find') busy(ctx, row); });
+    const question = () => `Where is the ${who}? Tap the door.`;
     ctx.guide(null);
     play();
 
+    function guide() {
+      // The first hint shows only that doors can be tapped; later ones give the answer away.
+      ctx.guide(step => {
+        if (step < 2) { point(scope, step, row); return row; }
+        point(scope, step, doors[spot], doors);
+        return { el: doors[spot], answer: true };
+      });
+    }
+
     async function play() {
-      ctx.tell(`Watch where ${name(who)} parks.`);
+      ctx.tell(riders[1] ? `Watch the ${who} and the ${riders[1]} park.` : `Watch where the ${who} parks.`);
       await rest(700);
-      inside[spot].classList.remove('away');
+      spots.forEach(i => inside[i].classList.remove('away'));
       audio.vroom(0.8);
-      await rest(1700);
+      // drive in, then stay in full view
+      await rest(3600);
       doors.forEach(d => d.classList.add('shut'));
       audio.thud();
-      ctx.tell(`Shh! ${who === 'pip' ? 'Pip' : `The ${who}`} is hiding.`);
+      ctx.tell(`Shh! The ${who} is hiding.`);
       if (!sheer) leaf.classList.add('drift');
       await rest(wait);
-      skip = null;
       leaf.classList.remove('drift');
       phase = 'find';
       doors.forEach(d => d.removeAttribute('aria-disabled'));
-      ctx.tell(`Where is ${name(who)}? Tap the door.`);
-      ctx.guide(step => point(scope, step, doors[spot], doors));
+      ctx.tell(question());
+      guide();
+    }
+
+    async function replay(el) {
+      if (phase !== 'find') return busy(ctx, el);
+      phase = 'watch';
+      ctx.helped();
+      ctx.guide(null);
+      unpoint([...doors, row]);
+      ctx.tell('Watch again.');
+      spots.forEach(i => doors[i].classList.remove('shut'));
+      await rest(3000);
+      spots.forEach(i => doors[i].classList.add('shut'));
+      audio.thud();
+      await rest(1400);
+      phase = 'find';
+      ctx.tell(question());
+      guide();
     }
 
     function choose(i, el) {
-      if (phase !== 'find' || el.getAttribute('aria-disabled')) return;
+      if (phase !== 'find' || el.getAttribute('aria-disabled')) return busy(ctx, el);
       el.classList.remove('shut');
       if (i !== spot) {
         el.setAttribute('aria-disabled', 'true');
         inside[i].classList.remove('unseen');
         ctx.slip(el);
-        ctx.tell(`Peekaboo! That is the ${peek[i]}.`);
-        scope.after(1400, () => {
-          if (phase !== 'find') return;
+        const found = spots.includes(i) ? riders[spots.indexOf(i)] : peek[i];
+        ctx.tell(`Peekaboo, ${found}! ${question()}`);
+        scope.after(1800, () => {
+          if (phase === 'done') return;
           el.classList.add('shut');
           el.removeAttribute('aria-disabled');
         });
@@ -127,11 +180,11 @@ export default {
       }
       phase = 'done';
       ctx.guide(null);
-      unpoint(doors);
+      unpoint([...doors, row]);
       root.classList.add('won');
       ctx.good(el);
       audio.horn();
-      ctx.tell(`You found ${name(who)}! Lights on!`);
+      ctx.tell(`You found the ${who}! Lights on!`);
       scope.after(1400, () => ctx.win(el));
     }
   },

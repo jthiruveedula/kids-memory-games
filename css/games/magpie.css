@@ -70,7 +70,7 @@
 .g-magpie .choice.used .thing { opacity: 0.3; }
 .g-magpie .choice .tick { position: absolute; inset: 18%; }
 .g-magpie .choice.glim { border-color: var(--k-purple); box-shadow: 0 0 0 5px var(--c-focus-halo), 0 0 28px 12px var(--k-purple); }
-.g-magpie .choice.glim .thing { animation: mp-point 1.2s var(--ease-in-out) infinite; }
+.g-magpie .choice.glim .thing { animation: mp-point 1.2s var(--ease-in-out) 3; }
 .g-magpie.done .peek { visibility: hidden; }
 
 @keyframes mp-busy { 50% { opacity: 0.35; } }
@@ -88,6 +88,8 @@
   .g-magpie .peek span:not(.pic) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .g-magpie .tray { --choice: 52px; gap: var(--s-1); }
   .g-magpie.baby .tray { --choice: var(--tap); }
+  .g-magpie.baby .bird { width: var(--tap); height: var(--tap); }
+  .g-magpie.baby .peek { width: var(--tap); min-width: var(--tap); }
   .g-magpie.tiny .tray { --choice: 96px; }
   .g-magpie.baby .room { width: calc(100% - 160px); }
 }

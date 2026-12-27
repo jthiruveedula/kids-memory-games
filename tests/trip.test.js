@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { aim, compose, PRAISE } from '../js/trip.js';
+import { MOTIFS } from '../js/engine/audio.js';
+import { GAMES, PLAYS } from '../js/games/index.js';
+
+const game = (make, verify) => ({ make, verify });
+const count = (level, rng) => ({ level, v: rng.int ? rng.int(1000) : Math.floor(rng() * 1000) });
+
+test('a round that fails its check is made again', () => {
+  let made = 0;
+  const g = game(() => ({ n: ++made }), p => { if (p.n < 3) throw new Error('bad'); return true; });
+  assert.equal(compose(g, 1, 5, () => null, []).puzzle.n, 3);
+});
+
+test('a round seen lately is passed over, the same way every time for one seed', () => {
+  const g = game(count, () => true);
+  const first = compose(g, 1, 7, () => null, []);
+  const next = compose(g, 1, 7, () => null, [first.print]);
+  assert.notEqual(next.print, first.print);
+  assert.equal(compose(g, 1, 7, () => null, [first.print]).print, next.print);
+});
+
+test('after eight tries it moves a level over instead of repeating', () => {
+  const g = game(level => ({ level }), () => true);
+  const made = compose(g, 2, 7, () => null, [JSON.stringify({ level: 2 })]);
+  assert.equal(made.level, 1);
+});
+
+test('with everything seen, the one seen longest ago returns', () => {
+  const g = game(level => ({ level }), () => true);
+  const old = [JSON.stringify({ level: 1 }), JSON.stringify({ level: 2 })];
+  assert.equal(compose(g, 2, 7, () => null, old).level, 1);
+});
+
+test('a guide can point, carry, or own up to giving the answer', () => {
+  const el = { getBoundingClientRect() {} }, to = { getBoundingClientRect() {} };
+  assert.deepEqual(aim(el), { ends: [el], answer: false });
+  assert.deepEqual(aim([el, to]), { ends: [el, to], answer: false });
+  assert.deepEqual(aim({ el: [el, to], answer: true }), { ends: [el, to], answer: true });
+  assert.deepEqual(aim(undefined), { ends: [], answer: false });
+});
+
+test('every game has praise of five words at most', () => {
+  for (const g of [...GAMES, ...PLAYS]) {
+    assert.ok(PRAISE[g.id], g.id);
+    assert.ok(PRAISE[g.id].split(' ').length <= 5, g.id);
+  }
+});
+
+test('the four families each finish with their own tune', () => {
+  const tunes = ['cars', 'maths', 'physics', 'colour'].map(f => MOTIFS[f].join());
+  assert.equal(new Set(tunes).size, 4);
+});

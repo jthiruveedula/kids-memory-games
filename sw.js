@@ -5,8 +5,8 @@ const CACHE = 'oona-dev';
 
 self.addEventListener('install', e => {
   const wanted = Object.entries(FILES).map(([path, integrity]) => new Request(path, { integrity, cache: 'reload' }));
-  // No skipWaiting: a page that is open keeps the version it started with.
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(wanted)));
+  // A complete new copy takes over straight away; js/update.js reloads open pages at a quiet moment.
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(wanted)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
@@ -21,13 +21,5 @@ self.addEventListener('fetch', e => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin) return;
   const wanted = request.mode === 'navigate' && url.href.split(/[?#]/)[0] === self.registration.scope ? 'index.html' : request;
-  const picture = url.href.startsWith(`${self.registration.scope}images/home/`);
-  e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(wanted, { ignoreSearch: true });
-    if (hit) return hit;
-    const fresh = await fetch(request);
-    // Front page pictures are not in FILES: they are kept once they have been seen.
-    if (picture && fresh.status === 200) e.waitUntil(c.put(request, fresh.clone()).catch(() => { /* disk full */ }));
-    return fresh;
-  }));
+  e.respondWith(caches.open(CACHE).then(async c => (await c.match(wanted, { ignoreSearch: true })) ?? fetch(request)));
 });

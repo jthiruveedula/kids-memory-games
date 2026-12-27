@@ -73,7 +73,7 @@
 }
 .g-crab .cr-dim { opacity: 0.4; }
 .g-crab .cr-hint {
-  outline: 4px dashed var(--c-ink); outline-offset: 3px; animation: cr-breathe 1000ms var(--ease-in-out) infinite alternate;
+  outline: 4px dashed var(--c-ink); outline-offset: 3px; animation: cr-breathe 1000ms var(--ease-in-out) 6 alternate;
 }
 .g-crab .cr-point-at { animation: cr-breathe 500ms var(--ease-in-out) 2 alternate; }
 

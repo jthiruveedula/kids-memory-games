@@ -13,14 +13,16 @@ const VOICES = {
   moth: { type: 'sine', partials: [[1, .8], [1.5, .3]], ring: 1.5 },         // soft fifths
   cars: { type: 'triangle', partials: [[1, 1], [2, .25]], ring: .8 },        // toy xylophone
   maths: { type: 'sine', partials: [[1, 1], [4, .18]], ring: .8 },           // marimba
-  physics: { type: 'triangle', partials: [[1, 1], [.5, .3]], ring: .7 },     // wooden toys
+  physics: { type: 'sine', partials: [[1, 1], [2.76, .25]], ring: .6 },       // struck wooden block
   colour: { type: 'sine', partials: [[1, 1], [2, .15], [3, .08]], ring: 1.6 }, // water glasses
 };
 const HOME = { type: 'triangle', partials: [[1, 1], [.5, .4]], ring: 1 };
+// Each family's own four notes when something is finished, as steps on the scale.
+export const MOTIFS = { home: [0, 2, 3, 5], cars: [3, 3, 5, 7], maths: [0, 1, 2, 4], physics: [5, 3, 1, 0], colour: [2, 4, 3, 7] };
 export const pitch = i => SCALE[i % SCALE.length] * 2 ** Math.min(2, Math.floor(i / SCALE.length)); // climbs, never wraps down
 
 export class Audio {
-  #ctx = null; #voice = null; #out = null; #timbre = HOME;
+  #ctx = null; #voice = null; #out = null; #bus = null; #timbre = HOME; #family = 'home';
   constructor(settings) {
     this.settings = settings;
     const synth = globalThis.speechSynthesis;
@@ -49,7 +51,7 @@ export class Audio {
     if (this.#ctx.state === 'suspended') this.#ctx.resume();
   }
   // use(id): play good, win and note on that game's instrument; use() goes back to the island's.
-  use(id) { this.#timbre = VOICES[id] ?? HOME; }
+  use(id) { this.#timbre = VOICES[id] ?? HOME; this.#family = MOTIFS[id] ? id : 'home'; }
   #ring(freq, dur, { gain = 0.17, delay = 0 } = {}) {
     for (const [ratio, share] of this.#timbre.partials) this.tone(freq * ratio, dur * this.#timbre.ring, { type: this.#timbre.type, gain: gain * share, delay });
   }
@@ -64,15 +66,25 @@ export class Audio {
     amp.gain.setValueAtTime(0.0001, t);
     amp.gain.exponentialRampToValueAtTime(gain, t + 0.022);
     amp.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    osc.connect(amp).connect(this.#out);
+    if (!this.#bus) { this.#bus = this.#ctx.createGain(); this.#bus.connect(this.#out); }
+    osc.connect(amp).connect(this.#bus);
     osc.start(t);
     osc.stop(t + dur + 0.03);
   }
   note(i, dur = 0.45) { this.#ring(pitch(i), dur); }
-  tap() { this.tone(520, 0.07, { type: 'sine', gain: 0.1 }); }
+  tap() { this.#ring(520, 0.09, { gain: 0.1 }); }
+  // "I felt that, one moment": the answer to a tap while something is still moving.
+  busy() { this.#ring(392, 0.08, { gain: 0.07 }); }
+  // One note higher for the n-th thing counted (n from 1).
+  count(n) { this.note(Math.max(0, n - 1), 0.35); }
   good() { this.#ring(SCALE[2], 0.28); this.#ring(SCALE[4], 0.36, { delay: 0.12 }); }
   soft() { this.tone(210, 0.22, { type: 'sine', gain: 0.14, slide: 0.8 }); }
-  win() { [0, 2, 3, 5].forEach((n, i) => this.#ring(SCALE[n], 0.55, { delay: i * 0.16 })); }
+  motif(family = this.#family) {
+    const notes = MOTIFS[family] ?? MOTIFS.home;
+    notes.forEach((n, i) => this.#ring(pitch(n), 0.55, { delay: i * 0.16 }));
+    return notes;
+  }
+  win() { this.motif(); }
   // Sounds for things that move. Every one sits at the same gentle volume.
   horn() { this.tone(392, 0.2, { gain: 0.14 }); this.tone(523.25, 0.32, { gain: 0.14, delay: 0.2 }); }
   vroom(dur = 0.8) { this.tone(110, Math.min(0.9, dur), { type: 'triangle', gain: 0.16, slide: 1.7 }); }
@@ -82,11 +94,19 @@ export class Audio {
   splash() { [0, .06, .13].forEach((d, i) => this.tone(520 - 90 * i, 0.22, { type: 'sine', gain: 0.08, slide: 0.7, delay: d })); }
   creak(deep = false) { this.tone(deep ? 200 : 260, 0.5, { type: 'triangle', gain: 0.09, slide: 0.8 }); }
   whale() {
-    this.tone(98, 1.8, { type: 'sine', gain: 0.25, slide: 1.7 });
-    this.tone(147, 1.6, { type: 'sine', gain: 0.12, slide: 0.7, delay: 1.1 });
+    this.tone(98, 2.8, { type: 'sine', gain: 0.16, slide: 1.5 });
+    this.tone(147, 2.4, { type: 'sine', gain: 0.08, slide: 0.75, delay: 1.6 });
   }
   get canSay() { return Boolean(this.#voice && this.settings.voice && this.settings.sound); }
-  hush() { globalThis.speechSynthesis?.cancel(); }
+  // Stops talk and fades whatever is still ringing or waiting to ring; the next sound starts fresh.
+  hush() {
+    globalThis.speechSynthesis?.cancel();
+    const bus = this.#bus;
+    if (!bus) return;
+    this.#bus = null;
+    bus.gain.setTargetAtTime?.(0, this.#ctx.currentTime, 0.015);
+    setTimeout(() => bus.disconnect?.(), 120);
+  }
   say(text) {
     const synth = globalThis.speechSynthesis;
     // Voices that are not on this device would send the text to a speech server, so without one we stay quiet.
@@ -97,6 +117,7 @@ export class Audio {
     u.lang = 'en-US';
     u.rate = 0.92;
     u.pitch = 1.1;
+    u.volume = this.settings.quiet ? 0.45 : 1;
     synth.speak(u);
   }
 }
