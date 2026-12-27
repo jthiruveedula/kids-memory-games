@@ -83,13 +83,20 @@ export default {
     after.forEach((x, i) => { if (!x) owner.set(i, mixed ? queue.shift() : objects[i]); });
 
     const shelf = h('div', { class: 'shelf' });
+    // Every tap gets an answer. The magpie's trick is never skipped.
+    const busy = el => {
+      if (ctx.busy) return ctx.busy(el);
+      audio.tap();
+      nudge(scope, el, 'busy-tap', 300);
+    };
     const slot = (name, i) => {
       if (name) {
         return button(scope, { class: 'slot', 'aria-label': name }, el => {
-          if (phase === 'busy') return;
+          if (phase === 'busy') return busy(el);
           audio.note(i % 6, 0.3);
           nudge(scope, el, 'nod');
           if (phase === 'look') ctx.tell(`${name[0].toUpperCase()}${name.slice(1)}.`);
+          else audio.say(name);
         }, pic(name, 'thing'));
       }
       return button(scope, { class: 'slot gap', 'aria-label': 'Empty spot' }, el => {
@@ -111,6 +118,7 @@ export default {
       ctx.tell(phase === 'look' ? 'Caw! I love shiny things.' : 'Who, me? Caw!');
     }, pic('magpie'));
     const room = h('div', { class: 'room' }, box, curtain);
+    scope.on(curtain, 'click', () => busy(room));
     const ready = button(scope, { class: 'btn ready', 'aria-label': 'Ready' }, close, pic('check'),
       level === 0 ? null : h('span', {}, 'Ready'));
     const panel = h('div', { class: 'panel' }, ready);
@@ -128,15 +136,21 @@ export default {
       if (step === 2) bird.classList.add('faded');
       if (step === 3) ctx.tell('Tap the big button.');
       nudge(scope, ready, 'hinting', 1000);
+      return ready;
     }
     ctx.guide(readyHint);
 
-    // Finding: 1 points at an answer, 2 fades the others, 3 shows the shadows and glows.
+    // Finding: 1 touches the empty spot (never an answer), 2 fades the others, 3 shows the shadows and glows.
     function findHint(step) {
       if (phase !== 'guess') return;
       const choices = [...panel.querySelectorAll('.choice')];
       const right = choices.find(c => missing.has(c.dataset.name));
       if (!right) return;
+      const gap = shelf.querySelector('.gap');
+      if (step === 1) {
+        nudge(scope, gap, 'nod');
+        return gap;
+      }
       if (step === 2) choices.forEach(c => c.classList.toggle('faded', !missing.has(c.dataset.name)));
       if (step === 3) {
         showShadows();
@@ -144,10 +158,11 @@ export default {
         ctx.tell('Try the one that glows.');
       }
       nudge(scope, right, 'hinting', 1000);
+      return { el: right, answer: true };
     }
 
     async function close() {
-      if (phase !== 'look') return;
+      if (phase !== 'look') return busy(ready);
       const hadFocus = document.activeElement === ready;
       phase = 'busy';
       ctx.guide(null);
@@ -195,7 +210,7 @@ export default {
     }
 
     function choose(name, el) {
-      if (phase !== 'guess') return;
+      if (phase !== 'guess') return busy(el);
       if (el.getAttribute('aria-disabled')) {
         audio.tap();
         nudge(scope, el, 'nod');
@@ -209,6 +224,7 @@ export default {
         const here = after.includes(name);
         el.setAttribute('aria-label', `${name}, ${here ? 'is still on the shelf' : 'was not on the shelf'}`);
         if (slips >= 2) {
+          ctx.helped();
           const again = peeking;
           showShadows();
           if (again || slips >= 3) {
@@ -216,7 +232,8 @@ export default {
             right?.classList.add('glim');
             ctx.tell('Try the one that glows.');
           } else ctx.tell('Here are the shadows. Do they help?');
-        } else ctx.tell(here ? `The ${name} is still on my shelf.` : `The ${name} was not on my shelf.`);
+        } else if (baby) ctx.tell(question());
+        else ctx.tell(here ? `The ${name} is still on my shelf.` : `The ${name} was not on my shelf.`);
         return;
       }
       missing.delete(name);

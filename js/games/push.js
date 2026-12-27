@@ -1,21 +1,23 @@
 // Skill: push strength; a gentle push rolls a little way, a big push rolls a long way.
-// Core loop: tap a small or a big hand, Pip rolls, stop beside the friend.
-// Machine: Pip on a leaf-lane with a friend waiting near or far.
-// Feedback: short or long roll; short stays put for another push, too far rolls gently home.
-// Difficulty ramp: levels 0 and 1 both offer two hands; the friend is near or far.
+// Core loop: tap a small or a big hand, Pip rolls toward the friend and stays where the push ends.
+// Machine: Pip on a leaf-lane with a friend standing at the place to stop.
+// Feedback: short stays for another push; too far rolls past, stops, and the next push comes back.
+// Difficulty ramp: level 0 near or far, level 1 a longer road, level 2 from either end.
 import { h, button, draw } from '../engine/dom.js';
-import { one, shuffle } from '../engine/random.js';
+import { int, one, shuffle } from '../engine/random.js';
 import { art as frame, palArt, pipArt } from '../pals.js';
-import { land, machine, move, point, rest, still, sky, weather } from './drop.js';
+import { answer, land, machine, move, point, rest, still, sky, weather, wiggle, beside } from './drop.js';
 
 const FRIENDS = ['lion', 'elephant', 'owl', 'giraffe', 'turtle'];
-const XS = [0, 90, 180];
-const STEP = { gentle: 1, big: 2 };
-const ROAD = land(215) + '<rect x="-900" y="236" width="2100" height="44" class="f-sand"/>';
-const Y = 182, K = 0.75;
-// The friend waits behind the road, above the very spot where Pip should stop.
-const pal = (friend, at) => `<ellipse cx="${XS[at] + 60}" cy="262" rx="62" ry="11" class="f-foam"/>`
-  + `<g transform="translate(${XS[at]} 46) scale(1.25)">${palArt(friend)}</g>`;
+export const STEP = { gentle: 1, big: 2 };
+export const SPOTS = [4, 5, 6];
+const K = 0.55, Y = 227;
+const xs = (i, n) => Math.round(i * (300 - 84) / (n - 1));
+const ROAD = land(215) + '<rect x="-900" y="232" width="2100" height="62" class="f-sand"/>';
+// The friend's feet are on the road, right where Pip should stop.
+const pal = (friend, x) => `<ellipse cx="${x + 42}" cy="288" rx="44" ry="7" class="f-foam"/>`
+  + `<ellipse cx="${x + 42}" cy="240" rx="30" ry="6" class="f-foam"/>`
+  + `<g transform="translate(${x} 138) scale(.85)">${palArt(friend)}</g>`;
 const parked = x => `<g transform="translate(${x} ${Y}) scale(${K})">${pipArt()}</g>`;
 const car = `<g class="car"><g class="face"><g transform="scale(${K})">${pipArt()}</g></g></g>`;
 const hand = k => frame(`<g transform="translate(50 54) scale(${k})" class="f-sand s-ink" stroke-width="4" stroke-linejoin="round">`
@@ -27,67 +29,83 @@ export default {
   place: 'The Leaf Lanes',
   skill: 'Practises choosing how hard to push: a little for near, a lot for far.',
   tip: 'Take turns rolling a toy car to each other, gently and then big.',
-  top: 1,
+  top: 2,
+  family: 'physics',
   voice: 'physics',
   paper: 'physics',
   close: 'Pip got to every friend.',
   ask: 'Was it a little push or a big push?',
 
   make(level, rng) {
-    return { friend: one(rng, FRIENDS), target: one(rng, [1, 2]), hands: shuffle(rng, ['gentle', 'big']), sky: sky(rng) };
+    const n = SPOTS[level];
+    const start = level === 2 && rng() < 0.5 ? n - 1 : 0;
+    const far = level === 2 ? int(rng, 2, 4) : int(rng, 1, level + 2);
+    return { friend: one(rng, FRIENDS), start, target: start ? start - far : far, hands: shuffle(rng, ['gentle', 'big']), sky: sky(rng) };
   },
 
-  verify({ friend, target, hands }) {
-    if (!FRIENDS.includes(friend) || ![1, 2].includes(target)) throw new Error('bad road');
+  verify({ friend, start, target, hands }, level) {
+    const n = SPOTS[level];
+    if (!FRIENDS.includes(friend) || (start !== 0 && !(level === 2 && start === n - 1))) throw new Error('bad road');
+    // Never at the very end of the road, so a push too far can be seen to go past.
+    if (!Number.isInteger(target) || target < 0 || target >= n || target === start) throw new Error('bad stop');
+    if (level < 2 && target > n - 2) throw new Error('no room to go past');
     if ([...(hands ?? [])].sort().join() !== 'big,gentle') throw new Error('need both hands');
     return true;
   },
 
-  art: () => frame(ROAD + pal('lion', 2) + parked(0), 300, 290),
-  scene: () => frame(ROAD + pal('turtle', 1) + parked(XS[1]), 300, 290),
+  art: () => frame(ROAD + pal('lion', xs(2, 4)) + parked(0), 300, 300),
+  scene: () => frame(ROAD + pal('turtle', xs(2, 4)) + parked(xs(1, 4)), 300, 300),
 
-  mount(ctx, { friend, target, hands, sky: today }) {
+  mount(ctx, { friend, start, target, hands, sky: today }) {
     const { scope, audio } = ctx;
-    const box = machine(ROAD + weather(today, 36) + pal(friend, target) + car, 300, 290);
-    const el = box.querySelector('.car'), face = box.querySelector('.face');
-    let pos = 0, busy = false;
+    const n = SPOTS[ctx.level];
+    const box = machine(ROAD + weather(today, 36) + pal(friend, xs(target, n)) + car, 300, 300);
+    const el = box.querySelector('.car');
+    let pos = start, busy = false;
     const picks = hands.map(size => button(scope, { class: `pick ${size}`, 'aria-label': size === 'big' ? 'Big push' : 'Little push' },
       () => push(size), draw(hand(size === 'big' ? 1 : 0.6))));
-    const want = () => picks[hands.indexOf(target - pos > 1 ? 'big' : 'gentle')];
-    ctx.stage.append(h('div', { class: 'g g-push' }, box, h('div', { class: 'row' }, picks)));
-    rest(el, XS[0], Y);
-    ctx.tell(`Push Pip to the ${friend}.`);
+    const want = () => picks[hands.indexOf(Math.abs(target - pos) > 1 ? 'big' : 'gentle')];
+    const row = h('div', { class: 'row' }, picks);
+    ctx.stage.append(h('div', { class: 'g g-push' }, box, row));
+    beside(ctx, row, picks);
+    rest(el, xs(pos, n), Y);
+    const ask = `Push Pip to the ${friend}.`;
+    ctx.tell(ask);
     const hint = step => {
-      if (step > 1) picks.forEach(p => p !== want() && p.classList.add('faded'));
+      if (step === 1) {
+        picks.forEach(p => point(scope, p));
+        return picks[0];
+      }
+      picks.forEach(p => p !== want() && p.classList.add('faded'));
       point(scope, want());
-      if (step > 2) { point(scope, face); ctx.tell('This hand. Tap it.'); }
+      if (step > 2) ctx.tell('This hand. Tap it.');
+      return answer(want());
     };
     ctx.guide(hint);
 
-    async function roll(to, ms) {
-      const turns = Math.sign(to - pos) * Math.ceil(Math.abs(to - pos) * 0.8) * 360;
+    async function push(size) {
+      const pick = picks[hands.indexOf(size)];
+      if (busy) return wiggle(ctx, pick);
+      busy = true;
+      ctx.guide(null);
+      audio.tap();
+      for (const p of picks) p.classList.remove('faded');
+      audio.vroom(size === 'big' ? 0.9 : 0.6);
+      const way = Math.sign(target - pos);
+      const to = Math.max(0, Math.min(n - 1, pos + way * STEP[size]));
+      const from = xs(pos, n), next = xs(to, n), ms = size === 'big' ? 1400 : 1000;
+      // The wheels turn as far as the road goes by (wheel radius 18 before scaling).
+      const turns = Math.round((next - from) * 180 / (Math.PI * 18 * K));
       if (!still()) for (const w of box.querySelectorAll('.pip-wheel')) {
         w.animate([{ transform: 'rotate(0deg)' }, { transform: `rotate(${turns}deg)` }], { duration: ms, easing: 'ease-out' });
       }
-      const from = XS[pos];
       pos = to;
-      await move(scope, el, [[from, Y], [XS[to], Y]], ms, 'ease-out');
-    }
-
-    async function push(size) {
-      if (busy) return;
-      busy = true;
-      ctx.guide(null);
-      for (const p of picks) p.classList.remove('faded');
-      audio.vroom(size === 'big' ? 0.9 : 0.6);
-      await roll(Math.min(2, pos + STEP[size]), size === 'big' ? 1300 : 900);
+      await move(scope, el, [[from, Y], [next, Y]], ms, 'ease-out');
       if (pos === target) return ctx.win(box);
-      if (pos > target) {
-        ctx.slip(picks[hands.indexOf(size)]);
-        ctx.tell('Too far! Back he comes.');
-        await scope.wait(600);
-        await roll(0, 1300);
-      } else ctx.tell('A little more.');
+      if (Math.sign(target - pos) !== way) {
+        ctx.slip(pick);
+        ctx.tell(`Too far! ${ask}`);
+      } else ctx.tell(`A little more. ${ask}`);
       busy = false;
       ctx.guide(hint);
     }

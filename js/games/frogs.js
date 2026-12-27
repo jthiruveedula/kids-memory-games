@@ -1,5 +1,5 @@
 import { svg } from '../art.js';
-import { h, draw, button, fit } from '../engine/dom.js';
+import { h, draw, button, fit, nudge } from '../engine/dom.js';
 import { at, int, one, shuffle } from '../engine/random.js';
 
 const FROGS = [3, 3, 3, 4, 4, 5, 4, 5, 5, 6];
@@ -52,8 +52,16 @@ function mount(ctx, puzzle) {
   const { frogs, seq, backwards } = puzzle;
   const want = answer(puzzle);
   let step = 0, slips = 0, singing = true, done = false, song = scope.child();
-  let lastFrog = -1, lastAt = 0, hinted = 0;
+  let lastFrog = -1, lastAt = 0, hinted = 0, missed = 0, tapShown = false, opened = false;
   const little = ctx.level === 0;
+  // The two youngest levels try again straight away; the song comes back after two misses.
+  const gentle = ctx.level <= 1;
+  // Every tap gets an answer, even while the frogs are singing. Watching is never skipped.
+  const busy = el => {
+    if (ctx.busy) return ctx.busy(el);
+    audio.tap();
+    nudge(scope, el, 'busy-tap', 300);
+  };
 
   const signPic = h('span', { class: 'frogs-sign-pic' });
   const signText = h('span', { class: 'frogs-sign-text' });
@@ -65,7 +73,7 @@ function mount(ctx, puzzle) {
     h('span', { class: 'frogs-dots' }, dots),
     !backwards && !little && draw(svg('right'), 'frogs-arrow'));
   const again = button(scope, { class: 'btn quiet frogs-again' }, () => {
-    if (singing || done) { bounce(sign); audio.tap(); return; }
+    if (singing || done) { busy(again); return; }
     // Hearing it again is help: progress stays where it is.
     ctx.helped();
     sing(300);
@@ -108,15 +116,17 @@ function mount(ctx, puzzle) {
     ctx.guide(singing || done ? null : hint);
   }
 
-  // 1 points at the next frog, 2 fades the others, 3 sings it and puts a paw on it.
+  // 1 shows the tapping gesture (not which frog), 2 offers the song again, 3 shows the next frog.
   function hint(stage) {
     if (singing || done) return;
     hinted = stage;
+    tapShown = stage === 1;
     progress();
-    if (stage > 2) {
-      croak(want[step]);
-      ctx.tell('Tap the frog with the paw.');
-    }
+    if (stage === 1) return pads[0];
+    if (stage === 2) return again;
+    croak(want[step]);
+    ctx.tell('This one comes next.');
+    return { el: pads[want[step]], answer: true };
   }
 
   function progress() {
@@ -130,20 +140,23 @@ function mount(ctx, puzzle) {
     });
     trail.setAttribute('aria-label', `${backwards ? 'Backwards' : 'Same order'}: ${step} of ${seq.length} frogs`);
     const mine = !singing && !done;
+    again.classList.toggle('is-call', mine && hinted === 2);
     pads.forEach((p, i) => {
       const next = want[step] === i;
-      p.classList.toggle('is-point', mine && hinted === 1 && next);
-      p.classList.toggle('is-dim', mine && hinted >= 2 && !next);
-      p.classList.toggle('is-hint', mine && (hinted >= 3 || slips >= 2) && next);
+      // The paw shows how to tap and sits on the same frog whatever the song; the ring names the next one.
+      p.classList.toggle('is-hint', mine && tapShown && i === 0);
+      p.classList.toggle('is-point', mine && next && (hinted >= 3 || (!gentle && slips >= 2)));
     });
   }
 
   const yourTurn = () => {
     dots.forEach(d => d.classList.remove('is-heard'));
     turn(false);
+    if (little && !opened) tapShown = true;
+    opened = true;
+    if (!gentle && slips >= 2) ctx.helped();
     progress();
-    ctx.tell(slips >= 2 ? 'Tap the frog with the paw.'
-      : backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
+    ctx.tell(backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
   };
 
   // Plays the whole song. The frogs already sung back stay sung.
@@ -164,18 +177,11 @@ function mount(ctx, puzzle) {
     yourTurn();
   }
 
-  // A tap while they sing goes straight to the child's turn.
-  function skip() {
-    if (!singing || done) return;
-    song.dispose();
-    song = scope.child();
-    yourTurn();
-  }
-
   function tap(i) {
     if (done) { croak(i); return; }
+    if (singing) { busy(pads[i]); return; }
     croak(i);
-    if (singing) { skip(); return; }
+    tapShown = false;
     // Small fingers often tap twice. A quick repeat that does not fit is not an answer.
     const now = performance.now();
     const repeat = i === lastFrog && now - lastAt < 600;
@@ -185,6 +191,12 @@ function mount(ctx, puzzle) {
       if (repeat) return;
       slips++;
       ctx.slip(pads[i]);
+      if (gentle && ++missed < 2) {
+        progress();
+        ctx.tell('Try again. Sing it back!');
+        return;
+      }
+      missed = 0;
       turn(true);
       progress();
       ctx.tell('Listen to the song once more.');
@@ -212,7 +224,7 @@ function mount(ctx, puzzle) {
 
   board.append(lilies);
   lilies.append(...pads);
-  scope.on(board, 'click', e => { if (e.target === board || e.target === lilies) skip(); });
+  scope.on(board, 'click', e => { if (singing && (e.target === board || e.target === lilies)) busy(sign); });
   ctx.stage.append(root);
   fit(scope, board, { n: pads.length, gap: 10, max: 280 });
   turn(true);

@@ -9,15 +9,39 @@ import { art as frame } from '../pals.js';
 
 export const still = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const css = ([x, y, r = 0, , s = 1]) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
-// Carry an SVG group through [x, y, turn, easing, size] points; it rests at the last one. Reduced motion fades.
+// Carry an SVG group through [x, y, turn, easing, size, offset] points; it rests at the last one.
+// Reduced motion goes the same way in a few slow steps: never a jump.
 export function move(scope, el, pts, ms, easing = 'ease-in-out') {
-  el.style.setProperty('transform', css(pts[pts.length - 1]));
-  if (still()) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
-  else el.animate(pts.map(p => ({ transform: css(p), easing: p[3] ?? easing })), { duration: ms });
-  return scope.wait(still() ? 250 : ms);
+  const end = pts[pts.length - 1], time = still() ? Math.max(ms, 1200) : ms;
+  el.style.setProperty('transform', css(end));
+  if (still()) el.animate([{ transform: css(pts[0]) }, { transform: css(end) }], { duration: time, easing: 'steps(5, end)' });
+  else el.animate(pts.map(p => ({ transform: css(p), easing: p[3] ?? easing, ...(p[5] === undefined ? {} : { offset: p[5] }) })), { duration: time });
+  return scope.wait(time);
 }
 export const rest = (el, x, y, r = 0) => el.style.setProperty('transform', css([x, y, r]));
 export const point = (scope, el) => nudge(scope, el, 'point', 1000);
+// Every tap gets an answer, even while something is still moving.
+// A finger that lands in the gap beside the picks still gets an answer from the nearest one.
+export function beside(ctx, row, picks) {
+  ctx.scope.on(row, 'pointerdown', e => {
+    if (e.target !== row) return;
+    const off = el => { const r = el.getBoundingClientRect(); return Math.abs(e.clientX - r.left - r.width / 2); };
+    wiggle(ctx, picks.reduce((a, b) => off(b) < off(a) ? b : a));
+  });
+}
+
+export const wiggle = (ctx, el) => ctx.busy ? ctx.busy(el) : (ctx.audio.tap(), point(ctx.scope, el));
+export const answer = el => ({ el, answer: true });
+// Gravity: a fall of height h lasts as sqrt(h), a hop (up and down) twice that. Offsets are where the floor is touched.
+export function bounces(height, hops) {
+  const parts = [Math.sqrt(height), ...hops.flatMap(h => [Math.sqrt(h), Math.sqrt(h)])];
+  const total = parts.reduce((a, b) => a + b);
+  let t = 0;
+  const offsets = parts.map(p => (t += p) / total);
+  offsets[offsets.length - 1] = 1;
+  return { offsets, hits: offsets.filter((_, i) => i % 2 === 0) };
+}
+export const FALL_MS = { ball: 1100, boat: 2000 };
 export const machine = (markup, w, hgt, cls = '') => {
   const box = h('div', { class: `machine ${cls}` });
   box.innerHTML = frame(markup, w, hgt);
@@ -50,9 +74,10 @@ export default {
   id: 'drop',
   title: 'Drop and Bounce',
   place: 'The Treehouse',
-  skill: 'Practises cause and effect: one tap lets go, and the thing falls. Level 1 has a few more drops.',
+  skill: 'Practises cause and effect: one tap lets go, and the thing falls. Two gentle sizes.',
   tip: 'Drop a soft ball and a leaf from the same height and watch them together.',
   top: 1,
+  family: 'physics',
   voice: 'physics',
   paper: 'physics',
   close: 'Down they all came.',
@@ -90,33 +115,37 @@ export default {
     const top = kind => 130 - ITEM[kind].foot;
     drops.forEach((d, i) => rest(el(i), FALL, top(d.kind)));
     ctx.tell('Tap! Down it goes.');
-    ctx.guide(() => point(scope, face(next)));
+    const hint = () => { point(scope, face(next)); return tree; };
+    ctx.guide(hint);
 
     async function drop() {
-      if (busy || next >= drops.length) return;
+      if (busy || next >= drops.length) return wiggle(ctx, tree);
       busy = true;
       ctx.guide(null);
+      audio.tap();
       const { kind, x } = drops[next];
       const y = GROUND - ITEM[kind].foot, up = top(kind), low = GROUND - ITEM[kind].foot * SMALL;
+      const ms = FALL_MS[kind];
       if (kind === 'ball') {
-        audio.bounce(0);
-        await move(scope, el(next), [[FALL, up, 0, 'ease-in'], [FALL, y, 0, 'ease-out'], [FALL, y - 70, 0, 'ease-in'],
-          [FALL, y, 0, 'ease-out'], [FALL, y - 26, 0, 'ease-in'], [FALL, y]], 1200);
-        audio.bounce(1);
+        const [one, two] = [30, 8], { offsets, hits } = bounces(y - up, [one, two]);
+        const at = [y, y - one, y, y - two, y];
+        if (!still()) hits.slice(0, -1).forEach((t, i) => scope.after(t * ms, () => audio.bounce(i)));
+        await move(scope, el(next), [[FALL, up, 0, 'ease-in', 1, 0],
+          ...at.map((v, i) => [FALL, v, 0, i % 2 ? 'ease-in' : 'ease-out', 1, offsets[i]])], ms);
+        audio.bounce(hits.length - 1);
       } else {
-        audio.roll(0.9);
-        await move(scope, el(next), [[FALL, up], [FALL - 30, up + 50, -10], [FALL + 24, up + 100, 10], [FALL, y]], 1200);
+        audio.roll(1.6);
+        await move(scope, el(next), [[FALL, up], [FALL - 30, up + 40, -10], [FALL + 24, up + 80, 10],
+          [FALL - 14, up + 115, -6], [FALL, y]], ms);
         audio.thud();
       }
-      el(next).style.setProperty('transform', `translate(${x}px, ${low}px) scale(${SMALL})`);
-      if (!still()) el(next).animate([{ transform: `translate(${FALL}px, ${y}px) scale(1)` },
-        { transform: `translate(${x}px, ${low}px) scale(${SMALL})` }], { duration: 350, easing: 'ease-in-out' });
-      await scope.wait(350);
+      // Then it shrinks into its own place in the row, slowly enough to follow.
+      await move(scope, el(next), [[FALL, y], [x, low, 0, undefined, SMALL]], 700);
       next++;
       if (next === drops.length) return ctx.win(tree);
       el(next).classList.remove('away');
       busy = false;
-      ctx.guide(() => point(scope, face(next)));
+      ctx.guide(hint);
     }
   },
 };

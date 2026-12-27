@@ -81,7 +81,7 @@
 }
 .g-shells .shells-check .pic { display: block; width: 100%; height: 100%; }
 .g-shells .shells-card.is-found .shells-check { opacity: 1; }
-/* the helping paw on a first visit */
+/* the helping paw */
 .g-shells .shells-paw {
   display: none;
   position: absolute;
@@ -110,7 +110,7 @@
   pointer-events: none;
   animation: shells-breathe 1s var(--ease-in-out);
 }
-.g-shells .shells-card.is-hint::after { animation-iteration-count: infinite; }
+.g-shells .shells-card.is-hint::after { animation-iteration-count: 3; }
 .g-shells .shells-card.is-dim { opacity: 0.4; }
 .g-shells .shells-card.is-seen { animation: shells-seen 500ms var(--ease-in-out); }
 @keyframes shells-seen { 50% { opacity: 0.6; } }
@@ -128,7 +128,6 @@
   .g-shells .shells-card:is(.is-open, .is-found) .shells-back { opacity: 0; transform: none; }
   .g-shells .shells-check { transition: opacity var(--d-fast) linear; }
   .g-shells .shells-card.is-hint::after,
-  .g-shells .shells-card.is-point::after,
   .g-shells .shells-card.is-seen { animation: none; }
   .g-shells .shells-card:active:not(.is-found) { transform: none; }
 }

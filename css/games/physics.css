@@ -12,8 +12,11 @@
 .g-drop .away, .g-pond .away, .g-seesaw .away { opacity: 0; }
 .g-ramp .faded, .g-seesaw .faded, .g-push .faded { opacity: 0.35; }
 .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: g-physics-point 1000ms var(--ease-in-out); transform-box: fill-box; transform-origin: center; }
+/* The ball to tap: three pulses, then the ring stays. */
+.g-ramp .ring { stroke: var(--k-amber-deep); stroke-width: 4; animation: g-physics-point 1000ms var(--ease-in-out) 3; transform-box: fill-box; transform-origin: center; }
 @keyframes g-physics-point { 50% { transform: scale(1.06); } }
 @keyframes g-physics-blink { 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) {
   .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: g-physics-blink 150ms var(--ease-in-out); }
+  .g-ramp .ring { animation: none; }
 }

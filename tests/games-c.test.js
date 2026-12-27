@@ -101,3 +101,16 @@ test('crab: verify rejects broken puzzles', () => {
   assert.throws(() => crab.verify(wall, 1), /cannot get home/);
   assert.throws(() => crab.verify({ ...good, slots: good.slots + 1 }, 1), /slot/);
 });
+
+test('rounds keep changing: at least 12 different puzzles at level 0, 30 above it', () => {
+  for (const game of [bridge, crab]) {
+    for (const level of [0, 1, 4, 10]) {
+      const seen = new Set();
+      for (let seed = 1; seed <= 400 && seen.size < 30; seed++) {
+        const rng = seeded(seed * 7919);
+        seen.add(JSON.stringify(game.make(level, rng, (pool, n) => sample(rng, pool, n))));
+      }
+      assert.ok(seen.size >= (level ? 30 : 12), `${game.id} level ${level}: ${seen.size}`);
+    }
+  }
+});

@@ -100,7 +100,7 @@
 .g-bridge .br-glide { animation: br-glide var(--d-mid) var(--ease-out); z-index: 2; position: relative; }
 .g-bridge .br-full .br-marks { animation: br-blink 1000ms var(--ease-in-out); }
 .g-bridge .br-hint .br-wood, .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want {
-  outline: 4px dashed var(--c-ink); outline-offset: 2px; animation: br-breathe 1000ms var(--ease-in-out) infinite alternate;
+  outline: 4px dashed var(--c-ink); outline-offset: 2px; animation: br-breathe 1000ms var(--ease-in-out) 6 alternate;
 }
 .g-bridge .br-point .br-wood { animation: br-breathe 500ms var(--ease-in-out) 2 alternate; }
 

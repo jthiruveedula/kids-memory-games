@@ -1,13 +1,16 @@
 // Guards the promises made in SECURITY.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { ROOT, isPicture, published, siteFiles } from '../scripts/site.mjs';
-import { GAMES } from '../js/games/index.js';
+import { BUNDLE, ROOT, coreSheets, isPicture, published, siteFiles } from '../scripts/site.mjs';
+import { GAMES, PLAYS } from '../js/games/index.js';
+import { reloadOnUpdate } from '../js/update.js';
 
 const read = f => readFileSync(join(ROOT, f), 'utf8');
 const files = siteFiles();
+const out = f => published(f).toString();
 const html = read('index.html');
 
 test('the page has a strict content security policy and no inline code', () => {
@@ -24,17 +27,17 @@ const SHARE = 'images/home/share.jpg';
 test('nothing online points at another site', () => {
   for (const f of files.filter(f => !isPicture(f))) {
     // The sharing picture must be a full address; it is our own, and the page itself never loads it.
-    const urls = (read(f).match(/https?:\/\/[^\s"'`)<]+/g) ?? []).filter(u => !u.startsWith('http://www.w3.org/') && !(f === 'index.html' && u === SITE + SHARE));
+    const urls = (out(f).match(/https?:\/\/[^\s"'`)<]+/g) ?? []).filter(u => !u.startsWith('http://www.w3.org/') && !(f === 'index.html' && u === SITE + SHARE));
     assert.deepEqual(urls, [], f);
   }
 });
 
 test('no dangerous sinks', () => {
-  for (const f of files.filter(f => f.endsWith('.js'))) assert.ok(!/\beval\(|new Function|document\.write|insertAdjacentHTML|outerHTML/.test(read(f)), f);
+  for (const f of files.filter(f => f.endsWith('.js'))) assert.ok(!/\beval\(|new Function|document\.write|insertAdjacentHTML|outerHTML/.test(out(f)), f);
 });
 
 test('every import, stylesheet and script exists, with relative paths', () => {
-  for (const [, , url] of html.matchAll(/<(link|script)[^>]*?(?:href|src)="([^"]+)"/g)) {
+  for (const [, , url] of out('index.html').matchAll(/<(link|script)[^>]*?(?:href|src)="([^"]+)"/g)) {
     assert.ok(!url.startsWith('/'), url);
     assert.ok(files.includes(url.replace(/^\.\//, '')), url);
   }
@@ -42,7 +45,7 @@ test('every import, stylesheet and script exists, with relative paths', () => {
   assert.ok(html.includes(`property="og:image" content="${SITE + SHARE}"`));
   assert.deepEqual([...new Set(pictures), SHARE].sort(), files.filter(isPicture), 'front page pictures: none missing, none unused');
   for (const f of files.filter(f => f.endsWith('.js'))) {
-    for (const [, url] of read(f).matchAll(/(?:from|import)\s*\(?['"](\.[^'"]+)['"]/g)) {
+    for (const [, url] of out(f).matchAll(/(?:from|import)\s*\(?['"](\.[^'"]+)['"]/g)) {
       assert.ok(files.includes(posix.normalize(posix.join(posix.dirname(f), url))), `${f} imports ${url}`);
     }
   }
@@ -63,7 +66,7 @@ async function runWorker(network) {
     async delete(n) { return stores.delete(n); },
   };
   stores.set('oona-old', new Map()); stores.set('other-app', new Map());
-  const self = { addEventListener: (n, f) => { on[n] = f; }, clients: { claim() {} }, registration: { scope: 'https://x.test/app/' } };
+  const self = { addEventListener: (n, f) => { on[n] = f; }, skipWaiting() {}, clients: { claim() {} }, registration: { scope: 'https://x.test/app/' } };
   class Request { constructor(url, o) { Object.assign(this, { url }, o); } }
   new Function('self', 'caches', 'fetch', 'location', 'Request', source)(self, caches, network, { origin: 'https://x.test' }, Request);
   for (const n of ['install', 'activate']) { let p; on[n]({ waitUntil: x => { p = x; } }); await p; }
@@ -76,24 +79,59 @@ test('the offline copy holds every published file and ignores a dead network', a
   const names = [...stores.keys()];
   assert.ok(!names.includes('oona-old') && names.includes('other-app'));
   const mine = stores.get(names.find(n => n.startsWith('oona-')));
-  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPicture(f)).map(f => `/app/${f}`).sort());
+  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js').map(f => `/app/${f}`).sort());
   assert.equal(await get('https://x.test/app/?seed=7', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/js/main.js'), 'stored');
   assert.equal(get('https://elsewhere.test/a'), undefined);
 });
 
-test('front page pictures are kept after the first good answer, never a bad one', async () => {
-  let status = 404; let asked = 0;
-  const { get } = await runWorker(async () => { asked++; return { status, clone: () => 'kept' }; });
-  const url = 'https://x.test/app/images/home/night-1200.webp';
-  await get(url); status = 200; await get(url);
-  assert.equal(await get(url), 'kept');
-  assert.equal(asked, 2);
+test('the page is published with one stylesheet holding every linked sheet, in order', () => {
+  const page = out('index.html');
+  assert.deepEqual([...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]), [BUNDLE]);
+  assert.ok(page.indexOf(BUNDLE) < page.indexOf('</head>'));
+  const all = out(BUNDLE);
+  let at = -1;
+  for (const f of coreSheets()) {
+    const next = all.indexOf(read(f).trimEnd());
+    assert.ok(next > at, f);
+    at = next;
+  }
+});
+
+test('the worker checks every file against the published bytes', () => {
+  const list = JSON.parse(out('sw.js').match(/const FILES = (\{[\s\S]*?\});/)[1]);
+  assert.deepEqual(Object.keys(list), files.filter(f => f !== 'sw.js'));
+  for (const [f, integrity] of Object.entries(list)) assert.equal(integrity, `sha256-${createHash('sha256').update(published(f)).digest('base64')}`, f);
+  assert.ok(Object.keys(list).some(isPicture), 'pictures work offline');
+});
+
+test('a new version reloads the page once, never on first install or mid-round', () => {
+  const run = (controller, hidden, busy) => {
+    const container = Object.assign(new EventTarget(), { controller });
+    const doc = Object.assign(new EventTarget(), { visibilityState: hidden ? 'hidden' : 'visible' });
+    let reloads = 0;
+    const win = Object.assign(new EventTarget(), { location: { reload: () => reloads++ } });
+    reloadOnUpdate({ container, win, doc, busy: () => busy.now });
+    const fire = (t, n) => t.dispatchEvent(new Event(n));
+    return { take: () => fire(container, 'controllerchange'), route: () => fire(win, 'hashchange'), hide: () => { doc.visibilityState = 'hidden'; fire(doc, 'visibilitychange'); }, count: () => reloads };
+  };
+  const first = run(null, false, { now: false });
+  first.take(); first.route(); first.hide();
+  assert.equal(first.count(), 0);
+  first.take(); first.route();
+  assert.equal(first.count(), 1, 'a later release in the same visit still counts');
+  const round = { now: true };
+  const playing = run({}, false, round);
+  playing.take(); playing.hide();
+  assert.equal(playing.count(), 0);
+  playing.route(); playing.route(); playing.take();
+  assert.equal(playing.count(), 1);
 });
 
 test('the front page links to every game and loads only the hero early', () => {
-  assert.deepEqual([...html.matchAll(/href="#\/play\/(\w+)"/g)].map(m => m[1]), GAMES.map(g => g.id));
+  assert.deepEqual([...html.matchAll(/href="#\/play\/(\w+)"/g)].map(m => m[1]), [...GAMES, ...PLAYS].map(g => g.id));
   for (const g of GAMES) assert.ok(html.includes(`<b>${g.title}</b>`), g.title);
+  for (const p of PLAYS) assert.ok(html.includes(`<span class="toy-name">${p.title.replace(/'/g, '&#39;')}</span>`), p.title);
   for (const [img] of html.matchAll(/<img[^>]*>/g)) {
     assert.match(img, /width="\d+" height="\d+"/);
     assert.equal(/loading="lazy"/.test(img), !img.includes('/hero-'), img);
@@ -110,7 +148,7 @@ test('the front page offers grown-ups a way in, says what it keeps, and hurries 
 });
 
 test('colours and fonts live in tokens.css only', () => {
-  for (const f of files.filter(f => f.endsWith('.css') && f !== 'css/tokens.css')) {
+  for (const f of [...coreSheets(), ...files.filter(f => f.endsWith('.css') && f !== BUNDLE)].filter(f => f !== 'css/tokens.css')) {
     const css = read(f).replace(/\/\*[\s\S]*?\*\//g, '');
     assert.ok(!/#[0-9a-f]{3,8}\b(?=[^{]*[;}])|\b(?:rgba?|hsla?|oklch)\(/i.test(css), `${f} has a raw colour`);
     assert.ok(!/transition:\s*all/.test(css), f);
@@ -131,4 +169,13 @@ test('front page styles never reach into the map drawing', () => {
   const drawn = new Set([...read('js/scenes.js').matchAll(/class="([^"$]+)/g)].flatMap(m => m[1].trim().split(/\s+/)));
   assert.ok(drawn.has('spot'));
   for (const [, name] of css.matchAll(/\.([a-z][\w-]*)/g)) assert.ok(!drawn.has(name), `.${name} is also used inside the map`);
+});
+
+test('every map picture is coloured by the sheets the map loads', () => {
+  const core = coreSheets().map(read).join('\n');
+  for (const play of PLAYS) {
+    for (const [, names] of play.art().matchAll(/<(?!svg|g\b)\w+[^>]*?class="([^"]+)"/g)) {
+      assert.ok(names.split(/\s+/).some(name => core.includes(`.${name}`)), `${play.id}: ${names}`);
+    }
+  }
 });

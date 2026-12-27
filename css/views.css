@@ -1,8 +1,8 @@
 /* map */
-.map-view { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--c-sea); }
+.map-view { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--c-sea); }
 .map-view .topbar { background: var(--c-sky-top); }
 .map-title { text-align: center; }
-.map-field { flex: 1; min-height: 0; position: relative; overflow: clip; }
+.map-field { flex: 1 0 auto; height: 62vh; height: 62dvh; min-height: 300px; position: relative; overflow: clip; }
 .map-scene { position: absolute; inset: 0; }
 .map-holder { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .place { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; max-width: 10rem; min-width: 7rem; min-height: var(--tap); padding: 0; border: 0; border-radius: var(--r-l); background: none; line-height: 1.15; }
@@ -21,16 +21,31 @@
 @keyframes bob { 50% { transform: translateY(-5px); } }
 .machines { min-width: 0; padding: var(--s-2) var(--s-3); background: var(--c-paper-2); }
 .machines h2 { font-size: var(--t-s); }
-.machines ul { display: flex; gap: var(--s-2); overflow-x: auto; padding-block: var(--s-1); list-style: none; }
-.machine { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); width: 6rem; min-height: var(--tap); padding: var(--s-2) var(--s-1); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
+.machines ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: var(--s-2); padding-block: var(--s-1); list-style: none; }
+.machine { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1); width: 100%; min-height: var(--tap); padding: var(--s-2) var(--s-1); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; }
 .machine .machine-art { width: 48px; height: 48px; }
-.machine.today { width: 8rem; background: var(--c-action); color: var(--c-on-action); }
+.machine.today { background: var(--c-action); color: var(--c-on-action); }
 .next-game { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); }
 .next-art { flex: none; width: 44px; height: 44px; }
 .machine .initial { display: grid; place-items: center; border-radius: var(--r-pill); background: var(--c-action); color: var(--c-on-action); }
 .oona-line { padding: var(--s-2) var(--s-4); padding-bottom: max(var(--s-2), env(safe-area-inset-bottom)); background: var(--c-sea-2); color: var(--c-on-sea); text-align: center; }
 @media (max-width: 599px) { .map-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .map-view .me { margin-right: auto; } }
 @media (max-height: 460px) { .map-view .topbar { padding-block: var(--s-1); } .machines h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .machine .machine-art { width: 32px; height: 32px; } .oona-line { padding-block: var(--s-1); } .go-here .perch { width: 24px; height: 24px; } }
+
+/* ages 2 and 3: big pictures on shelves */
+.shelves-view { align-items: stretch; background: var(--c-paper-2); }
+.today-big { align-self: center; margin: var(--s-3) var(--s-3) 0; min-height: 96px; gap: var(--s-3); text-decoration: none; touch-action: manipulation; }
+.today-art { width: 64px; height: 64px; }
+.shelves { width: min(100%, 60rem); margin-inline: auto; padding: var(--s-3) var(--s-3) max(var(--s-6), env(safe-area-inset-bottom)); }
+.shelf h2 { margin-block: var(--s-3) var(--s-2); font-size: var(--t-m); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); list-style: none; }
+.tiles .tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); height: 100%; min-height: 140px; padding: var(--s-2); border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; touch-action: manipulation; }
+.tiles .tile.next { border: 4px solid var(--c-action); }
+.tile-art { display: block; width: 100%; max-width: 12rem; height: 104px; }
+.tile-art svg { display: block; width: 100%; height: 100%; }
+.tiles .tile .perch { position: absolute; top: -8px; right: -4px; width: 48px; height: 48px; }
+@media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tile-art { height: 130px; } }
+@media (min-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* story pictures, shared by the intro, the ending and the book */
 .memory-art { display: block; width: min(100%, 40rem, 72vh); aspect-ratio: 400 / 260; border-radius: var(--r-l); overflow: clip; background: var(--c-paper); border: 4px solid var(--c-paper); }
@@ -148,3 +163,13 @@
   .place.next .go-here span:not(.pic) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .place.next .place-art { height: var(--reach, 44px); }
 }
+
+/* Grown-ups: tabs and the today line; the held buttons for players. */
+.tabs .switch .pic { width: 24px; height: 24px; }
+.today-line { font-weight: 700; }
+.roster textarea { flex-basis: 100%; }
+button.player.hold { user-select: none; }
+#per-sitting { min-height: 48px; padding: var(--s-2) var(--s-4); border: 2px solid var(--c-ink-soft); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); font: inherit; }
+/* After the shared .intro/.ending padding, so this room for a resting hand wins. */
+.ending { padding-bottom: 120px; }
+.tabs .switch[aria-pressed="true"] { border-color: var(--c-action); border-width: 4px; background: var(--c-action); color: var(--c-on-action); }
