@@ -1,5 +1,5 @@
 // Skill: cause and effect; things let go of fall down.   (Shared physics stage helpers live here too.)
-// Core loop: tap the treehouse, one soft thing drops, it lands and stays, the next one waits.
+// Core loop: tap the treehouse, two soft things drop together, they land and stay, the next two wait.
 // Machine: a treehouse branch, a ball or leaf-boat on it, and the ground below.
 // Feedback: the ball bounces and pats, the leaf-boat sways down softly; both are only there to enjoy.
 // Difficulty ramp: level 0 has three drops, level 1 has five.
@@ -65,6 +65,7 @@ const TREE = land(270)
 const SLOTS = [90, 132, 174, 216, 258];
 // The waiting thing is big; once down it shrinks into its own place in the row.
 const FALL = 170, GROUND = 270, SMALL = 0.4;
+const PAIR = [135, 245]; // Side by side on the branch, so one tap shows which lands first.
 const ITEM = { ball: { art: BALL, k: 3.2, foot: 51 }, boat: { art: BOAT, k: 2.4, foot: 26 } };
 const thing = kind => `<g transform="scale(${ITEM[kind].k})">${ITEM[kind].art}</g>`;
 const at = (kind, x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${thing(kind)}</g>`;
@@ -74,7 +75,7 @@ export default {
   id: 'drop',
   title: 'Drop and Bounce',
   place: 'The Treehouse',
-  skill: 'Practises cause and effect: one tap lets go, and the thing falls. Two gentle sizes.',
+  skill: 'Practises cause and effect: one tap lets go, and two things fall. Two gentle sizes.',
   tip: 'Drop a soft ball and a leaf from the same height and watch them together.',
   top: 1,
   family: 'physics',
@@ -105,7 +106,7 @@ export default {
   mount(ctx, { drops, sky: today }) {
     const { scope, audio } = ctx;
     const items = drops.map((d, i) =>
-      `<g class="item item-${i}${i ? ' away' : ''}"><g class="face">${thing(d.kind)}</g></g>`).join('');
+      `<g class="item item-${i}${i > 1 ? ' away' : ''}"><g class="face">${thing(d.kind)}</g></g>`).join('');
     const box = machine(TREE + weather(today) + items, 300, 300);
     let next = 0, busy = false;
     const el = i => box.querySelector(`.item-${i}`);
@@ -113,37 +114,44 @@ export default {
     const tree = button(scope, { class: 'tree', 'aria-label': 'Drop' }, drop, box);
     ctx.stage.append(h('div', { class: 'g g-drop' }, tree));
     const top = kind => 130 - ITEM[kind].foot;
-    drops.forEach((d, i) => rest(el(i), FALL, top(d.kind)));
-    ctx.tell('Tap! Down it goes.');
+    // The pair due at i: two side by side, or the last one alone in the middle.
+    const from = i => (i - i % 2 + 1 < drops.length ? PAIR[i % 2] : FALL);
+    drops.forEach((d, i) => rest(el(i), from(i), top(d.kind)));
+    ctx.tell('Tap! Down they go.');
     const hint = () => { point(scope, face(next)); return tree; };
     ctx.guide(hint);
+
+    async function fall(i) {
+      const { kind, x } = drops[i];
+      const y = GROUND - ITEM[kind].foot, up = top(kind), low = GROUND - ITEM[kind].foot * SMALL;
+      const ms = FALL_MS[kind], cx = from(i);
+      if (kind === 'ball') {
+        const [one, two] = [30, 8], { offsets, hits } = bounces(y - up, [one, two]);
+        const at = [y, y - one, y, y - two, y];
+        if (!still()) hits.slice(0, -1).forEach((t, n) => scope.after(t * ms, () => audio.bounce(n)));
+        await move(scope, el(i), [[cx, up, 0, 'ease-in', 1, 0],
+          ...at.map((v, n) => [cx, v, 0, n % 2 ? 'ease-in' : 'ease-out', 1, offsets[n]])], ms);
+        audio.bounce(hits.length - 1);
+      } else {
+        audio.roll(1.6);
+        await move(scope, el(i), [[cx, up], [cx - 24, up + 40, -10], [cx + 20, up + 80, 10],
+          [cx - 12, up + 115, -6], [cx, y]], ms);
+        audio.thud();
+      }
+      // Then it shrinks into its own place in the row, slowly enough to follow.
+      await move(scope, el(i), [[cx, y], [x, low, 0, undefined, SMALL]], 700);
+    }
 
     async function drop() {
       if (busy || next >= drops.length) return wiggle(ctx, tree);
       busy = true;
       ctx.guide(null);
       audio.tap();
-      const { kind, x } = drops[next];
-      const y = GROUND - ITEM[kind].foot, up = top(kind), low = GROUND - ITEM[kind].foot * SMALL;
-      const ms = FALL_MS[kind];
-      if (kind === 'ball') {
-        const [one, two] = [30, 8], { offsets, hits } = bounces(y - up, [one, two]);
-        const at = [y, y - one, y, y - two, y];
-        if (!still()) hits.slice(0, -1).forEach((t, i) => scope.after(t * ms, () => audio.bounce(i)));
-        await move(scope, el(next), [[FALL, up, 0, 'ease-in', 1, 0],
-          ...at.map((v, i) => [FALL, v, 0, i % 2 ? 'ease-in' : 'ease-out', 1, offsets[i]])], ms);
-        audio.bounce(hits.length - 1);
-      } else {
-        audio.roll(1.6);
-        await move(scope, el(next), [[FALL, up], [FALL - 30, up + 40, -10], [FALL + 24, up + 80, 10],
-          [FALL - 14, up + 115, -6], [FALL, y]], ms);
-        audio.thud();
-      }
-      // Then it shrinks into its own place in the row, slowly enough to follow.
-      await move(scope, el(next), [[FALL, y], [x, low, 0, undefined, SMALL]], 700);
-      next++;
+      const pair = [next, next + 1].filter(i => i < drops.length);
+      await Promise.all(pair.map(fall));
+      next += pair.length;
       if (next === drops.length) return ctx.win(tree);
-      el(next).classList.remove('away');
+      for (const i of [next, next + 1]) if (i < drops.length) el(i).classList.remove('away');
       busy = false;
       ctx.guide(hint);
     }

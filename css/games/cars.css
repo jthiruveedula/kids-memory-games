@@ -14,7 +14,7 @@
 :is(.g-park, .g-wash, .g-flag) .watch { white-space: nowrap; }
 
 /* Park Pip! The garages are the hero: stacked in a tall stage, side by side in a wide one. */
-.g-park .house { flex: 0 1 24cqh; min-height: 0; width: 100%; }
+.g-park .house { flex: 0 1 18cqh; min-height: 0; width: 100%; }
 .g-park .house .pic { width: 100%; height: 100%; }
 .g-park .lamp { opacity: 0; transition: opacity var(--d-slow) var(--ease-out); }
 .g-park .party { opacity: 0; transition: opacity var(--d-slow) var(--ease-out); }
@@ -34,12 +34,20 @@
 .g-park .shut .door { transform: none; }
 .g-park .sheer.shut .door, .g-park .show-how .door { opacity: 0.55; }
 .g-park .sheer .door .sign { opacity: 0; }
-.g-park .drive { flex: 0 0 4cqh; width: 100%; position: relative; }
+/* The cue sits above the garages; a closed door is waiting, not switched off. */
+.g-park .cue { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: clamp(36px, 7cqh, 64px); padding: 0 var(--s-4); border-radius: var(--r-l); background: var(--c-paper); border: 3px solid var(--a-wood); font-size: clamp(1.1rem, 4cqmin, 1.9rem); font-weight: 700; }
+.g-park .cue .pic { width: 1.8em; height: 1.8em; }
+.g-park .cue:empty { visibility: hidden; }
+.g-park .bay[aria-disabled] { opacity: 1; filter: none; }
+.g-park.turn .cue { border-color: var(--k-amber-deep); border-width: 5px; }
+.g-park.turn .bay:not([aria-disabled]) .door { border: 5px solid var(--k-amber-deep); }
+.g-park .empty { position: absolute; inset: 4%; display: grid; place-items: center; text-align: center; font-size: clamp(1rem, 5cqmin, 1.8rem); font-weight: 700; color: var(--c-ink); }
+.g-park .drive { flex: 0 0 2cqh; width: 100%; position: relative; }
 .g-park .drive::after { content: ''; position: absolute; left: 0; top: 0; width: 24px; height: 16px; border-radius: 0 100% 0 100%; background: var(--a-leaf); opacity: 0; }
 .g-park .drive.drift::after { animation: park-drift 4s var(--ease-in-out) both; }
 @keyframes park-drift { 0% { opacity: 0; transform: translate(0, 0); } 15%, 85% { opacity: 1; } 100% { opacity: 0; transform: translate(80cqw, 8px); } }
 @container (max-aspect-ratio: 1/1) {
-  .g-park .bays { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); width: min(92%, 30rem); }
+  .g-park .bays { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); width: min(100%, 34rem); }
 }
 
 /* Wash, Fuel, GO! One machine: a belt, four kinds of bay, and Pip large in the middle of it. */
@@ -144,4 +152,7 @@
   .g-flag .model .pic { transition: opacity 150ms linear; }
   .g-flag .model .unseen .pic { transform: none; }
   .g-flag .parade { animation: cars-in 150ms linear; }
+}
+@media (min-height: 700px) {
+  .g-park .watch, .g-flag .watch, .g-wash .watch { min-height: 72px; }
 }

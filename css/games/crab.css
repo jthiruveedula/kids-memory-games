@@ -94,3 +94,9 @@
   .g-crab .cr-hint, .g-crab .cr-point-at { animation: none; }
   .g-crab .cr-shell.got .pic, .g-crab .cr-add:active { transform: none; }
 }
+/* Arrow cards grow with the screen; the plan keeps the size the game works out. */
+@media (min-width: 360px) and (min-height: 600px) {
+  .g-crab:not(.wide) .cr-palette .cr-add { width: clamp(var(--card), 18vw, 88px); height: clamp(var(--card), 18vw, 88px); }
+  .g-crab .cr-actions button { min-width: 72px; min-height: 64px; }
+}
+.g-crab:not(.wide) { justify-content: flex-start; }

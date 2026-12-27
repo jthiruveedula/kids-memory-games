@@ -164,3 +164,6 @@
   .g-frogs .frogs-pad.is-point::after,
   .g-frogs .frogs-pad.is-hint .frogs-paw { animation: none; }
 }
+@media (min-height: 700px) {
+  .g-frogs .frogs-again { min-height: 72px; }
+}

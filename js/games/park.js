@@ -1,7 +1,7 @@
 // Park Pip!  Skill: remembering where something went, over a short wait.
 // Core loop: Pip hosts; watch a friend roll into a garage, the covers close, tap the right door.
 // Machine: a row of treehouse garages with sliding covers; each roof has its own colour and shape.
-// Feedback: a wrong door opens on a smiling friend; the right one lights the treehouse.
+// Feedback: a wrong door opens on an empty garage ("Not here!"); the right one lights the treehouse.
 // Ramp: level 0 = 2 doors, sheer cover; level 1 = 3 doors, solid cover, a drifting leaf;
 // level 2 = two friends park and Pip asks for one of them.
 // (This file also holds the small helpers the car games share.)
@@ -76,24 +76,22 @@ export default {
         bays: shuffle(rng, Object.keys(SIGNS)).slice(0, n),
         riders,
         spots: shuffle(rng, Array.from({ length: n }, (_, i) => i)).slice(0, riders.length),
-        peek: shuffle(rng, PALS.filter(p => !riders.includes(p))).slice(0, n),
-        wait: level >= 1 ? 4000 : 2000,
+        wait: level >= 1 ? 2500 : 1500,
         sheer: level < 1,
       };
     });
   },
 
-  verify({ bays, riders, spots, peek, wait, sheer }, level) {
+  verify({ bays, riders, spots, wait, sheer }, level) {
     const n = level >= 1 ? 3 : 2, m = level >= 2 ? 2 : 1;
     if (bays?.length !== n || new Set(bays).size !== n || bays.some(b => !SIGNS[b])) throw new Error('park: wrong garages');
     if (riders?.length !== m || new Set(riders).size !== m || riders.some(p => !PALS.includes(p))) throw new Error('park: unknown rider');
     if (spots?.length !== m || new Set(spots).size !== m || spots.some(s => !Number.isInteger(s) || s < 0 || s >= n)) throw new Error('park: no such door');
-    if (peek?.length !== n || peek.some(p => !PALS.includes(p) || riders.includes(p))) throw new Error('park: wrong friends');
-    if (wait !== (level >= 1 ? 4000 : 2000) || sheer !== level < 1) throw new Error('park: wrong cover');
+    if (wait !== (level >= 1 ? 2500 : 1500) || sheer !== level < 1) throw new Error('park: wrong cover');
     return true;
   },
 
-  mount(ctx, { bays, riders, spots, peek, wait, sheer }) {
+  mount(ctx, { bays, riders, spots, wait, sheer }) {
     const { scope, audio } = ctx;
     const [who] = riders, [spot] = spots;
     let phase = 'watch';
@@ -102,7 +100,7 @@ export default {
     const top = h('div', { class: 'house' }, draw(tree(bays)));
     const inside = bays.map((s, i) => {
       const r = spots.indexOf(i);
-      return r < 0 ? draw(frame(at2(palArt(peek[i]), 0, 0), 100, 120), 'friend unseen') : draw(rider(riders[r]), 'car away rider');
+      return r < 0 ? h('span', { class: 'empty unseen' }, 'Not here!') : draw(rider(riders[r]), 'car away rider');
     });
     const doors = bays.map((s, i) => button(scope, { class: `bay${sheer ? ' sheer' : ''}`, 'aria-label': `${SIGNS[s]} ${s} garage`, 'aria-disabled': 'true' }, el => choose(i, el),
       h('span', { class: 'room' }, inside[i], h('span', { class: 'shutter' }, h('span', { class: 'door' }, draw(badge(s), 'sign')))),
@@ -110,10 +108,26 @@ export default {
     const leaf = h('div', { class: 'drive', 'aria-hidden': 'true' });
     const row = h('div', { class: 'bays' }, doors);
     const pip = host(scope, el => replay(el));
-    const root = h('div', { class: `g g-park doors-${bays.length}` }, top, row, leaf, pip);
+    // What to do now, in a picture and two words: eyes while watching, a down arrow on your turn.
+    const cue = h('div', { class: 'cue', 'aria-hidden': 'true' });
+    const show = (icon, words) => cue.replaceChildren(pic(icon), h('span', {}, words));
+    const root = h('div', { class: `g g-park doors-${bays.length}` }, top, cue, row, leaf, pip);
     ctx.stage.append(root);
     nearTap(scope, root, () => { if (phase !== 'find') busy(ctx, row); });
-    const question = () => `Where is the ${who}? Tap the door.`;
+    const question = () => `Where did the ${who} go? Tap a door.`;
+    const watching = () => {
+      phase = 'watch';
+      root.classList.remove('turn');
+      show('eye', 'Watch…');
+    };
+    const turn = () => {
+      phase = 'find';
+      root.classList.add('turn');
+      show('down', 'Your turn!');
+      ctx.tell(`Your turn! ${question()}`);
+      guide();
+    };
+
     ctx.guide(null);
     play();
 
@@ -127,39 +141,36 @@ export default {
     }
 
     async function play() {
-      ctx.tell(riders[1] ? `Watch the ${who} and the ${riders[1]} park.` : `Watch where the ${who} parks.`);
-      await rest(700);
+      watching();
+      ctx.tell(riders[1] ? `Watch the ${who} and the ${riders[1]}…` : `Watch the ${who}…`);
+      await rest(400);
       spots.forEach(i => inside[i].classList.remove('away'));
       audio.vroom(0.8);
       // drive in, then stay in full view
-      await rest(3600);
+      await rest(2400);
       doors.forEach(d => d.classList.add('shut'));
       audio.thud();
       ctx.tell(`Shh! The ${who} is hiding.`);
       if (!sheer) leaf.classList.add('drift');
       await rest(wait);
       leaf.classList.remove('drift');
-      phase = 'find';
       doors.forEach(d => d.removeAttribute('aria-disabled'));
-      ctx.tell(question());
-      guide();
+      turn();
     }
 
     async function replay(el) {
       if (phase !== 'find') return busy(ctx, el);
-      phase = 'watch';
+      watching();
       ctx.helped();
       ctx.guide(null);
       unpoint([...doors, row]);
       ctx.tell('Watch again.');
       spots.forEach(i => doors[i].classList.remove('shut'));
-      await rest(3000);
+      await rest(2200);
       spots.forEach(i => doors[i].classList.add('shut'));
       audio.thud();
-      await rest(1400);
-      phase = 'find';
-      ctx.tell(question());
-      guide();
+      await rest(900);
+      turn();
     }
 
     function choose(i, el) {
@@ -169,8 +180,8 @@ export default {
         el.setAttribute('aria-disabled', 'true');
         inside[i].classList.remove('unseen');
         ctx.slip(el);
-        const found = spots.includes(i) ? riders[spots.indexOf(i)] : peek[i];
-        ctx.tell(`Peekaboo, ${found}! ${question()}`);
+        const found = riders[spots.indexOf(i)];
+        ctx.tell(found ? `That is the ${found}. ${question()}` : `Not here! ${question()}`);
         scope.after(1800, () => {
           if (phase === 'done') return;
           el.classList.add('shut');
@@ -182,6 +193,8 @@ export default {
       ctx.guide(null);
       unpoint([...doors, row]);
       root.classList.add('won');
+      root.classList.remove('turn');
+      cue.replaceChildren();
       ctx.good(el);
       audio.horn();
       ctx.tell(`You found the ${who}! Lights on!`);

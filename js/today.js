@@ -16,7 +16,8 @@ export function mix(a, b = 0) {
 export const freshSeed = () => mix(Date.now() | 0, Math.floor(Math.random() * 2 ** 31));
 
 // Which games a child of this age may open. The youngest only get the gentle ones.
-export const allowed = size => id => !isBaby(size) || TODDLER.has(id);
+// Until a grown-up has set an age, a child counts as one of the youngest.
+export const allowed = size => id => (size != null && !isBaby(size)) || TODDLER.has(id);
 const fits = size => game => allowed(size)(game.id);
 // Games so alike that a small child sees the same toy twice.
 const ALIKE = [['picnic', 'seesaw'], ['drop', 'ramp'], ['basket', 'wheels', 'roll']];
@@ -58,4 +59,22 @@ export function wave({ own, n, rounds, smooth, top, baby, floor }) {
   if (n + 1 === rounds) return Math.max(Math.min(own, floor), own - 1);
   if (!baby && n === rounds - 2 && smooth >= 2) return Math.min(top, own + 1);
   return own;
+}
+
+// Which of today's places one child has visited. Any order counts.
+const beatKey = (player, day) => `whale:beats:${player}:${day}`;
+const spare = new Map(); // blocked storage: remember for this visit only
+export function beats(player, day, storage = globalThis.localStorage) {
+  let list = spare.get(beatKey(player, day)) ?? [];
+  try { list = JSON.parse(storage.getItem(beatKey(player, day))) ?? list; } catch { /* unreadable: this visit's own list */ }
+  return Array.from({ length: STOPS }, (_, i) => Array.isArray(list) && list.includes(i));
+}
+export function beat(player, day, n, storage = globalThis.localStorage) {
+  const list = beats(player, day, storage).flatMap((done, i) => (done || i === n ? [i] : []));
+  spare.set(beatKey(player, day), list);
+  try {
+    // Only today matters: older days are cleared as the new one is written.
+    for (const key of Object.keys(storage)) if (key.startsWith(`whale:beats:${player}:`) && key !== beatKey(player, day)) storage.removeItem(key);
+    storage.setItem(beatKey(player, day), JSON.stringify(list));
+  } catch { /* full or blocked */ }
 }

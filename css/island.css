@@ -1,0 +1,57 @@
+/* The landing screen: Oona speaks, the story stands in a row, one place is next. */
+.island-view { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto; justify-items: center; gap: var(--s-3); min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom)); background: var(--c-sea); overflow: clip; }
+.island-view > .topbar { justify-self: stretch; }
+.island-scene { position: absolute; inset: 0; z-index: -1; overflow: clip; opacity: .55; }
+.island-scene .map-holder, .island-scene svg { display: block; width: 100%; height: 100%; }
+
+.oona-says { display: flex; align-items: center; gap: var(--s-3); width: min(94%, 34rem); min-height: var(--tap); padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2); border: 0; border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font: inherit; font-size: var(--t-m); line-height: 1.25; text-align: left; box-shadow: 0 3px 0 var(--c-line); cursor: pointer; }
+.oona-face { flex: none; width: 60px; height: 60px; }
+.oona-says > span { min-width: 0; overflow-wrap: anywhere; }
+.oona-text, .oona-says b { display: block; }
+
+.lineup { position: relative; display: flex; justify-content: space-between; align-items: center; width: min(88%, 24rem); margin: 0; padding: var(--s-2) 0; list-style: none; }
+.lineup::before { content: ""; position: absolute; inset: calc(50% - 5px) 40px auto; height: 10px; border-radius: var(--r-pill); background: var(--c-paper); }
+.lineup li { position: relative; }
+.stone { position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border: 5px solid var(--c-paper); border-radius: 50%; background: var(--c-paper-2); cursor: pointer; }
+.stone-art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; }
+.stone-art svg { width: 86%; height: 86%; }
+.lineup .here .stone { border-color: var(--c-action); }
+.lineup .later .stone-art { opacity: .6; }
+.stone .tick, .stone .pim { position: absolute; pointer-events: none; }
+.stone .tick { right: -8px; bottom: -6px; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: var(--c-action); color: var(--c-on-action); }
+.stone .pim { left: 50%; top: -30px; width: 42px; height: 42px; margin-left: -21px; }
+
+.go-place, .rest-place { align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.go-place { max-width: 94%; padding: 0; border: 0; background: none; color: var(--c-on-action); font: inherit; cursor: pointer; }
+.go-art { display: grid; place-items: center; width: clamp(150px, 36vh, 300px); aspect-ratio: 1; border: 6px solid var(--c-paper); border-radius: 50%; background: var(--c-paper-2); overflow: hidden; }
+.go-art svg { width: 84%; height: 84%; }
+.go-art img { width: 100%; height: 100%; object-fit: cover; }
+.go-word { position: relative; display: flex; align-items: center; gap: var(--s-2); max-width: 100%; margin-top: -28px; padding: var(--s-2) var(--s-5); border-radius: var(--r-pill); background: var(--c-action); font-size: var(--t-l); font-weight: 700; line-height: 1.15; }
+.go-word .pic { flex: none; width: 36px; height: 36px; }
+.go-place:active { translate: 0 3px; }
+.rest-place .pic { width: clamp(150px, 36vh, 300px); height: auto; }
+.all-places { max-width: 94%; }
+
+.flowing .pim { animation: pim-hop 700ms var(--ease-in-out) 6; }
+.flowing .go-art { animation: go-swell 1400ms var(--ease-in-out) 3; }
+@keyframes pim-hop { 50% { translate: 0 -10px; } }
+@keyframes go-swell { 50% { scale: 1.04; } }
+.calm .flowing :is(.pim, .go-art) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .flowing :is(.pim, .go-art) { animation: none; } }
+
+@media (max-height: 620px) {
+  .island-view { gap: var(--s-2); }
+  .oona-face { width: 48px; height: 48px; }
+  .oona-says { font-size: var(--t-s); }
+  .stone { width: 72px; height: 72px; }
+  .go-art, .rest-place .pic { width: clamp(110px, 25vh, 150px); }
+}
+/* A phone on its side: the story on the left, the next place on the right. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .island-view { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .island-view > .topbar { grid-column: 1 / -1; }
+  .island-view > .not-saved { grid-column: 1 / -1; }
+  .oona-says, .lineup, .all-places { grid-column: 1; }
+  .go-place, .rest-place { grid-column: 2; grid-row: 2 / 5; }
+  .go-art { width: clamp(110px, 46vh, 220px); }
+}

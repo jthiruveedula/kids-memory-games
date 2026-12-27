@@ -277,7 +277,7 @@ function mount(ctx, puzzle) {
     const W = root.clientWidth, H = root.clientHeight;
     if (!W) return;
     const total = planks.reduce((s, n) => s + Math.max(n, 2.5), 0);
-    const unit = Math.min(H > 480 ? 72 : 44, (W - 72) / gap, (W * (W < 500 ? 2.2 : 1.6)) / total);
+    const unit = Math.min(H > 480 ? 96 : 44, (W - 72) / gap, (W * (W < 500 ? 2.2 : 1.6)) / total);
     let u = Math.max(12, Math.floor(unit));
     root.style.setProperty('--u', `${u}px`);
     // short screens: shrink until the last row of planks is on screen

@@ -101,3 +101,6 @@
   .g-magpie .choice:active { transform: none; }
   .g-magpie .hinting { outline: 3px dashed var(--k-purple); }
 }
+@media (min-height: 700px) {
+  .g-magpie .btn { min-height: 72px; }
+}
