@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { BUNDLE, ROOT, coreSheets, isPicture, published, siteFiles } from '../scripts/site.mjs';
+import { BUNDLE, ROOT, coreSheets, isPage, isPicture, published, siteFiles } from '../scripts/site.mjs';
 import { GAMES, PLAYS } from '../js/games/index.js';
 import { reloadOnUpdate } from '../js/update.js';
 
@@ -79,7 +79,7 @@ test('the offline copy holds every published file and ignores a dead network', a
   const names = [...stores.keys()];
   assert.ok(!names.includes('oona-old') && names.includes('other-app'));
   const mine = stores.get(names.find(n => n.startsWith('oona-')));
-  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js').map(f => `/app/${f}`).sort());
+  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPage(f)).map(f => `/app/${f}`).sort());
   assert.equal(await get('https://x.test/app/?seed=7', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/js/main.js'), 'stored');
   assert.equal(get('https://elsewhere.test/a'), undefined);
@@ -98,9 +98,18 @@ test('the page is published with one stylesheet holding every linked sheet, in o
   }
 });
 
+test('every sheet and script a page links is published', () => {
+  for (const page of files.filter(f => f.endsWith('.html'))) {
+    for (const [, link] of out(page).matchAll(/(?:rel="stylesheet" href|<script[^>]* src)="([^"?]+)/g)) {
+      const f = posix.join(posix.dirname(page), link);
+      assert.ok(files.includes(f), `${page} links ${f}`);
+    }
+  }
+});
+
 test('the worker checks every file against the published bytes', () => {
   const list = JSON.parse(out('sw.js').match(/const FILES = (\{[\s\S]*?\});/)[1]);
-  assert.deepEqual(Object.keys(list), files.filter(f => f !== 'sw.js'));
+  assert.deepEqual(Object.keys(list), files.filter(f => f !== 'sw.js' && !isPage(f)));
   for (const [f, integrity] of Object.entries(list)) assert.equal(integrity, `sha256-${createHash('sha256').update(published(f)).digest('base64')}`, f);
   assert.ok(Object.keys(list).some(isPicture), 'pictures work offline');
 });
@@ -126,6 +135,20 @@ test('a new version reloads the page once, never on first install or mid-round',
   assert.equal(playing.count(), 0);
   playing.route(); playing.route(); playing.take();
   assert.equal(playing.count(), 1);
+});
+
+test('a colouring page is kept once opened, and colouring opens without a network', async () => {
+  let asked = 0;
+  const { stores, get } = await runWorker(async () => { asked++; return { status: 200, clone: () => 'kept' }; });
+  const url = 'https://x.test/app/coloring/pages/bus/lines.webp?v=1';
+  assert.ok(files.some(f => isPage(f) && url.includes(f)));
+  await get(url);
+  assert.equal(await get(url), 'kept');
+  assert.equal(asked, 1);
+  assert.ok(stores.get('coloring-pages-v1').size);
+  assert.equal(await get('https://x.test/app/coloring/', 'navigate'), 'stored');
+  assert.equal(await get('https://x.test/app/coloring/pages/lion/mask.png?v=1'), 'stored');
+  assert.ok(html.includes('href="coloring/"'), 'the front page has a way in');
 });
 
 test('the front page links to every game and loads only the hero early', () => {

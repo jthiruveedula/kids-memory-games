@@ -1,0 +1,42 @@
+// A child's own gallery: one framed picture to a row, newest first.
+import { button, h, hold, pic } from '../../js/engine/dom.js';
+import { icon } from './icons.js';
+import { hang, house, sheet } from './parts.js';
+
+export function gallery(app, scope) {
+  const wall = h('div', { class: 'wall' });
+  const el = h('main', { class: 'screen gallery' }, h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'My Pictures')), wall);
+
+  async function load() {
+    const [framed, going] = await Promise.all([app.gallery.pictures(app.who), app.gallery.unfinished(app.who)]);
+    const rows = [
+      ...going.filter(w => app.catalog.page(w.pageId)).map(w => row(w, 'Painting', 'crayon', () => { app.audio.tap(); app.go(`page/${w.pageId}`); })),
+      ...framed.map(a => row(a, 'Framed', 'frame', () => look(a))),
+    ];
+    wall.replaceChildren(...(rows.length ? rows : [h('div', { class: 'lost' }, pic('whale'), h('p', {}, 'Your pictures will hang here.'))]),
+      button(scope, { class: 'btn wide' }, () => { app.audio.tap(); app.go('pick'); }, icon('pages'), 'Pick a page'));
+  }
+  const row = (a, label, art, act) => button(scope, { class: 'framed-row', 'aria-label': `${a.title}, ${label}` }, act,
+    h('span', { class: 'framed' }, h('img', { src: a.thumb, alt: '', width: 320, height: 240 })), h('span', { class: 'card-name', 'aria-hidden': 'true' }, icon(art), label));
+
+  function look(a) {
+    app.audio.tap(); app.say(a.title);
+    const view = h('canvas', { role: 'img', 'aria-label': a.title });
+    sheet(scope, el, a.title, (sc, close) => {
+      hang(view, a.png).catch(() => view.replaceWith(h('img', { src: a.thumb, alt: a.title })));
+      const tools = h('div', { class: 'row' }, hold(sc, { class: 'btn quiet' }, 3000, () => {
+        tools.replaceChildren(
+          button(sc, { class: 'btn' }, () => download(a), 'Save a copy'),
+          button(sc, { class: 'btn quiet' }, async () => { try { await app.gallery.remove(a.id); } catch (e) { console.warn(e); } close(); load(); }, pic('trash'), 'Take down'));
+      }, pic('lock'), 'Grown-ups: hold'));
+      return [h('div', { class: 'framed' }, view), h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back'))), tools];
+    });
+  }
+  return { el, title: 'My Pictures', ready: load };
+}
+
+function download(a) {
+  const reader = new FileReader();
+  reader.onload = () => h('a', { href: reader.result, download: `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png` }).click();
+  reader.readAsDataURL(a.png);
+}
