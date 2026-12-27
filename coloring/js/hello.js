@@ -1,7 +1,7 @@
 // The way in. Always the same three choices, so it is soon known by heart.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
 import { dayOf } from '../../js/today.js';
-import { blankId, todaysPage } from './catalog.js';
+import { blankId, todaysPage, wanted } from './catalog.js';
 import { grownups } from './grownups.js';
 import { icon } from './icons.js';
 import { card, house } from './parts.js';
@@ -23,9 +23,10 @@ export function hello(app, scope) {
   return {
     el, title: 'Hello',
     async ready() {
-      const [last] = await app.gallery.unfinished(app.who);
-      const page = last && app.catalog.page(last.pageId);
-      if (page) {
+      const mine = await app.gallery.unfinished(app.who);
+      const last = mine.find(w => { const p = app.catalog.page(w.pageId); return p && wanted(p, app.prefs.spooky); });
+      if (last) {
+        const page = app.catalog.page(last.pageId);
         first.replaceChildren(card(app, scope, { ...page, say: welcomeBack(page.title) }, { thumb: last.thumb, words: 'Keep going' }));
       } else {
         const today = app.catalog.page(todaysPage(dayOf(), app.prefs.band, app.catalog.starters, app.prefs.spooky));
