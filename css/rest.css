@@ -1,5 +1,5 @@
 /* Goodnight: deep blue, one sleeping whale, nothing that moves fast. */
-.rest-view { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--s-4); min-height: 100vh; min-height: 100dvh; padding: var(--s-4) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom)); background: var(--c-night); color: var(--c-on-sea); text-align: center; }
+.rest-view { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--s-4); min-height: 100vh; min-height: 100dvh; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) max(var(--s-4), env(safe-area-inset-bottom)) max(var(--s-4), env(safe-area-inset-left)); background: var(--c-night); color: var(--c-on-sea); text-align: center; }
 .sleeper-tap { width: min(100%, 34rem, 66vh); padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .sleeper-art, .sleeper-art svg { display: block; width: 100%; height: auto; }
 .sleeper-art svg { animation: breathe 5s var(--ease-in-out) infinite; transform-origin: 50% 80%; }

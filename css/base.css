@@ -1,6 +1,9 @@
 /* Hallmark · genre: playful · macrostructure: living map · tone: playful · anchor hue: 28 · theme: custom (sunrise cut-paper) · pre-emit critique: P4 H4 E4 S4 R4 V4 */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { overflow-x: clip; }
+/* Every screen keeps clear of a notch or rounded corner at its sides; backgrounds still reach the edge. */
+.trip-view, .island-view, .intro-view, .who-view, .book-view, .grown-view, .shelves-view {
+  padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 html { -webkit-text-size-adjust: 100%; background: var(--c-paper); }
 body { font-family: var(--f-main); font-size: var(--t-s); line-height: 1.4; color: var(--c-ink); background: var(--c-paper); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { line-height: 1.15; overflow-wrap: anywhere; min-width: 0; text-wrap: balance; }
@@ -80,6 +83,19 @@ noscript { display: block; padding: var(--s-5); }
 .bubble-text { flex: 1; min-height: 3.6rem; display: flex; align-items: center; background: var(--c-paper); border-radius: var(--r-l); padding: var(--s-2) var(--s-4); font-size: var(--t-m); line-height: 1.25; }
 .stage-wrap { flex: 1; min-height: 0; position: relative; margin: var(--s-2) var(--s-3); margin-bottom: max(var(--s-2), env(safe-area-inset-bottom)); }
 .stage { position: absolute; inset: 0; }
+/* The child's shells, beside every game. */
+.hoard { display: flex; align-items: center; gap: var(--s-2); }
+.hoard-pile { display: flex; flex-wrap: wrap; align-items: center; padding-left: 12px; }
+.hoard-pile .pic { width: 34px; height: 34px; margin-left: -12px; }
+.hoard-pile .hoard-first { opacity: .35; }
+.hoard-total { font-size: var(--t-l); line-height: 1; font-variant-numeric: tabular-nums; }
+.hoard.grew .hoard-pile .pic:last-child, .hoard.grew .hoard-total { animation: hoard-pop 600ms var(--ease-out); }
+@keyframes hoard-pop { 40% { transform: scale(1.5); } }
+.bubble { flex-wrap: wrap; }
+.bubble .hoard { flex: 1 0 100%; justify-content: center; }
+.between .go-place { min-height: 0; }
+.calm .hoard.grew * { animation: none; }
+
 .g { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }
 .cheer { position: absolute; left: 50%; bottom: var(--s-2); width: max-content; max-width: 94%; translate: -50% 0; padding: var(--s-3) var(--s-5); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-size: var(--t-m); font-weight: 700; text-align: center; border-bottom: 4px solid var(--c-good); opacity: 0; pointer-events: none; }
 .cheer.show { opacity: 1; animation: rise var(--d-mid) var(--ease-out); }
@@ -94,6 +110,8 @@ noscript { display: block; padding: var(--s-5); }
   .trip-bar .rounds { flex: 1; justify-content: center; }
   .bubble { grid-column: 1; grid-row: 2; flex-direction: column-reverse; justify-content: flex-end; align-self: start; }
   .bubble-text { flex: none; width: 100%; }
+  .bubble { flex-wrap: nowrap; }
+  .bubble .hoard { flex: none; }
   .stage-wrap { grid-column: 2; grid-row: 1 / 3; margin-block: var(--s-2); }
 }
 

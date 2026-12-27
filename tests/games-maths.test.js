@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import basket from '../js/games/basket.js';
+import basket, { amountFor, express, value, text, say } from '../js/games/basket.js';
 import picnic from '../js/games/picnic.js';
 import same from '../js/games/same.js';
 import pond, { FLOATS, SINKS } from '../js/games/pond.js';
@@ -8,12 +8,13 @@ import steps from '../js/games/steps.js';
 import { seeded, sample } from '../js/engine/random.js';
 
 const GAMES = [basket, picnic, same, steps];
+GAMES.forEach(g => assert.equal(g.top, 9));
 const build = (game, level, seed) => {
   const rng = seeded(seed * 100 + level);
   return game.make(level, rng, (pool, n) => sample(rng, pool, n));
 };
-const each = (game, fn) => {
-  for (let level = 0; level <= game.top; level++) for (let seed = 1; seed <= 300; seed++) fn(build(game, level, seed), level, seed);
+const each = (game, fn, to = 2) => {
+  for (let level = 0; level <= to; level++) for (let seed = 1; seed <= 300; seed++) fn(build(game, level, seed), level, seed);
 };
 
 // Just enough DOM to mount a game and tap it.
@@ -53,7 +54,7 @@ async function play(game, puzzle, level) {
   };
   game.mount(ctx, puzzle);
   const flush = async () => { do { await tick(); while (timers.length) timers.shift()(); await tick(); } while (timers.length); };
-  for (let turn = 0; turn < 8 && !log.won; turn++) {
+  for (let turn = 0; turn < 40 && !log.won; turn++) {
     await flush();
     log.hint?.(1); log.hint?.(2); log.hint?.(3);
     // The third hint marks the answer: tapping it must always move the game on.
@@ -72,7 +73,7 @@ const clean = (game, text) => assert.doesNotMatch(text, /[0-9+=?]{2}|[0-9+=]|und
 
 for (const game of GAMES) {
   test(`${game.id}: fields, pictures and words`, () => {
-    assert.equal(game.top, 2);
+    assert.equal(game.top, 9);
     assert.equal(game.family, 'maths');
     assert.equal(game.voice, 'maths');
     assert.equal(game.paper, 'maths');
@@ -88,11 +89,11 @@ for (const game of GAMES) {
       const copy = JSON.parse(JSON.stringify(p));
       assert.deepEqual(copy, p);
       assert.equal(game.verify(copy, level), true);
-    });
+    }, game.top);
   });
 
   test(`${game.id}: plays to one win in at most five taps, with no digits`, async () => {
-    for (let level = 0; level <= game.top; level++) for (let seed = 1; seed <= 40; seed++) {
+    for (let level = 0; level <= 2; level++) for (let seed = 1; seed <= 40; seed++) {
       const out = await play(game, build(game, level, seed), level);
       assert.equal(out.won, 1);
       assert.equal(out.slips, 0);
@@ -184,4 +185,41 @@ test('pond: endless free play, seeded, 12 layouts at level 0 and 30 above', () =
     assert.ok(seen.size >= (level ? 30 : 12), `${level}: ${seen.size}`);
   }
   assert.throws(() => pond.verify({ things: [] }, 0));
+});
+
+// Levels 3 to 9: every round has one right answer, checked here with its own arithmetic.
+const work = ({ f, a, b, c }) => ({ n: () => a, add: () => a + b, sub: () => a - b, bond: () => b - a, times: () => a * b,
+  two: () => a * b + c, part: () => c * a / b, pct: () => a * b / 100, unk: () => (c - b) / a, ratio: () => a * c / b })[f]();
+const LIMIT = [0, 0, 0, 20, 20, 100, 100, 130, 130, 130];
+const UP = [3, 4, 5, 6, 7, 8, 9];
+
+test('sums: whole, exact and in range for every level', () => {
+  for (const level of UP) for (let seed = 1; seed <= 3000; seed++) {
+    const rng = seeded(seed), want = amountFor(level, rng), e = express(rng, level, want);
+    assert.equal(work(e), want, JSON.stringify(e));
+    assert.equal(value(e), want);
+    assert.ok(Number.isInteger(want) && want >= 2 && want <= LIMIT[level]);
+    assert.doesNotMatch(`${text(e)} ${say(e)}`, /undefined|NaN/);
+  }
+});
+
+test('levels 3 to 9 play to one win with no slips, and never repeat a choice', async () => {
+  for (const game of GAMES) for (const level of UP) for (let seed = 1; seed <= 40; seed++) {
+    const p = build(game, level, seed);
+    if (game === picnic) assert.notEqual(work(p.piles[0]), work(p.piles[1]));
+    if (game === same) {
+      const all = p.choices.map(work);
+      assert.equal(new Set(all).size, 3);
+      assert.equal(all.filter(n => n === work(p.target)).length, 1);
+    }
+    if (game === steps) {
+      assert.equal(new Set(p.tray).size, 4);
+      p.seq.forEach((n, i) => i && assert.equal(n, p.seq[i - 1] * p.mul + p.add));
+      if (level === 7) assert.ok(Math.min(...p.seq) < 0 && Math.max(...p.seq) > 0);
+    }
+    const out = await play(game, p, level);
+    assert.equal(out.won, 1, `${game.id} ${level} ${seed}`);
+    assert.equal(out.slips, 0);
+    out.said.forEach(t => assert.doesNotMatch(t, /undefined|NaN|object Object/));
+  }
 });

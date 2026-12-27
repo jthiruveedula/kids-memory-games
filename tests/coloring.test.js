@@ -6,11 +6,13 @@ import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
-import { SETS, blankId, fresh, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
+import { SETS, allowed as mayOpen, blankId, fresh, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
 import { KINDS, drawnId, readId, sketch } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
 import { Prefs } from '../coloring/js/prefs.js';
+import { hello } from '../coloring/js/hello.js';
+import { Scope } from '../js/engine/scope.js';
 import { BOX, MODELS, REACH, SEEN, VIEWS, picture, reach, share, view } from '../coloring/js/models.js';
 import { clean, homeward, isTap, nextView } from '../coloring/js/turn.js';
 import { EARTH, MAGIC, NIGHT, PASTEL, families, festival, isMagic, tray } from '../coloring/js/palette.js';
@@ -467,4 +469,105 @@ test('only real colours on real parts come back from storage', () => {
   const { pip } = MODELS;
   assert.deepEqual(clean(pip, { body: '#12aBcd', cabin: 'red" onload="x', nose: '#112233', doors: 4 }), { body: '#12aBcd' });
   assert.deepEqual(clean(pip, null), {});
+});
+
+test('a page opens only when it suits the band and the family wants it', () => {
+  const easy = { tier: 1 }, hard = { tier: 2 }, eek = { tier: 1, spooky: true };
+  for (const band of ['A', 'B', 'C']) {
+    assert.equal(mayOpen(easy, { band, spooky: false }), true);
+    assert.equal(mayOpen(hard, { band, spooky: false }), band !== 'A');
+    assert.equal(mayOpen(eek, { band, spooky: false }), false);
+    assert.equal(mayOpen(eek, { band, spooky: true }), true);
+    assert.equal(mayOpen({ blank: true }, { band, spooky: false }), true);
+    assert.equal(mayOpen(null, { band, spooky: true }), false);
+  }
+  assert.equal(mayOpen({ tier: 2, spooky: true }, { band: 'A', spooky: true }), false);
+});
+
+const prefsFor = (size, saved, store = disk(saved ? { 'coloring:v1:p': JSON.stringify(saved) } : {})) =>
+  new Prefs(store, 'p', size === 'two' || size === 'three', size);
+
+test('tools and spooky pages start by age', () => {
+  const bands = { two: 'A', three: 'A', little: 'B', middle: 'B', big: 'C', teen: 'C' };
+  for (const [size, band] of Object.entries(bands)) {
+    assert.equal(prefsFor(size).band, band, size);
+    assert.equal(prefsFor(size).spooky, !['two', 'three'].includes(size), size);
+  }
+});
+
+test('a saved default is not a parent choice, and a choice stays', () => {
+  const old = { band: 'A', spooky: true, done: 2 };
+  assert.equal(prefsFor('two', old).spooky, false);
+  assert.equal(prefsFor('big', { band: 'B', spooky: true }).band, 'C');
+  assert.equal(prefsFor('big', { band: 'A' }).band, 'A', 'differs from the old default, so it was chosen');
+  assert.equal(prefsFor('little', { spooky: false }).spooky, false);
+
+  const store = disk();
+  const first = prefsFor('two', null, store);
+  first.finished();
+  assert.equal(prefsFor('big', null, store).band, 'C', 'saving does not fix the default');
+  assert.equal(prefsFor('big', null, store).spooky, true);
+  first.set('spooky', true);
+  first.set('band', 'A');
+  assert.equal(prefsFor('two', null, store).spooky, true);
+  assert.equal(prefsFor('big', null, store).band, 'A');
+});
+
+// Only as much of a page as the way in and its sheets need.
+function fakePage(t) {
+  class El {
+    attrs = {}; kids = []; on = {}; className = ''; textContent = ''; value = ''; isConnected = true;
+    style = { setProperty() {} };
+    classList = { add: c => { this.className += ` ${c}`; }, remove() {} };
+    constructor(tag) { this.tag = tag; }
+    setAttribute(k, v) { this.attrs[k] = String(v); }
+    append(...kids) { for (const k of kids) { if (k instanceof El) k.parent = this; this.kids.push(k); } }
+    replaceChildren(...kids) { this.kids = []; this.append(...kids); }
+    remove() { this.parent.kids = this.parent.kids.filter(k => k !== this); }
+    addEventListener(type, fn) { (this.on[type] ??= []).push(fn); }
+    removeEventListener(type, fn) { this.on[type] = (this.on[type] ?? []).filter(f => f !== fn); }
+    fire(type) { for (const fn of [...this.on[type] ?? []]) fn({ target: this, preventDefault() {} }); }
+    focus() {}
+    all() { return [this, ...this.kids.flatMap(k => (k instanceof El ? k.all() : []))]; }
+    get text() { return this.textContent + this.kids.map(k => (k instanceof El ? k.text : k)).join(''); }
+  }
+  const before = globalThis.document;
+  globalThis.document = { createElement: tag => new El(tag), activeElement: null };
+  t.after(() => { globalThis.document = before; });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+}
+
+test('another child is chosen only past the hold and the question, and no nickname is spoken', t => {
+  fakePage(t);
+  const said = [], profiles = [{ id: 'a', name: 'Pip', avatar: 'whale' }, { id: 'b', name: 'Momo', avatar: 'bus' }];
+  let picked = 'a';
+  const app = { who: 'a', store: { profiles, select: id => { picked = id; } }, meet() {}, go() {}, say: s => said.push(s), audio: { tap() {} } };
+  const { el } = hello(app, new Scope());
+  const named = name => el.all().find(e => e.attrs['aria-label'] === name);
+  assert.ok(named('Pip') && !named('Momo'), 'only the child who is painting shows');
+  named('Pip').fire('click');
+
+  const swap = el.all().find(e => /change who is painting/.test(e.attrs['aria-label']));
+  swap.fire('click');
+  swap.fire('pointerdown'); t.mock.timers.tick(2999); swap.fire('pointerup');
+  assert.ok(!el.all().some(e => e.className === 'gate'), 'a short press does nothing');
+  swap.fire('pointerdown'); t.mock.timers.tick(3000);
+  assert.ok(!named('Momo'), 'the hold alone shows nobody');
+
+  const [a, b] = el.all().find(e => e.tag === 'label').textContent.match(/\d+/g).map(Number);
+  el.all().find(e => e.tag === 'input').value = String(a * b);
+  el.all().find(e => e.tag === 'button' && e.text === 'Open').fire('click');
+  named('Momo').fire('click');
+  assert.equal(picked, 'b');
+  assert.deepEqual(said, ['Hello!', 'Hello!']);
+});
+
+test('the grown-ups sheet asks its question before it shows any setting', t => {
+  fakePage(t);
+  const app = { who: 'a', store: { profiles: [] }, go() {}, say() {}, audio: { tap() {} } };
+  const { el } = hello(app, new Scope());
+  const hold = el.all().find(e => e.attrs['aria-label']?.startsWith('Grown-ups'));
+  hold.fire('pointerdown'); t.mock.timers.tick(3000);
+  assert.ok(el.all().some(e => e.tag === 'input'));
+  assert.ok(!el.all().some(e => e.tag === 'h3'), 'no settings yet');
 });

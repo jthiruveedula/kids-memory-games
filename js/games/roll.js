@@ -3,14 +3,27 @@
 // Machine: two slopes that meet; nothing is ever hidden, so together is what you see.
 // Feedback: each apple in the meadow lights and rings as it is counted.
 // Ramp: level 0 just rolls, up to three; level 1 picks of two pictures, level 2 of three (one more, one fewer).
+// 3 to 9 roll crates and sums: add, take away, equal groups, parts, below zero, and a missing sack at 9.
 import { h, pic, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
-import { hop, unhint, heard, apples, unlike, FRUIT, WORDS } from './basket.js';
+import { hop, hints, unhint, heard, apples, unlike, FRUIT, WORDS, TOP, value, text, say, signed, express, amountFor, amount, near } from './basket.js';
 import { answer, point, wiggle } from './drop.js';
 
 export const SPLITS = [[1, 1], [1, 2], [2, 1]];
+
+// What each hill holds at levels 3 to 8. A minus on the right hill takes away.
+function loads(level, rng) {
+  const n = a => ({ f: 'n', a });
+  if (level === 3) return [n(int(rng, 3, 10)), n(int(rng, 2, 10))];
+  if (level === 4) return rng() < 0.5 ? [n(int(rng, 5, 12)), n(int(rng, 2, 8))] : [n(int(rng, 11, 20)), n(-int(rng, 2, 9))];
+  const sum = () => express(rng, level, amountFor(level, rng));
+  if (level === 7) return [sum(), n(-int(rng, 20, 70))];
+  return [sum(), rng() < 0.5 ? sum() : n(int(rng, 5, 40))];
+}
+// The total the child picks; at level 9 it is the number in one sack.
+const answerTo = ({ hills, sum }) => sum ? value(sum) : value(hills[0]) + value(hills[1]);
 
 export default {
   id: 'roll',
@@ -19,7 +32,7 @@ export default {
   skill: 'Shows that two little groups put together make one bigger group.',
   tip: 'Put your apples and mine in one bowl, and count them all together.',
   free: false,
-  top: 2,
+  top: TOP,
   family: 'maths',
   voice: 'maths',
   paper: 'maths',
@@ -31,6 +44,12 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'roll', () => {
+      if (level >= 3) {
+        const round = level >= 9 ? { food: one(rng, FRUIT), sum: { f: 'unk', a: int(rng, 2, 6), b: int(rng, 1, 12) } } : { food: one(rng, FRUIT), hills: loads(level, rng) };
+        if (round.sum) round.sum.c = round.sum.a * int(rng, 2, 12) + round.sum.b;
+        const v = answerTo(round);
+        return { ...round, choices: near(rng, v, 3, level === 7 ? -100 : 0) };
+      }
       const groups = [...SPLITS[int(rng, 0, SPLITS.length - 1)]];
       // Where each waiting apple rests on its slope (0 high, 1 middle, 2 low).
       const rest = groups.map(n => n === 1 ? [int(rng, 0, 2)] : [0, 2]);
@@ -42,8 +61,13 @@ export default {
     });
   },
 
-  verify({ food, groups, rest, choices }, level) {
+  verify({ food, groups, rest, choices, hills, sum }, level) {
     if (!FRUIT.includes(food)) throw new Error('roll: unknown food');
+    if (level >= 3) {
+      const v = answerTo({ hills, sum });
+      if (!Number.isInteger(v) || choices.length !== 3 || new Set(choices).size !== 3 || !choices.includes(v)) throw new Error('roll: missing answer');
+      return true;
+    }
     if (!SPLITS.some(([a, b]) => a === groups[0] && b === groups[1]) || groups.length !== 2) throw new Error('roll: groups are wrong');
     if (rest?.length !== 2 || rest.some((r, i) => r.length !== groups[i] || r.some(p => ![0, 1, 2].includes(p)))) throw new Error('roll: apples misplaced');
     if (level < 1) { if (choices !== null) throw new Error('roll: scored too early'); return true; }
@@ -53,7 +77,9 @@ export default {
     return true;
   },
 
-  mount(ctx, { food, groups, rest, choices }) {
+  mount(ctx, puzzle) {
+    if (ctx.level >= 3) return crateRoll(ctx, puzzle);
+    const { food, groups, rest, choices } = puzzle;
     const { scope, audio } = ctx;
     const total = groups[0] + groups[1];
     let rolled = 0, done = false, buttons = [];
@@ -140,3 +166,60 @@ export default {
     }
   },
 };
+
+function crateRoll(ctx, puzzle) {
+  const { scope, audio } = ctx;
+  const { food, hills, sum, choices } = puzzle;
+  const total = answerTo(puzzle);
+  // What is written on each hill and how it is read.
+  const parts = sum ? [{ text: `${sum.a} × ?`, say: `${sum.a} sacks` }, { text: `+ ${sum.b}`, say: `${sum.b} loose ones` }]
+    : hills.map((e, i) => e.f === 'n' && e.a < 0 ? { text: `take away ${-e.a}`, say: `take away ${-e.a}` }
+      : { text: e.f === 'n' ? '' : `${i ? '+ ' : ''}${text(e)}`, say: say(e), load: e.f === 'n' ? e.a : null });
+  const show = p => p.load != null ? amount(p.load, food) : h('b', {}, p.text);
+  const question = sum ? 'How many are in one sack?' : 'How many are there now?';
+  let rolled = 0, done = false;
+  const used = new Set();
+  const meadow = h('div', { class: 'meadow' }, sum && h('b', { class: 'goal' }, `makes ${sum.c}`));
+  const buttons = parts.map((p, i) => button(scope, { class: `hill ${i ? 'right' : 'left'}`, 'aria-label': p.say }, roll,
+    h('span', { class: 'group' }, show(p))));
+  const picks = choices.map(n => button(scope, { class: 'choice', 'aria-label': signed(n).replace('−', 'minus ') }, el => choose(n, el), h('b', {}, signed(n))));
+  const top = h('div', { class: 'chutes' }, buttons);
+  const root = h('div', { class: 'g g-roll sums' }, top, h('div', { class: 'basin' }, meadow));
+  ctx.stage.append(root);
+  ctx.tell('Tap each hill. Let them roll together.');
+  hints(ctx, () => done ? { target: null } : rolled < 2
+    ? { target: buttons[used.has(buttons[0]) ? 1 : 0], say: 'Tap this hill.' }
+    : { target: picks[choices.indexOf(total)], gesture: picks[0], answer: true, others: picks.filter((b, i) => choices[i] !== total), say: `It is ${total}. Tap it.` });
+
+  function roll(el) {
+    if (used.has(el)) return wiggle(ctx, el);
+    used.add(el);
+    unhint(buttons);
+    audio.tap();
+    audio.roll(0.8);
+    const p = parts[buttons.indexOf(el)];
+    const thing = h('span', { class: 'landed' }, show(p));
+    meadow.append(thing);
+    hop(el.firstElementChild, thing);
+    el.firstElementChild.classList.add('gone');
+    if (++rolled < 2) return ctx.tell(`${p.say}. And the other hill.`);
+    top.replaceChildren(...picks);
+    top.className = 'choices';
+    ctx.tell(`${parts[0].say}, ${sum ? 'and ' : 'then '}${parts[1].say}${sum ? `, make ${sum.c}` : ''}. ${question}`);
+  }
+
+  function choose(n, el) {
+    if (done) return wiggle(ctx, el);
+    if (n !== total) {
+      ctx.slip(el);
+      return ctx.tell(question);
+    }
+    done = true;
+    ctx.guide(null);
+    unhint(picks);
+    el.classList.add('chosen');
+    ctx.tell(`Yes! ${signed(total).replace('−', 'minus ')}.`);
+    ctx.good(el);
+    heard(scope, 900).then(() => ctx.win(el));
+  }
+}

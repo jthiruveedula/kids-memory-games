@@ -21,6 +21,14 @@ const HOME = { type: 'triangle', partials: [[1, 1], [.5, .4]], ring: 1 };
 export const MOTIFS = { home: [0, 2, 3, 5], cars: [3, 3, 5, 7], maths: [0, 1, 2, 4], physics: [5, 3, 1, 0], colour: [2, 4, 3, 7] };
 export const pitch = i => SCALE[i % SCALE.length] * 2 ** Math.min(2, Math.floor(i / SCALE.length)); // climbs, never wraps down
 
+// A voice on the device comes first. Only without one does an online voice read, and it may send
+// the line to the browser's speech service, so spoken lines never hold a child's nickname.
+export function pickVoice(voices) {
+  const en = voices.filter(v => /^en\b/i.test(v.lang ?? ''));
+  const near = en.filter(v => v.localService);
+  return near.find(v => /samantha|karen|moira|serena|zira|aria/i.test(v.name)) ?? near[0] ?? en[0] ?? null;
+}
+
 export class Audio {
   #ctx = null; #voice = null; #out = null; #bus = null; #timbre = HOME; #family = 'home';
   constructor(settings) {
@@ -28,8 +36,7 @@ export class Audio {
     const synth = globalThis.speechSynthesis;
     if (synth) {
       const choose = () => {
-        const en = synth.getVoices().filter(v => v.lang?.startsWith('en') && v.localService);
-        this.#voice = en.find(v => /samantha|karen|moira|serena|zira|aria/i.test(v.name)) ?? en[0] ?? null;
+        this.#voice = pickVoice(synth.getVoices());
       };
       choose();
       synth.addEventListener?.('voiceschanged', choose);
@@ -97,6 +104,7 @@ export class Audio {
     this.tone(98, 2.8, { type: 'sine', gain: 0.16, slide: 1.5 });
     this.tone(147, 2.4, { type: 'sine', gain: 0.08, slide: 0.75, delay: 1.6 });
   }
+  // True only when a voice is known to be there, so games also show the way when it may stay silent.
   get canSay() { return Boolean(this.#voice && this.settings.voice && this.settings.sound); }
   // Stops talk and fades whatever is still ringing or waiting to ring; the next sound starts fresh.
   hush() {
@@ -109,11 +117,11 @@ export class Audio {
   }
   say(text) {
     const synth = globalThis.speechSynthesis;
-    // Voices that are not on this device would send the text to a speech server, so without one we stay quiet.
-    if (!synth || !this.#voice || !this.settings.voice || !this.settings.sound) return;
+    // With no English voice listed, the browser still gets the words and uses whatever it has.
+    if (!synth || !this.settings.voice || !this.settings.sound) return;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
-    u.voice = this.#voice;
+    if (this.#voice) u.voice = this.#voice;
     u.lang = 'en-US';
     u.rate = 0.92;
     u.pitch = 1.1;

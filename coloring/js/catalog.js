@@ -37,6 +37,8 @@ const FESTIVE_DAYS = [-4, -2, 0];
 /** Whether this family wants to see the page at all. */
 export const wanted = (page, spooky) => spooky || !page.spooky;
 const suits = (page, band) => band !== 'A' || page.tier === 1;
+/** May this child open the page? Every list, the resume card and the address bar ask here. */
+export const allowed = (page, { band, spooky }) => !!page && (!!page.blank || (suits(page, band) && wanted(page, spooky)));
 
 /** The same page all day long, and a different one tomorrow. */
 export function todaysPage(day, band, starters = [], spooky = true) {

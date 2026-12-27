@@ -4,7 +4,7 @@
 // Feedback: each apple rings a higher note and is counted aloud.
 // Ramp: 0 places show one or two; 1 places, one to three, tick; 2 a picture card instead of places.
 import { h, draw, pic, button, nudge } from '../engine/dom.js';
-import { int, one } from '../engine/random.js';
+import { int, one, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
 
@@ -86,6 +86,102 @@ export const unhint = els => { for (const el of els) el.classList.remove('faded'
 
 const SUPPLY = [3, 4, 5];
 
+// Numbers for older children (levels 3 to 9), shared by the maths games. A sum is a small record
+// such as {f:'times', a:3, b:4}; value() works it out, text() writes it and say() reads it aloud.
+// 3-4 add, bonds, take away; 5-6 tables, halves and quarters; 7 two steps; 8 fractions and percent; 9 unknowns and ratios.
+export const TOP = 9;
+const FORMS = [null, null, null, ['add', 'bond'], ['add', 'sub', 'bond'], ['times'], ['times', 'part'], ['two'], ['pct', 'part'], ['unk', 'ratio']];
+export function value({ f, a, b, c }) {
+  if (f === 'n') return a;
+  if (f === 'add') return a + b;
+  if (f === 'sub') return a - b;
+  if (f === 'bond') return b - a;
+  if (f === 'times') return a * b;
+  if (f === 'two') return a * b + c;
+  if (f === 'part') return c * a / b;
+  if (f === 'pct') return a * b / 100;
+  if (f === 'unk') return (c - b) / a;
+  if (f === 'ratio') return a * c / b;
+  throw new Error('unknown sum');
+}
+export const signed = n => (n < 0 ? `−${-n}` : `${n}`);
+export function text({ f, a, b, c }) {
+  return {
+    n: () => signed(a), add: () => `${a} + ${b}`, sub: () => `${a} − ${b}`, bond: () => `${a} + ? = ${b}`,
+    times: () => `${a} × ${b}`, two: () => `${a} × ${b} ${c < 0 ? '−' : '+'} ${Math.abs(c)}`,
+    part: () => `${a}/${b} of ${c}`, pct: () => `${a}% of ${b}`,
+    unk: () => `${a} × ? + ${b} = ${c}`, ratio: () => `${a} : ${b} = ? : ${c}`,
+  }[f]();
+}
+const PART = { '1/2': 'half', '1/4': 'a quarter', '3/4': 'three quarters', '1/3': 'a third', '2/3': 'two thirds', '1/5': 'a fifth' };
+export function say(e) {
+  const { f, a, b, c } = e;
+  return {
+    n: () => (a < 0 ? `minus ${-a}` : `${a}`), add: () => `${a} and ${b} more`, sub: () => `${a} take away ${b}`,
+    bond: () => `what goes with ${a} to make ${b}`, times: () => `${a} groups of ${b}`,
+    two: () => `${a} groups of ${b}, ${c < 0 ? 'take away' : 'and'} ${Math.abs(c)}${c < 0 ? '' : ' more'}`,
+    part: () => `${PART[`${a}/${b}`]} of ${c}`, pct: () => `${a} percent of ${b}`,
+    unk: () => `${a} sacks and ${b} loose make ${c}. How many in one sack`,
+    ratio: () => `${a} to ${b} is the same as what to ${c}`,
+  }[f]();
+}
+
+// A number that suits the level. Tables from level 5, so it has factors.
+export const amountFor = (level, rng) => level === 3 ? int(rng, 6, 20) : level === 4 ? int(rng, 4, 15)
+  : level < 7 ? int(rng, 2, 10) * int(rng, 2, 10) : level === 7 ? int(rng, 8, 60) : level === 8 ? int(rng, 3, 30) : int(rng, 2, 20);
+
+// A sum of this level that comes to v (v at least 2).
+export function express(rng, level, v) {
+  const f = one(rng, FORMS[level]);
+  if (f === 'add') { const a = int(rng, 1, v - 1); return { f, a, b: v - a }; }
+  if (f === 'sub') { const b = int(rng, 1, Math.max(1, Math.min(9, 20 - v))); return { f, a: v + b, b }; }
+  if (f === 'bond') { const a = int(rng, 1, 10); return { f, a, b: a + v }; }
+  if (f === 'two') {
+    const a = int(rng, 2, 5);
+    let b = Math.max(1, Math.round(v / a) + int(rng, -1, 1));
+    if (a * b === v) b++;
+    return { f, a, b, c: v - a * b };
+  }
+  if (f === 'part') {
+    const fits = (level < 7 ? [[1, 2], [1, 4]] : [[1, 2], [1, 4], [3, 4], [1, 3], [2, 3], [1, 5]])
+      .filter(([a, b]) => v % a === 0 && v / a * b <= 100);
+    if (fits.length) { const [a, b] = one(rng, fits); return { f, a, b, c: v / a * b }; }
+  }
+  if (f === 'pct') { const a = one(rng, [10, 20, 25, 50, 75].filter(p => v * 100 % p === 0 && v * 100 / p <= 300).concat(50)); return { f, a, b: v * 100 / a }; }
+  if (f === 'unk') { const a = int(rng, 2, 6), b = int(rng, 1, 12); return { f, a, b, c: a * v + b }; }
+  if (f === 'ratio') {
+    const k = one(rng, Array.from({ length: v - 1 }, (_, i) => i + 2).filter(k => v % k === 0));
+    let b = int(rng, 2, 9);
+    if (b === v / k) b++;
+    return { f, a: v / k, b, c: b * k };
+  }
+  const pairs = [];
+  for (let a = 2; a <= 10; a++) if (v % a === 0 && v / a >= 2 && v / a <= 12) pairs.push([a, v / a]);
+  if (!pairs.length) { const a = int(rng, 1, v - 1); return { f: 'add', a, b: v - a }; }
+  const [a, b] = one(rng, pairs);
+  return { f: 'times', a, b };
+}
+
+// `n` different whole numbers, the answer among them and the others close by.
+export function near(rng, answer, n = 3, least = 0) {
+  const out = new Set([answer]);
+  const span = Math.max(3, Math.min(10, Math.round(Math.abs(answer) / 5)));
+  while (out.size < n) {
+    const v = answer + (rng() < 0.3 && Math.abs(answer) >= 12 ? 10 : int(rng, 1, span)) * (rng() < 0.5 ? -1 : 1);
+    if (v >= least) out.add(v);
+  }
+  return shuffle(rng, [...out]);
+}
+
+// A big number as crates of ten and loose ones, never dozens of little pictures.
+export const amount = (n, food = 'apple') => h('span', { class: 'amount', role: 'img', 'aria-label': `${n} ${food}s` },
+  h('b', { class: 'total', 'aria-hidden': 'true' }, `${n}`),
+  h('span', { class: 'crates', 'aria-hidden': 'true' },
+    Array.from({ length: Math.floor(n / 10) }, () => h('i', { class: 'crate' }, '10')),
+    Array.from({ length: n % 10 }, () => h('i', { class: 'unit' }))));
+
+const CRATES = [10, 5, 1];
+
 export default {
   id: 'basket',
   title: "Elephant's Basket",
@@ -93,7 +189,7 @@ export default {
   skill: 'Practises counting out one, two or three. After the first rounds, your child says when it is enough.',
   tip: 'At snack time ask for two grapes, and count them into a hand together.',
   free: false,
-  top: 2,
+  top: TOP,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -106,6 +202,7 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'basket', () => {
+      if (level >= 3) return { food: one(rng, FRUIT), sum: express(rng, level, amountFor(level, rng)) };
       const supply = SUPPLY[level];
       return {
         food: one(rng, FRUIT), want: int(rng, 1, level < 1 ? 2 : 3), supply,
@@ -115,14 +212,21 @@ export default {
     });
   },
 
-  verify({ food, want, supply, lift }, level) {
+  verify({ food, want, supply, lift, sum }, level) {
+    if (level >= 3) {
+      const v = value(sum);
+      if (!FRUIT.includes(food) || !Number.isInteger(v) || v < 2 || v > 100) throw new Error('basket: wrong sum');
+      return true;
+    }
     if (!FRUIT.includes(food)) throw new Error('basket: unknown food');
     if (![1, 2, 3].includes(want) || (level < 1 && want > 2)) throw new Error('basket: wrong number wanted');
     if (supply !== SUPPLY[level] || lift?.length !== supply) throw new Error('basket: wrong supply');
     return true;
   },
 
-  mount(ctx, { food, want, supply, lift }) {
+  mount(ctx, puzzle) {
+    if (ctx.level >= 3) return fill(ctx, puzzle);
+    const { food, want, supply, lift } = puzzle;
     const { scope, audio, level } = ctx;
     const tick = level >= 1; // the child says when it is enough
     const card = level >= 2; // no places to fill: a picture shows how many
@@ -181,3 +285,63 @@ export default {
     }
   },
 };
+
+// Levels 3 and up: the card says how many; load the basket with crates of ten, five and one, then tap the tick.
+function fill(ctx, { food, sum }) {
+  const { scope, audio } = ctx;
+  const want = value(sum);
+  const load = [];
+  let got = 0, over = false;
+  const basket = h('div', { class: 'load', role: 'status' }, amount(0, food));
+  const crates = CRATES.map(n => button(scope, { class: 'item crate-pick', 'aria-label': `Add ${n} ${food}${n > 1 ? 's' : ''}` },
+    () => add(n), h('b', {}, `+${n}`), pic(food)));
+  const back = button(scope, { class: 'back-out', 'aria-label': 'Take the last one back' }, takeBack, '↶');
+  const done = button(scope, { class: 'enough', 'aria-label': 'That is enough' }, finish, pic('check'));
+  const root = h('div', { class: 'g g-basket sums' },
+    h('p', { class: 'sum-card', 'aria-label': say(sum) }, text(sum)),
+    h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket),
+    h('div', { class: 'supply' }, crates, back, done));
+  ctx.stage.append(root);
+  const q = say(sum);
+    const ask = `${q[0].toUpperCase()}${q.slice(1)}? Fill, then tick.`;
+  ctx.tell(ask);
+  hints(ctx, () => {
+    if (over) return { target: null };
+    if (got === want) return { target: done, answer: true, say: 'That is just right. Tap the tick.' };
+    if (got > want) return { target: back, say: 'Too many. Take one back.' };
+    const i = CRATES.findIndex(n => n <= want - got);
+    return { target: crates[i], say: `You need ${want}. Add ${CRATES[i]}.` };
+  });
+  function show() {
+    unhint([...crates, back, done]);
+    basket.replaceChildren(amount(got, food));
+    ctx.tell(`${got}.`);
+  }
+  function add(n) {
+    if (over || got + n > 120) return wiggle(ctx, basket);
+    got += n;
+    load.push(n);
+    audio.tap();
+    count(audio, load.length % 8 || 8);
+    show();
+  }
+  function takeBack() {
+    if (over || !load.length) return wiggle(ctx, back);
+    got -= load.pop();
+    audio.soft();
+    show();
+  }
+  function finish() {
+    if (over) return wiggle(ctx, done);
+    if (got !== want) {
+      ctx.slip(done);
+      return ctx.tell(got < want ? 'Not yet. A few more.' : 'A bit too many. Take some back.');
+    }
+    over = true;
+    ctx.guide(null);
+    unhint([...crates, back, done]);
+    ctx.tell(`${want} ${food}s. Thank you!`);
+    root.classList.add('done');
+    heard(scope, 900).then(() => ctx.win(basket));
+  }
+}

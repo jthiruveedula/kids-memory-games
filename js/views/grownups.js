@@ -1,10 +1,11 @@
 // For parents: what each game practises, settings, players and backups.
 import { button, h, hold, pic } from '../engine/dom.js';
-import { gameOf, isBaby, isCalm, isMisty } from '../engine/keeper.js';
+import { gameOf, isBaby, isCalm, isMisty, score } from '../engine/keeper.js';
 import { PLAYS } from '../games/index.js';
 import { seeded } from '../engine/random.js';
 import { friends } from '../rest.js';
 import { NOT_SAVING } from './island.js';
+import { gate } from '../gate.js';
 import { profileForm } from './who.js';
 
 // Shells mark words read, bottles words spelled; older saves used one prefix for both.
@@ -43,35 +44,6 @@ export function grownups(view, scope, app) {
   const who = { home: app.store.current };
   scope.add(() => { if (app.store.profiles.some(p => p.id === who.home)) app.store.select(who.home); });
   gate(body, scope, () => { dashboard(body, scope, app, who); heading.focus(); });
-}
-
-function gate(body, scope, open) {
-  const sc = scope.child();
-  const from = (low, high) => low + Math.floor(Math.random() * (high - low + 1));
-  let product = 0;
-  const answer = h('input', { type: 'text', inputmode: 'numeric', id: 'gate-answer', autocomplete: 'off', maxlength: '4' });
-  const label = h('label', { for: 'gate-answer' });
-  const note = h('p', { class: 'note', role: 'status' });
-  const ask = () => {
-    // Two digits by two digits, never a round number: too much for a young child to work out.
-    const digits = () => from(1, 2) * 10 + from(3, 9);
-    const a = digits(), b = digits();
-    product = a * b;
-    label.textContent = `To open, type the answer to ${a} × ${b}`;
-    answer.value = '';
-  };
-  const check = () => {
-    if (answer.value.trim() === String(product)) { sc.dispose(); open(); return; }
-    ask();
-    note.textContent = 'That is not it. Here is a new one.';
-  };
-  sc.on(answer, 'keydown', e => { if (e.key === 'Enter') check(); });
-  ask();
-  body.replaceChildren(h('section', { class: 'gate' },
-    h('p', {}, 'This part is for parents and carers.'),
-    h('div', { class: 'field' }, label,
-      h('div', { class: 'row' }, answer, button(sc, { class: 'btn quiet' }, check, 'Open'))),
-    note));
 }
 
 // Each game names its own item prefixes, so ask its puzzle maker which it uses.
@@ -115,7 +87,7 @@ function dashboard(body, scope, app, who) {
   sitting.value = store.settings.perSitting ? String(store.settings.perSitting) : '';
   sc.on(sitting, 'change', () => store.set('perSitting', sitting.value === '' ? null : Number(sitting.value)));
 
-  // Ages 2 and 3 get plain words about what was played and finished: no levels and no scores.
+  // Ages 2 and 3 get plain words about what was played and finished: no levels.
   const baby = isBaby(state.size);
   const times = n => (n === 0 ? 'not yet' : n === 1 ? 'once' : `${n} times`);
   const all = [...games, ...PLAYS];
@@ -233,14 +205,16 @@ function dashboard(body, scope, app, who) {
     h('h2', {}, `${store.profile.name}'s games`),
     ...(tabs ? [tabs] : []),
     h('p', { class: 'today-line' }, summary),
+    h('p', {}, `Shells collected so far: ${score(state)}. The number only grows, and nothing depends on it.`),
     h('div', { class: 'reports' }, progress.length ? progress : h('p', {}, 'No games played yet.')),
     h('h2', {}, 'Words and sums'), ...words,
     h('h2', {}, 'Players'), players, editor, adder,
     h('h2', {}, 'Backup'),
     h('p', {}, 'The code holds this player’s progress. Keep it to move to another device.'),
-    h('p', { class: 'hint' }, 'Anyone with the code can see the nickname and progress, so keep it to yourself.'),
+    h('p', { class: 'hint' }, 'Anyone with the code can see the nickname, birthday and progress, so keep it to yourself.'),
     h('label', { for: 'code-out' }, 'Your backup code'), out, h('div', { class: 'row start' }, reveal, copy), copied,
     h('label', { for: 'code-in' }, 'Paste a backup code'), into, load, imported,
     h('h2', {}, 'Privacy'),
-    h('p', {}, 'No ads, no accounts and no tracking. Progress stays on this device.'));
+    h('p', {}, 'No ads, no accounts and no tracking. Nicknames, birthdays and progress stay on this device.'),
+    h('p', {}, 'Lines are read by a voice on this device when there is one. If not, the browser may use an online voice from its maker, which receives the line being read. A child’s nickname is never read out. Turn off Reading aloud to stop it.'));
 }

@@ -1,11 +1,12 @@
 // The one landing screen: Oona's island, with today's story on it. Three places in story order,
 // one of them clearly next. Everything else to play is one quiet button away, on '#/places'.
 import { button, draw, h, hold, pic } from '../engine/dom.js';
-import { gameOf, isMisty, totalPieces } from '../engine/keeper.js';
-import { adventure, allowed, beats, dayOf } from '../today.js';
+import { gameOf, isMisty, score, totalPieces } from '../engine/keeper.js';
+import { adventure, allowed, beats, chapterOf, dayOf } from '../today.js';
 import { PLAYS } from '../games/index.js';
+import { hoard, shellWords } from '../hoard.js';
 import { mapScene, spotArt } from '../scenes.js';
-import { INTRO, OONA_NEXT, OONA_REST, OONA_SAYS } from '../story.js';
+import { INTRO, OONA_MORE, OONA_NEXT, OONA_SAYS } from '../story.js';
 
 export const NOT_SAVING = 'This browser is not saving. Progress will be lost when you close it.';
 const FLOW = 4500; // long enough to hear Oona name the next place and see Pim get there
@@ -27,30 +28,31 @@ export function topbar(scope, app, back) {
   ];
 }
 
-// The place that is next: the first one not done yet, or -1 when today's story is told.
+// The place that is next: the first one not done yet. There always is one.
 export const nextBeat = done => done.indexOf(false);
+
+export const nameOf = g => g.art ? g.title : g.place;
+const art = g => g.art ? g.art() : spotArt(g.id);
+// Story places have a painting; the little machines are drawn.
+export const painted = g => !g.art
+  ? h('span', { class: 'go-art' }, h('img', { src: `images/home/game-${g.id}.webp`, alt: '', width: 560, height: 420 }))
+  : draw(art(g), 'go-art');
 
 export function island(view, scope, app) {
   const { store, games, audio } = app;
   const state = store.state, now = Date.now(), day = dayOf();
   const ids = games.map(g => g.id).filter(allowed(state.size));
-  const stops = adventure(day, state.size, games, PLAYS);
+  const chapter = chapterOf(store.current, day);
+  const stops = adventure(day, state.size, games, PLAYS, chapter);
   const done = beats(store.current, day);
   const next = nextBeat(done);
   const total = totalPieces(state, ids);
-  const flowing = app.flow === true && next >= 0;
+  const flowing = app.flow === true;
   app.flow = false;
 
-  const name = g => g.art ? g.title : g.place;
-  const art = g => g.art ? g.art() : spotArt(g.id);
-  // Story places have a painting; the little machines are drawn.
-  const painted = g => !g.art
-    ? h('span', { class: 'go-art' }, h('img', { src: `images/home/game-${g.id}.webp`, alt: '', width: 560, height: 420 }))
-    : draw(art(g), 'go-art');
   const open = n => { audio.tap(); app.go(`#/today/${n}`); };
 
   view.classList.add('island-view');
-  if (next < 0) view.classList.add('told');
   if (flowing) view.classList.add('flowing');
   app.title('');
 
@@ -67,27 +69,26 @@ export function island(view, scope, app) {
   };
 
   const fresh = next === 0 && ids.every(id => !gameOf(state, id).trips);
-  const says = next < 0 ? OONA_REST : flowing ? OONA_SAYS(total) : fresh ? INTRO.at(-1) : OONA_SAYS(total);
-  const then = next < 0 ? '' : OONA_NEXT(next, name(stops[next]));
-  const tell = () => audio.say([...(fresh ? INTRO : [says]), then].join(' '));
-  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, tell,
-    pic('whale', 'oona-face'), h('span', {}, h('span', { class: 'oona-text' }, says), then && h('b', {}, then)));
+  const says = fresh ? INTRO.at(-1) : chapter > 0 && next === 0 ? OONA_MORE : OONA_SAYS(total);
+  const then = OONA_NEXT(next, nameOf(stops[next]));
+  const shells = score(state);
+  const tell = () => audio.say([...(fresh ? INTRO : [says]), then, shells > 0 && !flowing ? `You have ${shellWords(shells)}.` : ''].join(' ').trim());
+  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} You have ${shellWords(shells)}. Hear it again.` }, tell,
+    pic('whale', 'oona-face'), h('span', {}, h('span', { class: 'oona-text' }, says), h('b', {}, then), hoard(shells).el));
 
   // The lineup: where we have been, where we are, what comes after.
   const lineup = h('ol', { class: 'lineup', 'aria-label': "Today's story" }, stops.map((g, i) => {
     const here = i === next;
-    const label = `${i + 1}. ${name(g)}. ${done[i] ? 'Done. Play it again.' : here ? 'Next.' : 'Later.'}`;
+    const label = `${i + 1}. ${nameOf(g)}. ${done[i] ? 'Done. Play it again.' : here ? 'Next.' : 'Later.'}`;
     return h('li', { class: done[i] ? 'done' : here ? 'here' : 'later' },
       button(scope, { class: 'stone', 'aria-label': label, 'aria-current': here ? 'step' : null }, () => open(i),
         draw(art(g), 'stone-art'), done[i] && pic('check', 'tick'), here && pic('puffin', 'pim')));
   }));
 
-  const go = next >= 0
-    ? button(scope, { class: 'go-place', 'aria-label': `Go to ${name(stops[next])}` }, () => open(next),
-      painted(stops[next]), h('span', { class: 'go-word' }, pic('play'), h('span', {}, name(stops[next]))))
-    : h('div', { class: 'rest-place', 'aria-hidden': 'true' }, pic('whale'));
+  const go = button(scope, { class: 'go-place', 'aria-label': `Go to ${nameOf(stops[next])}` }, () => open(next),
+    painted(stops[next]), h('span', { class: 'go-word' }, pic('play'), h('span', {}, nameOf(stops[next]))));
 
-  const more = h('a', { class: `btn ${next < 0 ? 'big' : 'quiet'} all-places`, href: '#/places' }, next < 0 ? 'Play more' : 'All the places');
+  const more = h('a', { class: 'btn quiet all-places', href: '#/places' }, 'All the places');
   scope.on(more, 'click', () => audio.tap());
 
   view.append(...topbar(scope, app), scene, oona, lineup, go, more);

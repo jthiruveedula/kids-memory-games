@@ -238,7 +238,7 @@ test('two stays at level 0; three climbs no further than the game says', () => {
   const many = Array.from({ length: 10 }, (_, d) => clean(d, 4));
   assert.equal(play('two', many.flat()).level, 0);
   assert.equal(play('three', many.flat()).level, 1);
-  assert.equal(play('three', many.flat().map(e => ({ ...e, top: 3 }))).level, 3);
+  assert.equal(play('three', many.flat().map(e => ({ ...e, top: 9 }))).level, 2);
   assert.equal(play('three', Array.from({ length: 9 }, () => round(9))).level, 0);
 });
 

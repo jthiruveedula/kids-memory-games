@@ -7,8 +7,22 @@ import { shuffle } from './random.js';
 export const DAY = 86400000;
 export const MAX_LEVEL = 10;
 export const PIECES = 3; // memory pieces per place
-// Ages 2, 3, 4 to 5, 6 to 7, 8 to 10.
-export const START = { two: 0, three: 0, little: 1, middle: 3, big: 5 };
+// Ages 2, 3, 4 to 5, 6 to 7, 8 to 10, 11 to 15.
+export const START = { two: 0, three: 0, little: 1, middle: 3, big: 5, teen: 7 };
+
+// A birthdate, 'YYYY-MM-DD', gives the age and so the group. Null when it is no date a player here could have.
+export function ageOf(born, now = new Date()) {
+  const [, y, m, d] = (/^(\d{4})-(\d\d)-(\d\d)$/.exec(born) ?? []).map(Number);
+  const date = new Date(y, m - 1, d);
+  if (!y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  const age = now.getFullYear() - y - (now.getMonth() < m - 1 || (now.getMonth() === m - 1 && now.getDate() < d) ? 1 : 0);
+  return age < 0 || age > 99 ? null : age;
+}
+export function bandOf(born, now) {
+  const age = ageOf(born, now);
+  if (age === null) return null;
+  return age < 3 ? 'two' : age < 4 ? 'three' : age < 6 ? 'little' : age < 8 ? 'middle' : age < 11 ? 'big' : 'teen';
+}
 export const isBaby = size => size === 'two' || size === 'three';
 // No confetti: a grown-up's choice, and on by itself for the youngest.
 export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
@@ -21,7 +35,10 @@ const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to
 const JOURNAL_MAX = 240;
 const JOURNAL_KEEP = 80;
 
-export const blank = (size = 'little') => ({ size, games: {}, items: {}, days: {} });
+export const blank = (size = 'little') => ({ size, stars: 0, games: {}, items: {}, days: {} });
+
+// The one score: a round finished is a shell found. It only ever grows, whatever happened in the round.
+export const score = state => state.stars ?? 0;
 
 const freshGame = (size, id) => ({ level: gentle(size, id) ? START[size] : Math.max(1, START[size] ?? 1), day: 0, streak: 0, rough: 0, rounds: 0, clean: 0, trips: 0, last: 0 });
 export const gameOf = (state, id) => state.games[id] ?? freshGame(state.size, id);
@@ -40,8 +57,8 @@ export function apply(state, ev) {
         if (!g.streak) g.day = today;
         g.streak = Math.min(4, g.streak + 1);
         if (g.streak >= 4 && g.day < today) {
-          // Two stays at the gentlest level; three may climb as far as the game goes (ev.top).
-          g.level = Math.min(state.size === 'two' ? 0 : ev.top ?? 1, g.level + 1); g.streak = 0; }
+          // Two stays at the gentlest level; three may climb to 2, before written sums begin.
+          g.level = Math.min(state.size === 'two' ? 0 : Math.min(2, ev.top ?? 1), g.level + 1); g.streak = 0; }
       } else if (ev.s > 0) {
         g.streak = Math.max(0, g.streak - 1);
         g.rough = ev.s >= 2 ? g.rough + 1 : 0;
@@ -62,7 +79,8 @@ export function apply(state, ev) {
       if (ev.s >= 3 || g.rough >= 2) { g.level = Math.max(1, g.level - 1); g.rough = 0; }
     }
     const day = Math.floor(ev.t / DAY);
-    return { ...state, games: { ...state.games, [ev.g]: g }, days: { ...state.days, [day]: (state.days[day] ?? 0) + 1 } };
+    return { ...state, games: { ...state.games, [ev.g]: g }, days: { ...state.days, [day]: (state.days[day] ?? 0) + 1 },
+      stars: score(state) + (ev.q ? 0 : 1) };
   }
   if (ev.k === 'trip') {
     const g = { ...gameOf(state, ev.g) };

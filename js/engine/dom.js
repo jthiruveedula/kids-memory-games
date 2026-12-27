@@ -86,7 +86,7 @@ export function nearest(root, x, y, reach = 24) {
 }
 
 // A small buzz under the finger, on phones that can (iPhones cannot do this from a web page).
-const BUZZ = { tap: 8, soft: 14, good: [16, 40, 16], win: [24, 50, 24, 50, 48] };
+const BUZZ = { tap: 8, good: [16, 40, 16], win: [24, 50, 24, 50, 48] };
 export function touch(kind) {
   if (!BUZZ[kind] || document.documentElement.classList.contains('calm')) return;
   try { navigator.vibrate?.(BUZZ[kind]); } catch { /* a buzz is only ever an extra */ }

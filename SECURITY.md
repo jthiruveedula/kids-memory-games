@@ -7,7 +7,10 @@ Do not open a public issue, and do not include any child's name or backup code.
 Only the version live on the `main` branch is supported.
 
 ## What protects players
-- There is no server, account, advert, analytics or cookie. Progress is kept in the browser's own storage.
+- There is no server, account, advert, analytics or cookie. Nicknames, birthdays and progress are kept in the browser's own storage.
+- Lines are read by a voice on the device when there is one. Without one, the browser may use an online voice from its
+  maker, which receives the line being read. A nickname is never read out, and reading aloud can be turned off.
+- Changing player and changing settings sit behind a question for grown-ups. It keeps small children out; it is not a password.
 - A Content Security Policy limits the page to its own files: no inline scripts or styles, no other origins, no forms,
   no `<base>` changes. The page sends no referrer.
 - Backup codes are treated as hostile input. Every field is rebuilt and range-checked, and names are only ever

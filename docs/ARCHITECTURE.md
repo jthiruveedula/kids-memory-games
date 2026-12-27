@@ -17,7 +17,7 @@ Plain ES modules. No build step, no dependencies, no third-party requests, relat
 - Every animation has a `prefers-reduced-motion: reduce` variant (opacity, at most 150ms, or none).
 - Touch targets at least 44px. Everything works by keyboard with a visible focus ring (global style; do not
   remove outlines). Buttons are real `<button>`s with an accessible name. State is never shown by colour alone.
-- No emoji, no italics, no timers that punish, no scores, no losing, no "wrong!". Words a 5 year old knows.
+- No emoji, no italics, no timers that punish, no count of misses, no losing, no "wrong!". Words a 5 year old knows.
 - Text at least 16px; on `--p-*` papers use `--c-ink` (on `--p-fireflies` use `--c-on-sea`).
 - Everything registered (listeners, timers, observers, rAF) goes through the `Scope` given to you.
 - Must fit without scrolling inside the stage at 320x568, 375x667, 768x1024, 1280x720 and 667x375 (landscape phone).
@@ -90,11 +90,17 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
 - No shake, wobble, zoom, spin or overshoot. No animation shorter than 250 ms except a blink. At most 3 things move at once, and a tap
   target never moves while it can be tapped. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
 - After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
-- No timers, scores, stars, streaks, red crosses or buzzers. A wrong tap never undoes earlier right ones.
+- Every finished round adds one shell to the child's collection (`js/hoard.js`), shown and spoken at every age. It only grows, never gates
+  anything and is never shown beside another child's.
+- No timers, streaks, counts of misses, red crosses or buzzers. No vibration on a wrong answer. A wrong tap never undoes earlier right ones.
 - One lead colour per game from `--k-*`, on a pastel paper. At most 3 saturated fills on a screen. Colour never carries meaning alone.
 - Sound: `audio.tap() good() soft() win() note(i,dur)` play in the game's own voice (chosen by the runner). Extra: `horn() vroom(dur)
   roll(dur,up) thud() bounce(i) splash() creak(deep) whale() canSay`. Every sound has something to see with it.
 - `hold(scope, props, ms, fn, ...kids)` in `js/engine/dom.js` makes a hold-to-press button for grown-ups.
+- `say()` uses a local English voice, then any English one, then the browser's own choice. Never pass a nickname to it.
+- `gate(body, scope, open)` in `js/gate.js` asks the grown-ups' question. Switching player, settings and Colouring's grown-ups sheet use it.
+- Profiles may hold a birthday (`born`). The age group follows it and only moves up, lifting levels and losing nothing. `fixed` keeps the
+  group a parent chose.
 - Optional module fields: `free` (a sandbox: one endless mount, no dots; the game shows its own big done button that calls `win`), `top`
   (highest level), `voice` (`cars maths physics colour`), `paper` (same four), `close` (ending line), `ask`
   (something to talk about), `scene()` (SVG markup for the ending). Games in `PLAYS` use these; they are not in the whale's book.
@@ -114,6 +120,7 @@ The site keeps the warm storybook palette in `css/tokens.css`. Cream page and wh
 - Free play mixes a fresh seed each time. A round that looks like one of the last twelve in that game is thrown away and drawn again.
 - Difficulty moves in small waves inside the age band: easier first, a little harder in the middle, easy again to finish.
 - `#/today` is seeded by the date, so one day gives everyone the same adventure. Tomorrow gives another. Nothing is lost by missing a day.
+  Three stops make a chapter, and the next chapter opens at once, so the adventure has no last stop.
 - The end of a trip always offers the next game. Nothing is locked and there is no "no more games" screen. After three trips a toddler is offered "Night night" first, with "Play some more" beside it.
 
 ## App shell

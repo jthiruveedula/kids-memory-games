@@ -14,7 +14,7 @@ import { grownups } from './views/grownups.js';
 import { restView } from './views/rest.js';
 import { resting } from './rest.js';
 import { reloadOnUpdate } from './update.js';
-import { adventure, allowed, dayOf, STOPS } from './today.js';
+import { adventure, allowed, chapterOf, dayOf, STOPS } from './today.js';
 import { trip } from './trip.js';
 
 // Reading the property itself throws where storage is blocked; the store then plays from memory.
@@ -49,7 +49,7 @@ function sheet(name) {
 }
 
 const app = {
-  store, audio, games: GAMES,
+  store, audio, games: GAMES, plays: PLAYS, recent: [],
   css: game => Promise.all([game.css ?? Object.keys(SHEETS).find(k => SHEETS[k].includes(game.id)) ?? game.id].flat().map(sheet)),
   seed: number('seed'),
   level: number('level'),
@@ -108,8 +108,8 @@ function render(focus) {
     html.classList.toggle('calm', Boolean(isCalm(store.settings, 'two')));
   }
   const day = dayOf(), n = Number(id ?? 0);
-  const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n } : null;
-  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS)[n]
+  const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n, chapter: chapterOf(store.current, day) } : null;
+  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter)[n]
     : name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
   const game = found && allowed(store.state.size)(found.id) ? found : null;
   // Enough for one sitting: the island is asleep until a grown-up says otherwise, or a while has passed.
