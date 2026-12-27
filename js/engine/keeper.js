@@ -6,7 +6,6 @@ import { shuffle } from './random.js';
 
 export const DAY = 86400000;
 export const MAX_LEVEL = 10;
-export const PIECES = 3; // memory pieces per place
 // Ages 2, 3, 4 to 5, 6 to 7, 8 to 10, 11 to 15.
 export const START = { two: 0, three: 0, little: 1, middle: 3, big: 5, teen: 7 };
 
@@ -26,9 +25,9 @@ export function bandOf(born, now) {
 export const isBaby = size => size === 'two' || size === 'three';
 // No confetti: a grown-up's choice, and on by itself for the youngest.
 export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
-// Games gentle enough for ages 2 and 3. For them these start at level 0 or 1 and never pass level 1.
+// Games gentle enough for ages 2 and 3; SPAN says how far they go. Mixing colours waits until 4.
 export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
-  'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push', 'paint']);
+  'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push']);
 const gentle = (size, id) => isBaby(size) && TODDLER.has(id);
 const BOX_DAYS = [0, 1, 3, 7, 16]; // Leitner boxes
 const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to the minute
@@ -41,7 +40,7 @@ export const blank = (size = 'little') => ({ size, stars: 0, games: {}, items: {
 export const score = state => state.stars ?? 0;
 
 // The rounds an age plays: from its gentlest to its fullest. Only the age decides, never how well a child does,
-// so every kind of puzzle an age is offered keeps coming round.
+// so every kind of puzzle an age is offered keeps coming round. This is the only ceiling: no level is kept for a child.
 export const SPAN = { two: [0, 0], three: [0, 1], little: [1, 3], middle: [3, 5], big: [5, 7], teen: [7, MAX_LEVEL] };
 export function spanOf(size, game) {
   const [lo, hi] = SPAN[size] ?? SPAN.little;
@@ -50,47 +49,18 @@ export function spanOf(size, game) {
   const top = Math.min(hi, game.top ?? MAX_LEVEL);
   return [Math.max(Math.min(1, top), Math.min(lo, top - 1)), top];
 }
-const freshGame = (size, id) => ({ level: gentle(size, id) ? START[size] : Math.max(1, START[size] ?? 1), day: 0, streak: 0, rough: 0, rounds: 0, clean: 0, trips: 0, last: 0 });
-export const gameOf = (state, id) => state.games[id] ?? freshGame(state.size, id);
+const FRESH = { rounds: 0, trips: 0, last: 0 };
+export const gameOf = (state, id) => state.games[id] ?? FRESH;
 
 // Pure: returns a new state.
 export function apply(state, ev) {
   if (ev.k === 'round') {
+    // Only that it was finished. How it went is never written down, so there is nothing to add up or to show.
     const g = { ...gameOf(state, ev.g) };
     g.rounds++;
-    const today = Math.floor(ev.t / DAY);
-    if (gentle(state.size, ev.g)) {
-      // Slow and kind: up only after four clean rounds that began on an earlier day.
-      if (ev.s === 0) g.clean++;
-      if (ev.s === 0 && !ev.h) {
-        g.rough = 0;
-        if (!g.streak) g.day = today;
-        g.streak = Math.min(4, g.streak + 1);
-        if (g.streak >= 4 && g.day < today) {
-          // Two stays at the gentlest level; three may climb to 2, before written sums begin.
-          g.level = Math.min(state.size === 'two' ? 0 : Math.min(2, ev.top ?? 1), g.level + 1); g.streak = 0; }
-      } else if (ev.s > 0) {
-        g.streak = Math.max(0, g.streak - 1);
-        g.rough = ev.s >= 2 ? g.rough + 1 : 0;
-        if (ev.s >= 3 || g.rough >= 2) { g.level = Math.max(0, g.level - 1); g.rough = 0; }
-      }
-    } else if (ev.s === 0 && ev.h) {
-      // Asking for help is a good strategy: never a step down, not yet a step up.
-      g.clean++;
-      g.rough = 0;
-    } else if (ev.s === 0) {
-      g.clean++;
-      g.rough = 0;
-      if (++g.streak >= 2) { g.level = Math.min(MAX_LEVEL, g.level + 1); g.streak = 0; }
-    } else {
-      g.streak = 0;
-      // One very hard round, or two fairly hard ones in a row, means step back.
-      g.rough = ev.s >= 2 ? g.rough + 1 : 0;
-      if (ev.s >= 3 || g.rough >= 2) { g.level = Math.max(1, g.level - 1); g.rough = 0; }
-    }
     const day = Math.floor(ev.t / DAY);
     return { ...state, games: { ...state.games, [ev.g]: g }, days: { ...state.days, [day]: (state.days[day] ?? 0) + 1 },
-      stars: score(state) + (ev.q ? 0 : 1) };
+      stars: score(state) + (ev.q ? 0 : 1) }; // q: a round left halfway, only in old saves
   }
   if (ev.k === 'trip') {
     const g = { ...gameOf(state, ev.g) };
@@ -117,7 +87,8 @@ export function compact(record) {
   return { ...record, snap: fold(record.snap, record.journal.slice(0, cut)), journal: record.journal.slice(cut) };
 }
 
-export const pieces = (state, id) => Math.min(PIECES, gameOf(state, id).trips);
+// Every finished trip brings a memory piece home. There is no last one.
+export const pieces = (state, id) => gameOf(state, id).trips;
 export const totalPieces = (state, ids) => ids.reduce((n, id) => n + pieces(state, id), 0);
 
 // Forgetting curve. Each finished trip doubles how long a place stays clear.

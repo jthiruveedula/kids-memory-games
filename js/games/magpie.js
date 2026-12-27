@@ -193,7 +193,6 @@ export default {
       const peek = button(scope, { class: 'btn quiet peek', 'aria-label': 'Peek' }, () => {
         audio.tap();
         if (phase !== 'guess') return;
-        ctx.helped();
         showShadows();
         ctx.tell('Peek! Look at the shadows.');
       }, pic('eye'), level === 0 ? null : h('span', {}, 'Peek'));
@@ -224,7 +223,6 @@ export default {
         const here = after.includes(name);
         el.setAttribute('aria-label', `${name}, ${here ? 'is still on the shelf' : 'was not on the shelf'}`);
         if (slips >= 2) {
-          ctx.helped();
           const again = peeking;
           showShadows();
           if (again || slips >= 3) {

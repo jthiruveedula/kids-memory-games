@@ -1,6 +1,6 @@
 // Picture-book scenes as pure SVG strings. No inline styles: colours are f-*/s-*/sc-* classes.
 import { place } from './art.js';
-import { STORY, INTRO, FINALE } from './story.js';
+import { STORY, INTRO } from './story.js';
 
 const P = (c, d) => `<path class="f-${c}" d="${d}"/>`;
 const K = (c, d) => `<path class="sc-${c}" d="${d}"/>`;
@@ -309,14 +309,23 @@ const PAGES = {
   }),
 };
 
+// After the third trip the picture keeps changing: each new trip brings another visitor to another spot.
+const VISITORS = ['snail', 'duck', 'crab', 'frog', 'kite', 'puffin', 'flower', 'boat', 'mushroom', 'star', 'apple'];
+const RESTS = [[34, 228], [366, 228], [34, 34], [200, 236], [366, 34]];
+const visitor = n => {
+  const [x, y] = RESTS[n % RESTS.length];
+  return C('foam', x, y, 25) + place(VISITORS[n % VISITORS.length], x, y, 0.300) + sparkle(x + (x > 200 ? -34 : 34), y - 10, 0.700);
+};
+
 export function page(id, shown = 3) {
   if (!Object.hasOwn(PAGES, id)) throw new Error(`Unknown page: ${id}`);
   const { bg, pieces } = PAGES[id]();
   const { title, lines } = STORY[id];
-  return book([title, ...lines.slice(0, Math.max(0, shown))].join('. ').replace(/\.\./g, '.'), shown, bg, pieces);
+  const all = shown > pieces.length ? [...pieces, visitor(shown - pieces.length - 1)] : pieces;
+  return book([title, ...lines.slice(0, Math.max(0, shown))].join('. ').replace(/\.\./g, '.'), shown, bg, all);
 }
 
-// ---------------------------------------------------------------- opening and ending
+// ---------------------------------------------------------------- opening
 const INTRO_ART = [
   // a very old whale
   () => sky() + C('sun', 270, 130, 90) + water(180) + oona(196, 168, 1.480) +
@@ -343,11 +352,6 @@ const INTRO_ART = [
 
 export const introScene = n =>
   `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="${INTRO[n]}">${INTRO_ART[n]()}</svg>`;
-
-export const finale = () =>
-  `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="${FINALE.join(' ')}">` +
-  sky() + C('sun', 200, 128, 112) + water(206) + oona(196, 178, 1.480) + islet(182, 116, 1.150) +
-  sparkle(52, 56, 1.600) + sparkle(348, 52, 1.900) + '</svg>';
 
 // ---------------------------------------------------------------- game backdrops
 // One island behind every game: sky, the sea on the horizon, hills and two trees. The ground says which family it is.

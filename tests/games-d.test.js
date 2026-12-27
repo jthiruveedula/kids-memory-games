@@ -47,7 +47,6 @@ test('bottles and moth: asking for help is never a slip', async () => {
   for (const id of ['bottles', 'moth']) {
     const code = await readFile(new URL(`../js/games/${id}.js`, import.meta.url), 'utf8');
     assert.doesNotMatch(code, /ctx\.slip\((again|peek)\)/);
-    assert.match(code, /ctx\.helped\(\)/);
   }
 });
 

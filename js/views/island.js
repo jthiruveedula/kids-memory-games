@@ -29,10 +29,12 @@ export function topbar(scope, app, back) {
 }
 
 // Said once, on a new device, to the grown-up holding it. Play goes on underneath.
+// One note for grown-ups, kept back until a first place is finished: the first thing here is the story.
 const TOLD = 'oona:told';
 function welcome(scope, app) {
   try {
-    if (app.store.profile.name !== 'Explorer' || localStorage.getItem(TOLD)) return [];
+    const played = [...app.games, ...PLAYS].some(g => gameOf(app.store.state, g.id).trips);
+    if (!played || app.store.profile.name !== 'Explorer' || localStorage.getItem(TOLD)) return [];
     localStorage.setItem(TOLD, '1');
   } catch { return []; }
   const note = h('aside', { class: 'welcome', 'aria-label': 'For grown-ups' },
@@ -49,7 +51,7 @@ export const nameOf = g => g.art ? g.title : g.place;
 const art = g => g.art ? g.art() : spotArt(g.id);
 // Story places have a painting; the little machines are drawn.
 export const painted = g => !g.art
-  ? h('span', { class: 'go-art' }, h('img', { src: `images/home/game-${g.id}.webp`, alt: '', width: 560, height: 420 }))
+  ? h('span', { class: 'go-art' }, h('img', { src: `images/home/game-${g.id}.webp`, alt: '', width: 560, height: 420, loading: 'lazy', decoding: 'async' }))
   : draw(art(g), 'go-art');
 
 export function island(view, scope, app) {
@@ -77,7 +79,7 @@ export function island(view, scope, app) {
     const portrait = view.clientWidth < view.clientHeight * 1.1;
     if (shape === portrait) return;
     shape = portrait;
-    const map = draw(mapScene(portrait, { eye: Math.floor(total / ids.length), foggy: ids.filter(id => isMisty(state, id, now)) }), 'map-holder');
+    const map = draw(mapScene(portrait, { eye: Math.min(3, Math.floor(total / ids.length)), foggy: ids.filter(id => isMisty(state, id, now)) }), 'map-holder');
     map.querySelector('svg')?.setAttribute('preserveAspectRatio', 'xMidYMid slice');
     scene.replaceChildren(map);
   };

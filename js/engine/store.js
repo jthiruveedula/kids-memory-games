@@ -1,5 +1,5 @@
 // Storage. Lives entirely in this browser: there is no server and nothing is sent anywhere.
-import { apply, bandOf, blank, compact, DAY, fold, gameOf, START } from './keeper.js';
+import { apply, bandOf, blank, compact, DAY, fold, START } from './keeper.js';
 
 const ROOT = 'oona:v1';
 const AVATARS = ['cat', 'frog', 'duck', 'snail', 'crab', 'fish', 'moth', 'puffin'];
@@ -26,23 +26,21 @@ export function cleanRecord(raw) {
   const now = Date.now(); // nothing can have happened later than this
   const size = Object.hasOwn(START, raw.snap.size) ? raw.snap.size : 'little';
   const snap = blank(size);
+  let earned = 0;
   for (const [id, g] of entries(raw.snap.games)) {
-    snap.games[id] = {
-      level: Math.round(num(g?.level, 0, 10, 1)), day: num(g?.day, 0, 1e6, 0), streak: num(g?.streak, 0, 4, 0), rough: num(g?.rough, 0, 1, 0), rounds: num(g?.rounds, 0, 1e7, 0),
-      clean: num(g?.clean, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0),
-    };
+    snap.games[id] = { rounds: num(g?.rounds, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0) };
+    earned += Math.max(num(g?.clean, 0, 1e7, 0), snap.games[id].trips * 3);
   }
   // Saves from before shells were counted start with what their finished rounds were worth.
-  const earned = Object.values(snap.games).reduce((sum, g) => sum + Math.max(g.clean, g.trips * 3), 0);
   snap.stars = Math.round(num(raw.snap.stars, 0, 1e9, earned));
   for (const [id, it] of entries(raw.snap.items)) snap.items[id] = { box: Math.round(num(it?.box, 0, 4, 0)), due: num(it?.due, 0, now + 16 * DAY, 0) };
   for (const [d, n] of entries(raw.snap.days)) if (/^\d+$/.test(d)) snap.days[d] = num(n, 0, 1e5, 0);
   const journal = raw.journal.slice(-1000).filter(e =>
     isObj(e) && Number.isFinite(e.t) && (
-      (e.k === 'round' && SAFE.test(e.g) && Number.isFinite(e.s)) ||
+      (e.k === 'round' && SAFE.test(e.g)) ||
       (e.k === 'trip' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
-  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, s: num(e.s, 0, 999, 0), ...(e.h ? { h: 1 } : {}), ...(e.q ? { q: 1 } : {}), ...(Number.isFinite(e.top) ? { top: num(e.top, 0, 10, 1) } : {}) }));
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
@@ -72,15 +70,13 @@ export class Store {
     this.current = this.#records.has(last) ? last : this.#first();
     this.#grow();
   }
-  // Birthdays pass by themselves. Moving up a group lifts each game to that group's start and takes nothing away.
+  // Birthdays pass by themselves. Moving up a group changes which rounds come and takes nothing away.
   #grow() {
     const id = this.current, rec = this.#records.get(id);
     const size = rec?.born && !rec.fixed ? bandOf(rec.born) : null;
     const order = Object.keys(START);
     if (!size || order.indexOf(size) <= order.indexOf(this.state.size)) return;
     const snap = { ...structuredClone(this.state), size };
-    const start = blank(size);
-    for (const [game, g] of Object.entries(snap.games)) g.level = Math.max(g.level, gameOf(start, game).level);
     this.#records.set(id, { ...rec, snap, journal: [] });
     this.#states.delete(id);
     this.#saveRecord(id);
@@ -170,8 +166,8 @@ export class Store {
     this.#saveIndex();
     return only.id;
   }
-  // Changes the current child's name, picture or age. A younger age starts every
-  // game afresh at that age's level, an older one only moves games up; pictures found, days played and what is remembered all stay.
+  // Changes the current child's name, picture or age. The age decides which rounds come next;
+  // pictures found, days played and what is remembered all stay.
   edit({ name, avatar, size, born, fixed }) {
     this.refresh();
     const rec = this.#records.get(this.current);
@@ -180,15 +176,7 @@ export class Store {
     born ??= rec.born;
     fixed ??= rec.fixed ?? false;
     if (!fixed) size = bandOf(born) ?? size;
-    if (size && size !== snap.size) {
-      const order = Object.keys(START), older = order.indexOf(size) > order.indexOf(snap.size);
-      snap.size = size;
-      const start = blank(size);
-      for (const [id, g] of Object.entries(snap.games)) {
-        const first = gameOf(start, id).level;
-        Object.assign(g, { level: older ? Math.max(g.level, first) : first, streak: 0, rough: 0, day: 0 });
-      }
-    }
+    if (size) snap.size = size;
     const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, born, fixed, snap, journal: [] });
     if (!next) return;
     this.#records.set(this.current, next);

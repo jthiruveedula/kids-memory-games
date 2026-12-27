@@ -1,13 +1,13 @@
-// The memory book: a page for each place and a last one. Every page can always be read; pieces only add to the picture.
+// The memory book: a page for each place, going round and round. Every page can always be read, and every trip
+// adds to its picture, so there is no last page and no page is ever finished.
 import { button, draw, h } from '../engine/dom.js';
-import { pieces, PIECES } from '../engine/keeper.js';
-import { finale, page } from '../scenes.js';
-import { FINALE, STORY } from '../story.js';
+import { pieces } from '../engine/keeper.js';
+import { page } from '../scenes.js';
+import { STORY } from '../story.js';
 
 export function book(view, scope, app) {
   const { store, audio, games } = app;
   const state = store.state;
-  const count = games.length + 1;
   let at = Math.max(0, games.findIndex(g => pieces(state, g.id) > 0));
   view.classList.add('book-view');
   app.title('Memory book');
@@ -26,26 +26,19 @@ export function book(view, scope, app) {
 
   function paint() {
     const game = games[at];
-    const n = game ? pieces(state, game.id) : 0;
-    const title = game ? STORY[game.id].title : 'The whole memory';
-    const lines = game ? STORY[game.id].lines : FINALE;
-    const art = draw(game ? page(game.id, n) : finale(), 'memory-art');
+    const { title, lines } = STORY[game.id];
+    const art = draw(page(game.id, pieces(state, game.id)), 'memory-art');
     art.removeAttribute('aria-hidden');
-    const missing = game && n < PIECES;
     words = [title, ...lines].join(' ');
     sheet.replaceChildren(
       h('h2', {}, title), art,
       h('div', { class: 'words' }, lines.map(t => h('p', {}, t)),
-        missing && button(scope, { class: 'btn quiet' }, () => app.go(`#/play/${game.id}`), `Go to ${game.place}`)));
-    where.textContent = `Page ${at + 1} of ${count}`;
-    prev.disabled = at === 0;
-    next.disabled = at === count - 1;
+        button(scope, { class: 'btn quiet' }, () => app.go(`#/play/${game.id}`), `Go to ${game.place}`)));
+    where.textContent = game.place;
     note.textContent = '';
   }
   function turn(by) {
-    const to = Math.min(count - 1, Math.max(0, at + by));
-    if (to === at) return;
-    at = to;
+    at = (at + by + games.length) % games.length;
     audio.hush();
     audio.tap();
     paint();

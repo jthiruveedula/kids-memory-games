@@ -49,7 +49,7 @@ async function play(game, puzzle, level) {
   const ctx = {
     stage, scope, level, baby: level === 0, first: true, rng: seeded(1),
     audio: new Proxy({}, { get: () => () => {} }),
-    tell: t => said.push(t), guide: fn => { log.hint = fn; }, good() {}, mark() {}, helped() {},
+    tell: t => said.push(t), guide: fn => { log.hint = fn; }, good() {}, mark() {},
     slip: () => { log.slips++; }, win: () => { log.won++; },
   };
   game.mount(ctx, puzzle);

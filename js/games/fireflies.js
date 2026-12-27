@@ -82,7 +82,6 @@ export default {
     const again = button(scope, { class: `btn quiet again${baby ? ' big' : ''}`, 'aria-label': 'Show me again' }, () => {
       if (showing || step >= path.length) return busy(again);
       // Looking again is help, never a slip. Walked stones stay lit.
-      ctx.helped();
       audio.tap();
       ctx.tell('Here it is again. Watch closely.');
       lightShow(250);
@@ -183,7 +182,6 @@ export default {
         slips++;
         ctx.slip(el);
         if (slips >= 2) {
-          ctx.helped();
           stones[path[step]].classList.add('glim');
           ctx.tell('Look for the glimmer. Tap that stone.');
         } else if (baby) ctx.tell('Tap the next stone for Pim.');

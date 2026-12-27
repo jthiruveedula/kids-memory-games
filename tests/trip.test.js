@@ -33,6 +33,11 @@ test('with everything seen, the one seen longest ago returns', () => {
   assert.equal(compose(g, 2, 7, () => null, old).level, 1);
 });
 
+test('a two-year-old is never given a level above their own, even when all of it was seen', () => {
+  const g = game(level => ({ level }), () => true);
+  for (let seed = 1; seed <= 20; seed++) assert.equal(compose(g, 0, seed, () => null, [JSON.stringify({ level: 0 })]).level, 0);
+});
+
 test('a guide can point, carry, or own up to giving the answer', () => {
   const el = { getBoundingClientRect() {} }, to = { getBoundingClientRect() {} };
   assert.deepEqual(aim(el), { ends: [el], answer: false });

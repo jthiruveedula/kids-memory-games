@@ -1,13 +1,14 @@
 // Pieces that more than one colouring screen uses.
 import { button, buzzes, h, pic } from '../../js/engine/dom.js';
-import { isCalm } from '../../js/engine/keeper.js';
+import { isBaby, isCalm } from '../../js/engine/keeper.js';
 import { sketch, W } from './draw.js';
 import { icon } from './icons.js';
 
-/** The page-wide quiet flags: `calm` stills movement, `still` stops buzzing. */
+/** The page-wide quiet flags: `calm` stills movement, `still` stops buzzing. `baby` makes every button big. */
 export function mood(store) {
   const { classList } = document.documentElement;
   classList.toggle('calm', Boolean(isCalm(store.settings, store.profile ? store.state.size : 'two')));
+  classList.toggle('baby', !store.profile || isBaby(store.state.size));
   classList.toggle('still', !buzzes(store.settings));
 }
 

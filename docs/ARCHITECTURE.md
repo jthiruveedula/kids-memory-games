@@ -40,11 +40,11 @@ dispose), `child()`, `dispose()`, `dead`. `random.js`: `int one shuffle sample a
 - `mapScene(portrait, { eye = 3, foggy = [] })`: `eye` 0 (asleep) to 3 (wide awake), `foggy` lists places to draw in mist. Full inner SVG document for the map; whale, island, sea, sun, and `<g class="spot spot-<id>">` per place.
 - `SPOTS`: `{ [id]: { land:[x,y], port:[x,y] } }` centre of each place's button; `MAP = {land:[1240,760], port:[400,720]}`.
 - `page(id, shown = 3)`: `<svg class="page-art" viewBox="0 0 400 260" role="img" aria-label="...">` with background and
-  three groups `<g class="piece piece-1..3">`; pieces beyond `shown` get class `is-missing`.
-- `introScene(n)`: n = 0..3, same 400x260 format, for the opening story. `finale()` likewise for the last page.
+  three groups `<g class="piece piece-1..3">`; pieces beyond `shown` get class `is-missing`. Past three, each trip adds another visitor, without end.
+- `introScene(n)`: n = 0..3, same 400x260 format, for the opening story.
 
 ## Story: `js/story.js`
-`INTRO` (4 sentences), `STORY[id] = {title, lines:[3]}`, `FINALE` (list of sentences), `OONA_SAYS(total)`.
+`INTRO` (4 sentences), `STORY[id] = {title, lines:[3]}`, `OONA_SAYS(total)`.
 
 ## Games: `js/games/<id>.js` + `css/games/<id>.css`
 ids, in order: `shells frogs fireflies magpie bridge crab bottles moth`. `js/games/index.js` exports `GAMES` (array).
@@ -81,14 +81,14 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
   mount level 0. The other games start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
   load beyond 2 items at first. Everything is said aloud and also shown by the picture itself.
 - `ctx.baby`: true when a two or three year old plays or the level is 0. Use it for size and pace, not to change the puzzle.
-- `ctx.helped()`: the child used help (peek, replay, show me). Never counts as a slip, never resets progress.
 - `ctx.guide(fn)`: call when it becomes the child's turn. The runner calls `fn(1)` (point: pulse the target once),
   `fn(2)` (narrow: fade what does not matter) and `fn(3)` (show how) after waiting or repeated misses. `ctx.guide(null)`
   while the game itself is demonstrating. Hints pulse at most to scale 1.06 over 1000 ms.
 - Targets: 72px (`var(--tap)`) or more for main targets when `ctx.baby`; nothing tappable below 44px at any level or width. When things do
   not fit, show fewer or use pages: never shrink. `fit()` has a floor of 44.
 - No shake, wobble, zoom, spin or overshoot. No animation shorter than 250 ms except a blink. At most 3 things move at once, and a tap
-  target never moves while it can be tapped. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
+  target never moves while it can be tapped. The slow blinking and breathing loops in `css/pals.css` and `css/rest.css` are kept on purpose:
+  they are ambient, small and stop with reduced motion. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
 - After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
 - Every finished round adds one shell to the child's collection (`js/hoard.js`), shown and spoken at every age. It only grows, never gates
   anything and is never shown beside another child's.
@@ -99,7 +99,7 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
 - `hold(scope, props, ms, fn, ...kids)` in `js/engine/dom.js` makes a hold-to-press button for grown-ups.
 - `say()` uses a local English voice, then any English one, then the browser's own choice. Never pass a nickname to it.
 - `gate(body, scope, open)` in `js/gate.js` asks the grown-ups' question. Switching player, settings and Colouring's grown-ups sheet use it.
-- Profiles may hold a birthday (`born`). The age group follows it and only moves up, lifting levels and losing nothing. `fixed` keeps the
+- Profiles may hold a birthday (`born`). The age group follows it and only moves up, widening the range of rounds and losing nothing. `fixed` keeps the
   group a parent chose.
 - Optional module fields: `free` (a sandbox: one endless mount, no dots; the game shows its own big done button that calls `win`), `top`
   (highest level), `voice` (`cars maths physics colour`), `paper` (same four), `close` (ending line), `ask`
@@ -147,3 +147,5 @@ stops only at the end of a story stop, or when the sitting is used up. A sitting
 ## Publishing: `scripts/site.mjs`
 Copies only the site's own files, and gives `sw.js` a hash for every file and a version made from their contents.
 The worker stores everything the games need at install. Place pictures are stored once seen.
+The release version lives in `package.json` and is repeated in the `version` meta tag of both pages, the first line of `sw.js` and the
+end of the grown-ups page. Change all of them together: a test compares them.

@@ -223,7 +223,6 @@ function mount(ctx, puzzle) {
     if (done) return;
     waiting = true;
     open = true;
-    ctx.helped();
     audio.tap();
     unguide();
     state();

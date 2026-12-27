@@ -53,26 +53,6 @@ test('shuffle keeps every entry and repeats for the same seed', () => {
   assert.deepEqual(shuffle(seeded(9), list).sort(), list);
 });
 
-test('two clean rounds go up a level, one hard round goes down, limits hold', () => {
-  let s = K.blank('little');
-  s = K.fold(s, [round(0), round(0)]);
-  assert.equal(K.gameOf(s, 'shells').level, 2);
-  s = K.apply(s, round(1));
-  assert.equal(K.gameOf(s, 'shells').level, 2);
-  s = K.fold(s, [round(5), round(5), round(5)]);
-  assert.equal(K.gameOf(s, 'shells').level, 1);
-  s = K.fold(s, Array.from({ length: 60 }, () => round(0)));
-  assert.equal(K.gameOf(s, 'shells').level, 10);
-});
-
-test('two fairly hard rounds in a row step down, one alone does not', () => {
-  const at = list => K.gameOf(K.fold(K.blank('middle'), list.map(s => round(s))), 'shells').level;
-  assert.equal(at([2]), 3);
-  assert.equal(at([2, 1, 2]), 3);
-  assert.equal(at([2, 2]), 2);
-  assert.equal(at([2, 2, 2]), 2);
-});
-
 test('compaction never changes what is remembered', () => {
   const rng = seeded(1);
   const journal = Array.from({ length: 700 }, (_, i) => {
@@ -131,13 +111,13 @@ test('hostile backup codes are refused or cleaned', () => {
   for (const bad of ['', 'x', 'OONA1.', 'OONA1.%%%', 'OONA1.' + btoa('null'), 'OONA1.' + btoa('{"snap":1}')]) assert.equal(s.importCode(bad), false);
   assert.equal(s.profiles.length, 0);
   const rec = cleanRecord(JSON.parse(`{"name":"${'<img src=x>'.repeat(9)}","avatar":"../x","journal":[{"k":"trip","t":1,"g":"a b"},{"k":"zap"},null],
-    "snap":{"size":"__proto__","games":{"__proto__":{"level":9},"shells":{"level":1e9,"rounds":"no"}},"items":{},"days":{}}}`));
+    "snap":{"size":"__proto__","games":{"__proto__":{"level":9},"shells":{"level":1e9,"rounds":"no","trips":-4}},"items":{},"days":{}}}`));
   assert.equal(rec.avatar, 'cat');
   assert.ok(rec.name.length <= 16);
   assert.equal(rec.snap.size, 'little');
   assert.deepEqual(rec.journal, []);
   assert.deepEqual(Object.keys(rec.snap.games), ['shells']);
-  assert.equal(rec.snap.games.shells.level, 10);
+  assert.deepEqual(rec.snap.games.shells, { rounds: 0, trips: 0, last: 0 });
   assert.equal({}.level, undefined);
 });
 
@@ -219,37 +199,27 @@ test('children with the same name are numbered', () => {
   assert.deepEqual(s.profiles.map(p => p.name), ['Explorer', 'Explorer 2', 'Explorer 3']);
 });
 
-const play = (size, rounds, g = 'shells') => K.gameOf(K.fold(K.blank(size), rounds), g);
-const clean = (day, n = 1) => Array.from({ length: n }, () => round(0, 'shells', T + day * K.DAY));
-
-test('ages two and three start gently, and only in the gentle games', () => {
-  assert.equal(play('two', []).level, 0);
-  assert.equal(play('three', []).level, 0);
-  assert.equal(play('two', [], 'moth').level, 1);
+test('how a round went is never kept, not even from an old save or a backup code', () => {
+  const s = new Store(disk());
+  s.create(child('Ann'));
+  s.log(round(7)); s.log({ ...round(0), h: 1 }); s.log(trip);
+  assert.deepEqual(s.state.games.shells, { rounds: 2, trips: 1, last: T });
+  const old = { level: 7, streak: 2, rough: 1, day: 3, clean: 4, rounds: 9, trips: 2, last: T };
+  const rec = cleanRecord({ name: 'A', avatar: 'cat', journal: [round(5)], snap: { ...K.blank('two'), games: { shells: old } } });
+  assert.deepEqual(rec.snap.games.shells, { rounds: 9, trips: 2, last: T });
+  assert.deepEqual(rec.journal, [{ k: 'round', t: T, g: 'shells' }]);
 });
 
-test('a small child goes up only after four clean unaided rounds begun on an earlier day', () => {
-  assert.equal(play('three', clean(0, 12)).level, 0);
-  assert.equal(play('three', [...clean(0, 3), ...clean(1)]).level, 1);
-  assert.equal(play('three', [...clean(0, 4), ...clean(1)]).level, 1);
-  assert.equal(play('three', [...clean(0, 2), ...clean(1)]).level, 0);
+test('pieces keep coming with every trip and never reach an end', () => {
+  const many = K.fold(K.blank(), Array.from({ length: 40 }, () => trip));
+  assert.equal(K.pieces(many, 'shells'), 40);
 });
 
-test('two stays at level 0; three climbs no further than the game says', () => {
-  const many = Array.from({ length: 10 }, (_, d) => clean(d, 4));
-  assert.equal(play('two', many.flat()).level, 0);
-  assert.equal(play('three', many.flat()).level, 1);
-  assert.equal(play('three', many.flat().map(e => ({ ...e, top: 9 }))).level, 2);
-  assert.equal(play('three', Array.from({ length: 9 }, () => round(9))).level, 0);
+test('colour mixing is not offered at two and three', () => {
+  assert.ok(!K.TODDLER.has('paint'));
 });
 
-test('helped rounds neither raise nor lower a small child', () => {
-  const helped = day => ({ ...round(0, 'shells', T + day * K.DAY), h: 1 });
-  const g = play('two', [...clean(0, 3), helped(1), helped(2)]);
-  assert.deepEqual([g.level, g.streak, g.clean], [0, 3, 5]);
-});
-
-test('level 0 and the quiet setting survive a reload and a backup code', () => {
+test('a young child and the quiet setting survive a reload and a backup code', () => {
   const d = disk();
   const a = new Store(d);
   a.create({ name: 'A', avatar: 'cat', size: 'two' });
@@ -258,7 +228,7 @@ test('level 0 and the quiet setting survive a reload and a backup code', () => {
   a.set('quiet', true);
   const b = new Store(d);
   assert.equal(b.settings.quiet, true);
-  assert.equal(K.gameOf(b.state, 'shells').level, 0);
+  assert.equal(b.state.size, 'two');
   const c = new Store(disk());
   assert.ok(c.importCode(b.exportCode()));
   assert.deepEqual(c.state, a.state);
@@ -273,16 +243,16 @@ test('every listed picture can be chosen', () => {
   }
 });
 
-test('editing a child keeps what was found; only a new age restarts levels', () => {
+test('editing a child keeps what was found; a new age changes nothing but the age', () => {
   const d = disk();
   const s = new Store(d);
   s.create(child('Ann'));
   s.log(round(0)); s.log(round(0)); s.log(trip);
   s.edit({ name: 'Bea', avatar: 'duck' });
-  assert.deepEqual([s.profile.name, s.profile.avatar, s.state.games.shells.level], ['Bea', 'duck', 2]);
+  assert.deepEqual([s.profile.name, s.profile.avatar, s.state.games.shells.rounds], ['Bea', 'duck', 2]);
   s.edit({ size: 'two' });
   const g = new Store(d).state.games.shells;
-  assert.deepEqual([g.level, g.streak, g.trips, g.rounds], [0, 0, 1, 2]);
+  assert.deepEqual([g.trips, g.rounds], [1, 2]);
   assert.equal(new Store(d).state.size, 'two');
 });
 

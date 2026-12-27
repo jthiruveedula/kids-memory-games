@@ -104,7 +104,6 @@ export default {
     }
     function replay(el) {
       if (phase !== 'hang') return busy(ctx, el);
-      if (!ghost) ctx.helped();
       ctx.guide(null);
       unpoint([...choices, tray]);
       ctx.tell('Watch again.');

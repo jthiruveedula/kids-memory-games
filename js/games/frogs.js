@@ -75,7 +75,6 @@ function mount(ctx, puzzle) {
   const again = button(scope, { class: 'btn quiet frogs-again' }, () => {
     if (singing || done) { busy(again); return; }
     // Hearing it again is help: progress stays where it is.
-    ctx.helped();
     sing(300);
   }, draw(svg('replay'), 'frogs-again-pic'), h('span', { class: 'frogs-again-text' }, 'Hear it again'));
 
@@ -154,7 +153,6 @@ function mount(ctx, puzzle) {
     turn(false);
     if (little && !opened) tapShown = true;
     opened = true;
-    if (!gentle && slips >= 2) ctx.helped();
     progress();
     ctx.tell(backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
   };

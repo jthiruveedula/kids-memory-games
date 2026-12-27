@@ -76,10 +76,13 @@ ITEM.stone = { art: STONE, k: 2.8, foot: 40 };
 const HEAVY = ['ball', 'stone'];
 const KINDS = ['ball', 'boat', 'stone'];
 const CALLED = { ball: 'ball', boat: 'leaf boat', stone: 'stone' };
-// The idea in one short line, for the things that have just landed.
+// The idea in one short line, for the things that have just landed. Air is the reason, never weight:
+// a ball and a stone land together, and only the leaf is held up.
 function landed(kinds) {
-  if (kinds.includes('boat')) return kinds.some(k => HEAVY.includes(k)) ? 'Heavy falls fast. The light leaf is slow.' : 'The leaf is light. It falls slowly.';
-  return kinds.length > 1 ? 'Both heavy. Down together!' : `The ${CALLED[kinds[0]]} is heavy. Down fast!`;
+  const leaf = 'The leaf catches the air, so it floats down slowly.', pair = 'The ball and stone fall together.';
+  const both = HEAVY.every(k => kinds.includes(k));
+  if (kinds.includes('boat')) return both ? `${leaf} ${pair}` : leaf;
+  return both ? pair : `Down goes the ${CALLED[kinds[0]]}!`;
 }
 const thing = kind => `<g transform="scale(${ITEM[kind].k})">${ITEM[kind].art}</g>`;
 const at = (kind, x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${thing(kind)}</g>`;

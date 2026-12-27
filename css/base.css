@@ -99,7 +99,7 @@ noscript { display: block; padding: var(--s-5); }
 .hoard-pile .hoard-first { opacity: .55; border-radius: 50%; outline: 2px dashed currentColor; }
 .hoard-total { font-size: var(--t-l); line-height: 1; font-variant-numeric: tabular-nums; }
 .hoard.grew .hoard-pile .pic:last-child, .hoard.grew .hoard-total { animation: hoard-pop 600ms var(--ease-out); }
-@keyframes hoard-pop { 40% { transform: scale(1.5); } }
+@keyframes hoard-pop { 40% { transform: scale(1.25); } }
 .bubble { flex-wrap: wrap; }
 .bubble .hoard { flex: 1 0 100%; justify-content: center; }
 .trip-view.dark .hoard { color: var(--c-on-sea); }
@@ -133,7 +133,8 @@ noscript { display: block; padding: var(--s-5); }
 a { touch-action: manipulation; }
 @media (max-width: 700px) { .btn { white-space: normal; text-align: center; } }
 
-/* The youngest get the biggest buttons. */
+/* The youngest get the biggest buttons, on every screen. */
+html.baby :is(.btn, .tile, .face, .chip) { min-width: var(--tap); min-height: var(--tap); }
 html.baby .icon-btn { width: 72px; height: 72px; }
 html.baby .icon-btn .pic { width: 40px; height: 40px; }
 html.baby .topbar { flex-wrap: wrap; }
