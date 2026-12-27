@@ -4,7 +4,9 @@ import { one } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
 import { fresh, SETS, shelfOrder, todaysPage, wanted } from './catalog.js';
 import { icon } from './icons.js';
+import { MODELS } from './models.js';
 import { card, house } from './parts.js';
+import { turnCard } from './turn.js';
 
 export function pick(app, scope) {
   const { band, spooky } = app.prefs;
@@ -51,6 +53,7 @@ export function pick(app, scope) {
     h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Pick a page')),
     going,
     h('div', { class: 'shelf two' }, card(app, scope, today, { words: "Today's page", cls: 'today' }), surprise),
+    h('section', {}, h('h2', {}, 'Turn and paint'), h('div', { class: 'shelf two' }, Object.values(MODELS).map(m => turnCard(app, scope, m)))),
     tabs, madeBox, keptBox);
   return {
     el, title: 'Pick a page',

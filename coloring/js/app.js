@@ -12,6 +12,8 @@ import { hello } from './hello.js';
 import { pick } from './pick.js';
 import { painting } from './painting.js';
 import { gallery } from './wall.js';
+import { MODELS } from './models.js';
+import { turn } from './turn.js';
 
 const noDisk = { getItem: () => null, setItem() {}, removeItem() {} };
 const disk = (() => { try { return window.localStorage ?? noDisk; } catch { return noDisk; } })();
@@ -55,7 +57,7 @@ async function change() {
   const scope = new Scope();
   const [name, id] = where.split('/');
   const page = name === 'page' ? app.catalog.page(id) : null;
-  const view = page ? painting(app, scope, page) : name === 'pick' ? pick(app, scope) : name === 'gallery' ? gallery(app, scope) : hello(app, scope);
+  const view = page ? painting(app, scope, page) : name === 'turn' && Object.hasOwn(MODELS, id) ? turn(app, scope, MODELS[id]) : name === 'pick' ? pick(app, scope) : name === 'gallery' ? gallery(app, scope) : hello(app, scope);
   screen = { scope, close: view.close };
   root.replaceChildren(view.el);
   document.title = `${view.title} · Colouring · The Whale Who Forgot`;

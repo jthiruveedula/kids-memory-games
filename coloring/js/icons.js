@@ -25,6 +25,8 @@ const ICONS = {
   mixer: `<circle cx="22" cy="26" r="16" fill="#ffc81a" ${INK}/><circle cx="42" cy="26" r="16" fill="#1d5fc4" ${INK}/><path d="M32 13.500a16 16 0 0 1 0 25 16 16 0 0 1 0-25z" fill="#43a852" ${INK}/><path d="M32 46v12M26 52h12" fill="none" ${INK}/>`,
   more: `<path d="M32 6l8 17 18 2-13 13 4 19-17-9-17 9 4-19L6 25l18-2z" fill="#ffc81a" ${INK}/>`,
   frame: `<path d="M6 10h52v44H6z" fill="#c98a4b" ${INK}/><path d="M15 19h34v26H15z" fill="#fffef8" ${INK}/><path d="M17 43l10-13 8 8 5-5 7 10z" fill="#43a852" ${INK} stroke-width="3"/>`,
+  left: `<path d="M42 10 18 32l24 22z" fill="#ffc81a" ${INK}/>`,
+  right: `<path d="M22 10l24 22-24 22z" fill="#ffc81a" ${INK}/>`,
   back: `<path d="M20 14 8 27l12 13" fill="none" ${INK} stroke-width="7"/><path d="M10 27h26a15 15 0 0 1 0 30H24" fill="none" ${INK} stroke-width="7"/>`,
   forth: `<path d="M44 14l12 13-12 13" fill="none" ${INK} stroke-width="7"/><path d="M54 27H28a15 15 0 0 0 0 30h12" fill="none" ${INK} stroke-width="7"/>`,
   dice: `<rect x="8" y="8" width="48" height="48" rx="11" fill="#fffef8" ${INK}/><path d="M21 21h.1M43 21h.1M32 32h.1M21 43h.1M43 43h.1" fill="none" ${INK} stroke-width="9"/>`,
