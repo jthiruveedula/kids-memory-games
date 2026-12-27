@@ -40,6 +40,7 @@ const SAYS = [
 ];
 export const OONA_SAYS = total => SAYS.findLast(([n]) => total >= n)?.[1] ?? SAYS[0][1];
 
-// Between places Oona says where the story goes next, and she ends the day herself.
-export const OONA_NEXT = (n, place) => `${['First', 'Then', 'And last'][n] ?? 'Next'}: ${place}.`;
-export const OONA_REST = 'All done for today. Thank you, my friend.';
+// Between places Oona says where the story goes next. It never runs out: after the third place a new part begins.
+export const OONA_NEXT = (n, place) => `${['First', 'Then', 'And now'][n] ?? 'Next'}: ${place}.`;
+export const OONA_MORE = 'Look! More of the story.';
+export const OONA_ELSEWHERE = place => `Let's see somewhere new. Next: ${place}.`;

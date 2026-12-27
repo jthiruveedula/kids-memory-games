@@ -1,16 +1,18 @@
 // A trip is one game whose rounds never run out. After each short set one piece of memory comes back,
 // and play flows on: into the next set, or in today's adventure to the next place.
-import { h, nearest, nudge, pic, touch } from './engine/dom.js';
+import { button, h, nearest, nudge, pic, touch } from './engine/dom.js';
 import { burst, setCalm } from './engine/fx.js';
-import { gameOf, isBaby, isCalm, pickItems, pieces, TODDLER } from './engine/keeper.js';
+import { gameOf, isBaby, isCalm, pickItems, pieces, score, TODDLER } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
+import { hoard, shellWords } from './hoard.js';
 import { limit, rest, sit } from './rest.js';
 import * as scenes from './scenes.js';
-import { STORY } from './story.js';
-import { beat, freshSeed, mix, wave } from './today.js';
+import { OONA_ELSEWHERE, STORY } from './story.js';
+import { beat, bloom, freshSeed, mix, wave } from './today.js';
+import { nameOf, painted } from './views/island.js';
 
 const WAIT = [[3, 7, 12], [12, 24, 38], [20, 40, 60]]; // seconds of quiet before each hint: level 0, small, older
-const CHEER = 2000, STORY_TIME = 4200; // how long the praise stays, alone and with a line of the story
+const CHEER = 2000, STORY_TIME = 4200, BETWEEN = 5000; // how long the praise stays, alone and with a line of the story, and the look at the next place
 const MEMORY = 60; // rounds of this visit kept to avoid repeats
 // Praise names what the child just did, in five words at most.
 export const PRAISE = {
@@ -109,7 +111,7 @@ export function trip(view, scope, app, game, stop = null) {
   const log = ev => { if (!test) store.log({ ...ev, t: Date.now() }); };
   // The same day gives the same adventure; free play starts somewhere new each time.
   const fixed = app.seed != null || stop != null;
-  const base = app.seed ?? (stop ? mix(stop.day, stop.n) : freshSeed());
+  const base = app.seed ?? (stop ? mix(mix(stop.day, stop.n), stop.chapter) : freshSeed());
   const seen = [];
   let smooth = 0; // rounds in a row without a slip or help
   const first = !gameOf(store.state, id).trips;
@@ -136,6 +138,10 @@ export function trip(view, scope, app, game, stop = null) {
       li.className = `round-pip${i < at ? ' done' : i === at ? ' now' : ''}`;
     });
   };
+  // The shells so far. A test trip records nothing, so it counts its own.
+  let trial = 0;
+  const count = () => test ? trial : score(store.state);
+  const shells = hoard(count());
   const again = app.iconButton(scope, 'replay', 'Say the instruction again', () => {
     again.classList.remove('cue');
     guiding?.();
@@ -157,11 +163,11 @@ export function trip(view, scope, app, game, stop = null) {
       app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')),
       h('h1', { tabindex: '-1', class: 'trip-title' }, game.title),
       game.free ? null : dots, baby || store.settings.lockSound ? null : app.soundButton(scope), again),
-    h('div', { class: 'bubble' }, pic('puffin', 'pim'), bubble),
+    h('div', { class: 'bubble' }, pic('puffin', 'pim'), bubble, shells.el),
     wrap);
 
   // The place in the trip is kept per tab, so two tabs never overwrite each other.
-  const resumeKey = `whale:trip:${store.current}:${stop ? `${stop.day}:${stop.n}:` : ''}${id}`;
+  const resumeKey = `whale:trip:${store.current}:${stop ? `${stop.day}:${stop.chapter}:${stop.n}:` : ''}${id}`;
   const player = store.current;
   const keep = n => {
     if (test) return;
@@ -185,7 +191,7 @@ export function trip(view, scope, app, game, stop = null) {
   });
   const leave = () => {
     if (won || !slips || store.current !== player) return;
-    log(outcome());
+    log({ ...outcome(), q: 1 });
     slips = 0;
   };
   scope.add(leave);
@@ -206,6 +212,27 @@ export function trip(view, scope, app, game, stop = null) {
     });
     watch.observe(stage, { subtree: true, childList: true, attributes: true });
     sc.add(() => watch.disconnect());
+  }
+
+  // Free play moves on too: after each set Oona names another place and the story goes there by itself.
+  function between() {
+    const rng = seeded(freshSeed());
+    app.recent = [...app.recent, id].slice(-6);
+    const next = bloom(id, store.state.size, app.games, app.plays, app.recent, rng);
+    if (!next || next.id === id) return round(0);
+    roundScope?.dispose();
+    roundScope = scope.child();
+    guiding = null;
+    cheer.textContent = '';
+    cheer.classList.remove('show');
+    const go = () => app.go(`#/play/${next.id}`);
+    const place = button(roundScope, { class: 'go-place', 'aria-label': `Go to ${nameOf(next)}` }, go,
+      painted(next), h('span', { class: 'go-word' }, pic('play'), h('span', {}, nameOf(next))));
+    const more = button(roundScope, { class: 'btn quiet' }, () => round(0), 'Play this again');
+    stage.replaceChildren(h('div', { class: 'g between' }, place, more));
+    tell(OONA_ELSEWHERE(nameOf(next)));
+    place.focus({ preventScroll: true });
+    roundScope.after(BETWEEN, go);
   }
 
   let roundScope = null;
@@ -283,7 +310,6 @@ export function trip(view, scope, app, game, stop = null) {
         // The youngest hear what to do again, unless the game has something new to say.
         const before = tells;
         if (baby) sc.after(600, () => { if (tells === before && !won) audio.say(said); });
-        touch('soft');
         audio.soft();
         if (el) nudge(sc, el, 'try-again');
         hint(baby ? slips : slips - 1);
@@ -318,6 +344,8 @@ export function trip(view, scope, app, game, stop = null) {
         waits?.dispose();
         again.classList.remove('cue');
         log(outcome());
+        trial++;
+        shells.show(count(), true);
         smooth = slips || helped ? 0 : smooth + 1;
         const last = k + 1 === ROUNDS;
         const before = pieces(store.state, id);
@@ -326,7 +354,7 @@ export function trip(view, scope, app, game, stop = null) {
         if (last) {
           log({ k: 'trip', g: id });
           app.trips++;
-          if (stop && !test) beat(player, stop.day, stop.n);
+          if (stop && !test) beat(player, stop.day, stop.n, undefined, stop.chapter);
         }
         audio.win();
         touch(last ? 'win' : 'good');
@@ -341,7 +369,7 @@ export function trip(view, scope, app, game, stop = null) {
         cheer.textContent = line;
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;
-        audio.say(memory ? `${line} ${memory}` : line);
+        audio.say([line, `You have ${shellWords(count())}!`, memory].filter(Boolean).join(' '));
         // Only a grown-up's own limit ends a sitting; without one, play goes on.
         const max = limit(store.settings);
         const tired = last && !test && max > 0 && sit(player, id, Date.now()) >= max;
@@ -353,6 +381,7 @@ export function trip(view, scope, app, game, stop = null) {
           gone = true;
           if (tired) app.go('#/rest');
           else if (last && stop) { app.flow = true; app.go('#/'); }
+          else if (last && !test) between();
           else round(n + 1);
         };
         sc.after(memory ? STORY_TIME : CHEER, on);

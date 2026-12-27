@@ -21,7 +21,7 @@
 .stone .tick { right: -8px; bottom: -6px; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: var(--c-action); color: var(--c-on-action); }
 .stone .pim { left: 50%; top: -30px; width: 42px; height: 42px; margin-left: -21px; }
 
-.go-place, .rest-place { align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.go-place { align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
 .go-place { max-width: 94%; padding: 0; border: 0; background: none; color: var(--c-on-action); font: inherit; cursor: pointer; }
 .go-art { display: grid; place-items: center; width: clamp(150px, 36vh, 300px); aspect-ratio: 1; border: 6px solid var(--c-paper); border-radius: 50%; background: var(--c-paper-2); overflow: hidden; }
 .go-art svg { width: 84%; height: 84%; }
@@ -29,7 +29,6 @@
 .go-word { position: relative; display: flex; align-items: center; gap: var(--s-2); max-width: 100%; margin-top: -28px; padding: var(--s-2) var(--s-5); border-radius: var(--r-pill); background: var(--c-action); font-size: var(--t-l); font-weight: 700; line-height: 1.15; }
 .go-word .pic { flex: none; width: 36px; height: 36px; }
 .go-place:active { translate: 0 3px; }
-.rest-place .pic { width: clamp(150px, 36vh, 300px); height: auto; }
 .all-places { max-width: 94%; }
 
 .flowing .pim { animation: pim-hop 700ms var(--ease-in-out) 6; }
@@ -44,7 +43,7 @@
   .oona-face { width: 48px; height: 48px; }
   .oona-says { font-size: var(--t-s); }
   .stone { width: 72px; height: 72px; }
-  .go-art, .rest-place .pic { width: clamp(110px, 25vh, 150px); }
+  .go-art { width: clamp(110px, 25vh, 150px); }
 }
 /* A phone on its side: the story on the left, the next place on the right. */
 @media (max-height: 520px) and (min-width: 560px) {
@@ -52,6 +51,6 @@
   .island-view > .topbar { grid-column: 1 / -1; }
   .island-view > .not-saved { grid-column: 1 / -1; }
   .oona-says, .lineup, .all-places { grid-column: 1; }
-  .go-place, .rest-place { grid-column: 2; grid-row: 2 / 5; }
+  .go-place { grid-column: 2; grid-row: 2 / 5; }
   .go-art { width: clamp(110px, 46vh, 220px); }
 }

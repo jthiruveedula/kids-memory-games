@@ -1,5 +1,6 @@
 // A child's own gallery: one framed picture to a row, newest first.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
+import { allowed } from './catalog.js';
 import { icon } from './icons.js';
 import { download, hang, house, sheet } from './parts.js';
 
@@ -10,7 +11,7 @@ export function gallery(app, scope) {
   async function load() {
     const [framed, going] = await Promise.all([app.gallery.pictures(app.who), app.gallery.unfinished(app.who)]);
     const rows = [
-      ...going.filter(w => app.catalog.page(w.pageId)).map(w => row(w, 'Painting', 'crayon', () => { app.audio.tap(); app.go(`page/${w.pageId}`); })),
+      ...going.filter(w => allowed(app.catalog.page(w.pageId), app.prefs)).map(w => row(w, 'Painting', 'crayon', () => { app.audio.tap(); app.go(`page/${w.pageId}`); })),
       ...framed.map(a => row(a, 'Framed', 'frame', () => look(a))),
     ];
     wall.replaceChildren(...(rows.length ? rows : [h('div', { class: 'lost' }, pic('whale'), h('p', {}, 'Your pictures will hang here.'))]),

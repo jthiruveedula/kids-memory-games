@@ -4,11 +4,12 @@
 // Feedback: any tap tips the balance toward the truth, then it levels again for another go.
 // Ramp: 0 one against three, no slips; 1 also one against two; 2 the few are big and the many small.
 // Never more than three on a plate.
+// Levels 3 to 9: each blanket holds a number or a sum; the bigger one has more.
 import { h, draw, pic, button } from '../engine/dom.js';
 import { int, one } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
-import { hints, unhint, heard, unlike, wiggle } from './basket.js';
+import { hints, unhint, heard, unlike, wiggle, TOP, value, text, say, express, amountFor, amount } from './basket.js';
 
 export const FOODS = ['apple', 'carrot', 'mushroom', 'flower', 'shell'];
 export const PAIRS = [[[1, 3]], [[1, 3], [1, 2]], [[1, 3], [1, 2]]];
@@ -21,7 +22,7 @@ export default {
   skill: 'Practises seeing which pile has more, by looking.',
   tip: 'Put one block in one pile and lots in another, and ask which pile has more.',
   free: false,
-  top: 2,
+  top: TOP,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -33,6 +34,12 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'picnic', () => {
+      if (level >= 3) {
+        const v = amountFor(level, rng), gap = int(rng, 1, Math.max(2, Math.round(v / 5)));
+        const w = v - gap >= 2 && rng() < 0.5 ? v - gap : v + gap;
+        const sum = n => level === 3 && rng() < 0.5 ? { f: 'n', a: n } : express(rng, level, n);
+        return { food: one(rng, FOODS), piles: [sum(v), sum(w)] };
+      }
       const [few, many] = one(rng, at(level));
       const left = rng() < 0.5;
       // lay: how the food is set out on the two plates. bulky: the smaller pile is drawn large.
@@ -41,6 +48,11 @@ export default {
   },
 
   verify({ food, piles, lay, bulky }, level) {
+    if (level >= 3) {
+      const v = piles.map(value);
+      if (!FOODS.includes(food) || v.length !== 2 || v[0] === v[1] || v.some(n => !Number.isInteger(n) || n < 1 || n > 130)) throw new Error('picnic: piles are wrong');
+      return true;
+    }
     if (bulky !== (level >= 2)) throw new Error('picnic: wrong sizes');
     if (![0, 1, 2, 3].includes(lay)) throw new Error('picnic: unknown layout');
     if (!FOODS.includes(food)) throw new Error('picnic: unknown food');
@@ -51,14 +63,17 @@ export default {
 
   mount(ctx, { food, piles, lay, bulky }) {
     const { scope, audio } = ctx;
-    const big = piles[0] > piles[1] ? 0 : 1;
+    const sums = ctx.level >= 3;
+    const sizes = sums ? piles.map(value) : piles;
+    const big = sizes[0] > sizes[1] ? 0 : 1;
     let busy = false, done = false;
     const blankets = piles.map((n, i) => button(scope,
-      { class: 'blanket', 'aria-label': i ? 'This blanket, on the right' : 'This blanket, on the left' },
+      { class: 'blanket', 'aria-label': `${i ? 'This blanket, on the right' : 'This blanket, on the left'}${sums ? `: ${say(n)}` : ''}` },
       () => choose(i),
       draw('<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M50 0L3 100M50 0L97 100" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>', 'strings'),
-      h('span', { class: `pan lay-${lay}${bulky ? (i === big ? ' small' : ' large') : ''}` }, Array.from({ length: n }, () => pic(food)))));
-    const root = h('div', { class: 'g g-picnic' }, h('div', { class: 'scales' },
+      sums ? h('span', { class: 'pan sum' }, n.f === 'n' ? amount(n.a, food) : [pic(food), h('b', {}, text(n))])
+        : h('span', { class: `pan lay-${lay}${bulky ? (i === big ? ' small' : ' large') : ''}` }, Array.from({ length: n }, () => pic(food)))));
+    const root = h('div', { class: `g g-picnic${sums ? ' sums' : ''}` }, h('div', { class: 'scales' },
       h('span', { class: 'post', 'aria-hidden': 'true' }),
       h('span', { class: 'beam', 'aria-hidden': 'true' }),
       blankets,

@@ -2,7 +2,7 @@
 import { button, h, pic } from '../../js/engine/dom.js';
 import { one } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
-import { fresh, SETS, shelfOrder, todaysPage, wanted } from './catalog.js';
+import { allowed, fresh, SETS, shelfOrder, todaysPage } from './catalog.js';
 import { icon } from './icons.js';
 import { MODELS } from './models.js';
 import { card, house } from './parts.js';
@@ -10,7 +10,7 @@ import { turnCard } from './turn.js';
 
 export function pick(app, scope) {
   const { band, spooky } = app.prefs;
-  const { starters } = app.catalog;
+  const starters = app.catalog.starters.filter(p => allowed(p, app.prefs));
   let set = null;
   let roll = app.seed;
   const going = h('section', { hidden: true });
@@ -42,7 +42,7 @@ export function pick(app, scope) {
 
   const today = meta(todaysPage(dayOf(), band, starters, spooky));
   const surprise = button(scope, { class: 'card surprise', 'aria-label': 'Surprise me!' }, () => {
-    const pool = [...fresh(mix(roll, Math.floor(Math.random() * 1e6)), band, { spooky }), ...starters.filter(p => band !== 'A' || p.tier === 1).map(p => p.id)];
+    const pool = [...fresh(mix(roll, Math.floor(Math.random() * 1e6)), band, { spooky }), ...starters.map(p => p.id)];
     const page = meta(one(Math.random, pool));
     app.audio.good(); app.say(page.say);
     app.go(`page/${page.id}`);
@@ -58,7 +58,7 @@ export function pick(app, scope) {
   return {
     el, title: 'Pick a page',
     async ready() {
-      const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)]).filter(([, p]) => p && wanted(p, spooky)).slice(0, 6);
+      const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)]).filter(([, p]) => allowed(p, app.prefs)).slice(0, 6);
       if (!mine.length) return;
       going.append(h('h2', {}, 'Keep going'), h('div', { class: 'shelf' }, mine.map(([w, p]) => card(app, scope, p, { thumb: w.thumb }))));
       going.hidden = false;

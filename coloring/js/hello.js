@@ -1,10 +1,11 @@
 // The way in. Always the same three choices, so it is soon known by heart.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
+import { gate } from '../../js/gate.js';
 import { dayOf } from '../../js/today.js';
-import { blankId, todaysPage, wanted } from './catalog.js';
+import { allowed, blankId, todaysPage } from './catalog.js';
 import { grownups } from './grownups.js';
 import { icon } from './icons.js';
-import { card, house } from './parts.js';
+import { card, house, sheet } from './parts.js';
 import { welcomeBack } from './voice.js';
 
 export const parentButton = (app, scope, host) => hold(scope, { class: 'big parents', 'aria-label': 'Grown-ups: press and hold for three seconds' }, 3000,
@@ -13,7 +14,7 @@ export const parentButton = (app, scope, host) => hold(scope, { class: 'big pare
 export function hello(app, scope) {
   const first = h('div', { class: 'first' });
   const el = h('main', { class: 'screen hello' },
-    h('header', { class: 'top' }, house('../', 'Back to all the games'), faces(app, scope), parentButton(app, scope, () => el)),
+    h('header', { class: 'top' }, house('../', 'Back to all the games'), faces(app, scope, () => el), parentButton(app, scope, () => el)),
     h('h1', { tabindex: '-1' }, 'Colouring'),
     h('div', { class: 'choices' },
       first,
@@ -24,7 +25,7 @@ export function hello(app, scope) {
     el, title: 'Hello',
     async ready() {
       const mine = await app.gallery.unfinished(app.who);
-      const last = mine.find(w => { const p = app.catalog.page(w.pageId); return p && wanted(p, app.prefs.spooky); });
+      const last = mine.find(w => allowed(app.catalog.page(w.pageId), app.prefs));
       if (last) {
         const page = app.catalog.page(last.pageId);
         first.replaceChildren(card(app, scope, { ...page, say: welcomeBack(page.title) }, { thumb: last.thumb, words: 'Keep going' }));
@@ -36,15 +37,29 @@ export function hello(app, scope) {
   };
 }
 
-function faces(app, scope) {
+// Only the child who is painting shows. Choosing another is for a grown-up.
+function faces(app, scope, host) {
   const all = app.store.profiles;
   if (all.length < 2) return h('span', { class: 'gap' });
-  return h('div', { class: 'faces', role: 'group', 'aria-label': 'Who is painting?' }, all.map(p =>
-    button(scope, { class: 'face', 'aria-label': p.name, 'aria-pressed': String(p.id === app.who) }, () => {
-      app.store.select(p.id);
-      app.meet();
-      app.audio.tap();
-      app.say(`Hello, ${p.name}!`);
-      app.go('');
-    }, pic(p.avatar))));
+  const mine = all.find(p => p.id === app.who);
+  return h('div', { class: 'faces', role: 'group', 'aria-label': 'Who is painting?' },
+    mine ? face(app, scope, mine) : null,
+    hold(scope, { class: 'face swap', 'aria-label': 'Grown-ups: press and hold for three seconds to change who is painting' }, 3000,
+      () => others(app, scope, host()), 'Swap'));
+}
+
+// A nickname is never spoken: the browser's voice may be an online one.
+const face = (app, scope, p, then) => button(scope, { class: 'face', 'aria-label': p.name, 'aria-pressed': String(p.id === app.who) }, () => {
+  then?.();
+  app.audio.tap();
+  app.say('Hello!');
+}, pic(p.avatar));
+
+function others(app, scope, host) {
+  sheet(scope, host, 'Who is painting?', (sc, close) => {
+    const body = h('div', { class: 'grown' });
+    gate(body, sc, () => body.replaceChildren(h('div', { class: 'options' }, app.store.profiles.map(p =>
+      face(app, sc, p, () => { close(); app.store.select(p.id); app.meet(); app.go(''); })))));
+    return [h('h2', {}, 'Who is painting?'), body, button(sc, { class: 'btn quiet' }, close, 'Close')];
+  }, { cls: 'settings' });
 }

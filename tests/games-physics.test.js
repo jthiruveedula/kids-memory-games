@@ -64,7 +64,7 @@ test('module shape, pictures and prompts', () => {
     assert.equal(g.voice, g.id === 'roll' ? 'maths' : 'physics');
     assert.equal(g.family, g.voice);
     assert.equal(g.paper, g.voice);
-    assert.ok(g.top >= 1 && g.top <= 2);
+    assert.ok(g === roll || g === seesaw ? g.top === 9 : g.top >= 1 && g.top <= 2);
     for (const svg of [g.art(), g.scene()]) {
       assert.match(svg, /^<svg /);
       assert.doesNotMatch(svg, /style=|<text|undefined|NaN/);
@@ -74,7 +74,8 @@ test('module shape, pictures and prompts', () => {
       [1, 2, 3].forEach(n => t.log.hint?.(n));
       for (const said of t.log.said) {
         assert.ok(said.length <= 60, said);
-        assert.doesNotMatch(said, /\d|wrong|gravity|float|sink|balance|force/i);
+        assert.doesNotMatch(said, /wrong|gravity|float|sink|balance|force/i);
+        if (level <= 2) assert.doesNotMatch(said, /\d/); // older children read numerals
       }
     }
   }

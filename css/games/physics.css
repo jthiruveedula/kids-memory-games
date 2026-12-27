@@ -24,3 +24,8 @@
 @media (min-height: 700px) {
   .g-paint .btn { min-height: 72px; }
 }
+
+/* Friend Seesaw, levels 3 and up: numbered weights. */
+.g-seesaw.sums .sum-card { font-size: clamp(1.1rem, 5vmin, 1.75rem); }
+.g-seesaw.sums .pick b { display: grid; place-items: center; width: 56px; height: 52px; color: var(--a-ink); font-size: 1.5rem; border: 3px solid var(--a-navy); background: var(--a-sand); border-radius: var(--r-s); }
+.g-seesaw.sums .pick b.balloon { border-radius: 50%; background: var(--a-sky); }

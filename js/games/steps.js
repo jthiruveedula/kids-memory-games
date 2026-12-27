@@ -4,15 +4,39 @@
 // Feedback: the block slides into its shape and rings; a wrong one stays in the tray.
 // Ramp: 0 big or small of two; 1 small, middle, big, with the outlines fading after the first step;
 // 2 the same, starting from either end.
+// 3 to 9 are a number line of five steps with two missing: count on and back, skip count, tables,
+// below zero, halves and quarters, then "double and add" rules.
 import { h, draw, button, nudge } from '../engine/dom.js';
-import { int, shuffle } from '../engine/random.js';
+import { int, one, shuffle } from '../engine/random.js';
 import { palArt, art as frame } from '../pals.js';
-import { hop, hints, unhint, unlike, wiggle, count } from './basket.js';
+import { hop, hints, unhint, unlike, wiggle, count, heard, signed, TOP } from './basket.js';
 
 export const SIZES = ['small', 'middle', 'big'];
 const NAME = { small: 'the small block', middle: 'the middle block', big: 'the big block' };
 const house = '<path class="f-sand" d="M14 112V50H86V112Z"/><path class="f-coral roof" d="M2 56L50 8L98 56Z"/>'
   + '<path class="f-wood" d="M34 112V82Q50 58 66 82V112Z"/>';
+
+// Each step is the one before, times `mul`, plus `add`. `den` counts in halves or quarters.
+function line(level, rng) {
+  let start, add, mul = 1, den = 1;
+  if (level === 3) { start = int(rng, 1, 12); add = int(rng, 1, 2); }
+  else if (level === 4) { add = int(rng, 2, 4) * (rng() < 0.5 ? -1 : 1); start = add > 0 ? int(rng, 0, 20 - 4 * add) : int(rng, -4 * add, 20); }
+  else if (level === 5) { add = one(rng, [2, 5, 10]); start = int(rng, 0, Math.floor((100 - 4 * add) / add)) * add; if (rng() < 0.3) { start += 4 * add; add = -add; } }
+  else if (level === 6) { add = int(rng, 3, 9); start = int(rng, 1, 7) * add; }
+  else if (level === 7) { add = int(rng, 2, 5) * (rng() < 0.5 ? -1 : 1); start = int(rng, 1, 2 * Math.abs(add)) * -Math.sign(add); }
+  else if (level === 8) { den = one(rng, [2, 4]); add = den === 4 ? one(rng, [1, 3]) : 1; start = int(rng, 1, 12); }
+  else { mul = 2; add = int(rng, -1, 3); start = int(rng, 2, 6); }
+  const seq = [start];
+  while (seq.length < 5) seq.push(seq.at(-1) * mul + add);
+  return { seq, mul, add, den };
+}
+export function label(n, den = 1) {
+  if (den === 1) return signed(n);
+  const whole = Math.floor(n / den);
+  let top = n - whole * den, under = den;
+  if (top === 2 && under === 4) { top = 1; under = 2; }
+  return !top ? `${whole}` : `${whole ? `${whole} ` : ''}${top}/${under}`;
+}
 
 export default {
   id: 'steps',
@@ -21,7 +45,7 @@ export default {
   skill: 'Practises big and small, and later putting three sizes in order.',
   tip: 'Line up three cups or shoes from smallest to biggest together.',
   free: false,
-  top: 2,
+  top: TOP,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -34,6 +58,17 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'steps', () => {
+      if (level >= 3) {
+        const made = line(level, rng);
+        const gaps = shuffle(rng, [1, 2, 3, 4]).slice(0, 2).sort();
+        const have = new Set(made.seq);
+        const tray = gaps.map(i => made.seq[i]);
+        while (tray.length < 4) {
+          const n = one(rng, tray.slice(0, 2)) + int(rng, 1, 3) * (rng() < 0.5 ? -1 : 1);
+          if (!have.has(n) && !tray.includes(n)) tray.push(n);
+        }
+        return { ...made, gaps, tray: shuffle(rng, tray), paint: int(rng, 0, 3) };
+      }
       // The blocks' colour, the roof's colour and which side the house stands on change too.
       const look = { paint: int(rng, 0, 3), roof: int(rng, 0, 2), flip: rng() < 0.5 };
       const blocks = (() => {
@@ -48,7 +83,14 @@ export default {
     });
   },
 
-  verify({ tray, order }, level) {
+  verify({ tray, order, seq, mul, add, den, gaps }, level) {
+    if (level >= 3) {
+      const good = seq.length === 5 && seq.every((n, i) => Number.isInteger(n) && (!i || n === seq[i - 1] * mul + add)) && new Set(seq).size === 5;
+      if (!good || ![1, 2, 4].includes(den) || gaps.length !== 2 || !(gaps[0] > 0 && gaps[0] < gaps[1] && gaps[1] < 5)) throw new Error('steps: wrong line');
+      if (tray.length !== 4 || new Set(tray).size !== 4 || gaps.some(i => !tray.includes(seq[i]))
+        || tray.filter(n => seq.includes(n)).length !== 2) throw new Error('steps: wrong tray');
+      return true;
+    }
     const names = list => [...list].sort().join();
     if (level < 1) {
       if (names(tray) !== 'big,small' || order.length !== 1 || !tray.includes(order[0])) throw new Error('steps: wrong pair');
@@ -59,7 +101,9 @@ export default {
     return true;
   },
 
-  mount(ctx, { tray, order, paint, roof, flip }) {
+  mount(ctx, puzzle) {
+    if (ctx.level >= 3) return numberLine(ctx, puzzle);
+    const { tray, order, paint, roof, flip } = puzzle;
     const { scope, audio } = ctx;
     let placed = 0;
     // The steps stand small to big, whichever end is built first.
@@ -132,3 +176,61 @@ export default {
     }
   },
 };
+
+function numberLine(ctx, { seq, den, gaps, tray, paint }) {
+  const { scope, audio } = ctx;
+  let placed = 0;
+  const word = n => label(n, den).replace('−', 'minus ');
+  const owl = draw(frame(palArt('owl'), 100, 120), 'owl');
+  const spots = seq.map((n, i) => h('span', { class: `rung r${i}${gaps.includes(i) ? ' gap' : ''}` }, h('b', {}, gaps.includes(i) ? '?' : label(n, den))));
+  const blocks = tray.map(n => button(scope, { class: 'choice', 'aria-label': word(n) }, el => choose(n, el), h('b', {}, label(n, den))));
+  const root = h('div', { class: `g g-steps line paint-${paint}` }, h('div', { class: 'stairs' }, owl, spots), h('div', { class: 'tray' }, blocks));
+  ctx.stage.append(root);
+  const wanted = () => seq[gaps[placed]];
+  const ask = () => {
+    spots[gaps[placed]].classList.add('next');
+    ctx.tell('Which number goes on the glowing step?');
+  };
+  ask();
+  hints(ctx, () => ({
+    target: placed < gaps.length ? blocks[tray.indexOf(wanted())] : null,
+    gesture: blocks.find(b => !b.classList.contains('gone')),
+    others: blocks.filter((b, i) => tray[i] !== wanted()),
+    say: `It is ${word(wanted())}. Tap it.`,
+  }));
+
+  function choose(n, el) {
+    if (placed >= gaps.length || el.classList.contains('gone')) return wiggle(ctx, el);
+    if (n !== wanted()) {
+      ctx.slip(el);
+      return ctx.tell('Look how the steps change. Try again.');
+    }
+    const spot = spots[gaps[placed++]];
+    unhint(blocks);
+    const stone = h('b', {}, label(n, den));
+    spot.replaceChildren(stone);
+    spot.classList.remove('next', 'gap');
+    hop(el, stone);
+    el.classList.add('gone');
+    count(audio, placed);
+    if (placed < gaps.length) return ask();
+    ctx.guide(null);
+    climb();
+  }
+
+  async function climb() {
+    ctx.tell('Up goes the owl!');
+    await scope.wait(300);
+    const start = owl.getBoundingClientRect();
+    let i = 0;
+    for (const spot of spots) {
+      const s = spot.getBoundingClientRect();
+      owl.style.setProperty('--x', `${s.left + s.width / 2 - start.left - start.width / 2}px`);
+      owl.style.setProperty('--y', `${s.top - start.bottom}px`);
+      count(audio, ++i);
+      await scope.wait(340);
+    }
+    await heard(scope, 200);
+    ctx.win(owl);
+  }
+}

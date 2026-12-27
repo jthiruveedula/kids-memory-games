@@ -9,20 +9,27 @@ const plain = ({ name, hex, mixed = 0 }) => ({ name, hex, mixed });
 export class Prefs {
   #disk; #key; #data; #who; #home = null; #old;
   mine = []; recents = []; pinned = [];
-  /** @param little true for the youngest players, who start with the simplest tools. */
-  constructor(disk, who, little) {
+  /** @param little true for the youngest players, who start with the simplest tools and no spooky pages.
+   *  @param size the profile's age group, which picks the tools until a grown-up does. */
+  constructor(disk, who, little, size) {
     this.#disk = disk;
     this.#who = who;
     this.#key = `coloring:v1:${who}`;
     let saved = null;
     try { saved = JSON.parse(disk.getItem(this.#key)); } catch { /* start afresh */ }
     const d = saved && typeof saved === 'object' ? saved : {};
+    // Band and spooky are saved only once chosen. Older saves wrote the defaults too, so there
+    // only a value that differs from the old default counts as a grown-up's choice.
+    const bandSet = ['A', 'B', 'C'].includes(d.band) && (d.bandSet === true || d.band !== (little ? 'A' : 'B'));
+    const spookySet = d.spooky === false || (d.spooky === true && d.spookySet === true);
     this.#data = {
-      band: ['A', 'B', 'C'].includes(d.band) ? d.band : little ? 'A' : 'B',
+      band: bandSet ? d.band : little ? 'A' : ['big', 'teen'].includes(size) ? 'C' : 'B',
       help: ['grow', 'on', 'off'].includes(d.help) ? d.help : 'grow',
       done: Number.isInteger(d.done) && d.done > 0 ? d.done : 0,
       hand: d.hand !== false,
-      spooky: d.spooky !== false,
+      spooky: spookySet ? d.spooky : !little,
+      bandSet,
+      spookySet,
     };
     // Colours mixed before they had a home in the database.
     this.#old = Array.isArray(d.mine) ? d.mine.filter(real).slice(0, MAX_MINE).map(plain) : [];
@@ -55,9 +62,14 @@ export class Prefs {
     if (this.help !== 'grow') return this.help === 'on' ? 1 : 4;
     return this.band === 'A' ? 1 : Math.min(4, 1 + Math.floor(this.done / NEXT_HELP));
   }
-  set(key, value) { this.#data[key] = value; this.#write(); }
+  set(key, value) {
+    this.#data[key] = value;
+    if (key === 'band' || key === 'spooky') this.#data[`${key}Set`] = true;
+    this.#write();
+  }
   #write() {
-    const all = this.#old.length ? { ...this.#data, mine: this.#old } : this.#data;
+    const all = this.#old.length ? { ...this.#data, mine: this.#old } : { ...this.#data };
+    for (const key of ['band', 'spooky']) if (!all[`${key}Set`]) { delete all[key]; delete all[`${key}Set`]; }
     try { this.#disk.setItem(this.#key, JSON.stringify(all)); } catch { /* storage full or refused */ }
   }
   finished() { this.set('done', this.done + 1); }

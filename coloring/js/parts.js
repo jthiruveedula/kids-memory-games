@@ -38,7 +38,7 @@ export function sheet(scope, host, label, kids, { cls = '', leave = null } = {})
   sc.on(veil, 'keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); out(); }
     if (e.key !== 'Tab') return;
-    const stops = [...box.querySelectorAll('button:not(:disabled), a[href]')].filter(b => b.offsetParent);
+    const stops = [...box.querySelectorAll('button:not(:disabled), a[href], input')].filter(b => b.offsetParent);
     const [first, last] = [stops[0], stops.at(-1)];
     if (!first) return e.preventDefault();
     if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }

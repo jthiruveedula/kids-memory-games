@@ -1,12 +1,14 @@
 // Settings for the adult in the room, behind a three-second hold.
 import { button, h } from '../../js/engine/dom.js';
+import { gate } from '../../js/gate.js';
 import { download, sheet } from './parts.js';
 
 const MB = 1e6, GAP = 700;   // browsers drop downloads that come too close together
 
 export function grownups(app, scope, host) {
   const { prefs, store } = app;
-  sheet(scope, host, 'For grown-ups', (sc, close) => {
+  // The hold keeps small taps out; the question keeps out a child who has learnt to hold.
+  const settings = (sc, close) => {
     const choice = (title, note, now, options, set) => {
       const row = h('div', { class: 'options', role: 'group', 'aria-label': title });
       row.append(...options.map(([value, label]) => button(sc, { class: 'btn quiet', 'aria-pressed': String(value === now) }, b => {
@@ -47,7 +49,6 @@ export function grownups(app, scope, host) {
       full.append(note, h('div', { class: 'options' }, save, clear));
     });
     return [
-      h('h2', {}, 'For grown-ups'),
       choice('Tools', 'Simple suits two and three. More brushes suits four and up. Everything suits seven and up.', prefs.band, [['A', 'Simple'], ['B', 'More brushes'], ['C', 'Everything']], v => prefs.set('band', v)),
       choice('Help staying inside the lines', 'Growing help lets go a little after every eight framed pictures. With simple tools it stays on.', prefs.help, [['grow', 'Growing'], ['on', 'Always'], ['off', 'Never']], v => prefs.set('help', v)),
       prefs.done ? h('section', {}, button(sc, { class: 'btn quiet' }, b => { prefs.set('done', 0); b.disabled = true; }, 'Start growing help again')) : null,
@@ -59,7 +60,11 @@ export function grownups(app, scope, host) {
       full,
       unfinished,
       h('p', {}, 'Pictures stay on this device. Nothing is sent anywhere.'),
-      button(sc, { class: 'btn' }, () => { close(); app.go(''); }, 'Close'),
     ];
+  };
+  sheet(scope, host, 'For grown-ups', (sc, close) => {
+    const body = h('div', { class: 'grown' });
+    gate(body, sc, () => body.replaceChildren(...settings(sc, close).filter(Boolean)));
+    return [h('h2', {}, 'For grown-ups'), body, button(sc, { class: 'btn' }, () => { close(); app.go(''); }, 'Close')];
   }, { cls: 'settings', leave: () => app.go('') });
 }

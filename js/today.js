@@ -1,4 +1,5 @@
-// Which games come next. Today's adventure is the same all day; free play is new every time.
+// Which games come next. Today's adventure is the same all day and never runs out: after every three stops
+// a new chapter begins. Free play is new every time.
 import { isBaby, TODDLER } from './engine/keeper.js';
 import { one, seeded, shuffle } from './engine/random.js';
 
@@ -24,7 +25,7 @@ const ALIKE = [['picnic', 'seesaw'], ['drop', 'ramp'], ['basket', 'wheels', 'rol
 const near = (hand, card) => ALIKE.some(set => set.includes(card.id) && hand.some(c => set.includes(c.id)));
 
 // A deck is dealt out over several days before it is shuffled again, so games do not come back too soon.
-function deal(list, day, n, salt) {
+function deal(list, day, n, salt, stale) {
   if (!list.length) return [];
   const hand = [];
   for (let i = 0; i < n; i++) {
@@ -32,23 +33,31 @@ function deal(list, day, n, salt) {
     const deck = shuffle(seeded(mix(Math.floor(at / list.length), salt)), list);
     let card = deck[at % list.length];
     const taken = c => hand.includes(c) || near(hand, c);
-    if (taken(card)) card = deck.find(c => !taken(c)) ?? deck.find(c => !hand.includes(c)) ?? card;
+    if (taken(card) || stale.includes(card)) card = deck.find(c => !taken(c) && !stale.includes(c)) ?? deck.find(c => !taken(c)) ?? deck.find(c => !hand.includes(c)) ?? card;
     hand.push(card);
   }
   return hand;
 }
 
 // The youngest get one memory game and two little machines; older children mostly memory games.
-export function adventure(day, size, games, plays) {
-  const big = games.filter(fits(size)), small = plays.filter(fits(size));
-  const nBig = isBaby(size) || !small.length ? 1 : size === 'little' ? 2 : STOPS;
-  const main = deal(big, day, small.length ? nBig : STOPS, 1);
-  return [...main, ...deal(small, day, STOPS - main.length, 2)].slice(0, STOPS);
+// Chapters count from 0; one after the first avoids the games of the chapter before it.
+export function adventure(day, size, games, plays, chapter = 0) {
+  let hand = [];
+  for (let c = 0; c <= chapter; c++) hand = threeStops(c ? mix(day, c) % 100000 : day, size, games, plays, hand);
+  return hand;
+}
+// The little machines are for the young ones. Those that climb all the way, like the maths ones, are for everybody.
+const suits = size => g => fits(size)(g) && (isBaby(size) || size === 'little' || g.top >= 8);
+function threeStops(day, size, games, plays, stale) {
+  const big = games.filter(fits(size)), small = plays.filter(suits(size));
+  const nBig = isBaby(size) || !small.length ? 1 : 2;
+  const main = deal(big, day, small.length ? nBig : STOPS, 1, stale);
+  return [...main, ...deal(small, day, STOPS - main.length, 2, stale)].slice(0, STOPS);
 }
 
 // After any game there is always another one.
 export function bloom(id, size, games, plays, recent, rng) {
-  const all = [...games, ...(isBaby(size) || size === 'little' ? plays : [])].filter(fits(size)).filter(g => g.id !== id);
+  const all = [...games.filter(fits(size)), ...plays.filter(suits(size))].filter(g => g.id !== id);
   const rested = all.filter(g => !recent.includes(g.id));
   return one(rng, rested.length ? rested : all);
 }
@@ -61,16 +70,24 @@ export function wave({ own, n, rounds, smooth, top, baby, floor }) {
   return own;
 }
 
-// Which of today's places one child has visited. Any order counts.
+// Which places one child has visited today, counted on through the chapters: chapter 1 holds stops 3, 4 and 5.
+// Any order counts within a chapter.
 const beatKey = (player, day) => `whale:beats:${player}:${day}`;
 const spare = new Map(); // blocked storage: remember for this visit only
-export function beats(player, day, storage = globalThis.localStorage) {
+function visited(player, day, storage) {
   let list = spare.get(beatKey(player, day)) ?? [];
   try { list = JSON.parse(storage.getItem(beatKey(player, day))) ?? list; } catch { /* unreadable: this visit's own list */ }
-  return Array.from({ length: STOPS }, (_, i) => Array.isArray(list) && list.includes(i));
+  return Array.isArray(list) ? list.filter(i => Number.isInteger(i) && i >= 0) : [];
 }
-export function beat(player, day, n, storage = globalThis.localStorage) {
-  const list = beats(player, day, storage).flatMap((done, i) => (done || i === n ? [i] : []));
+const full = list => { let c = 0; while (Array.from({ length: STOPS }, (_, i) => c * STOPS + i).every(i => list.includes(i))) c++; return c; };
+export const chapterOf = (player, day, storage = globalThis.localStorage) => full(visited(player, day, storage));
+// The stops of the chapter the child is in. Never all done: the third one opens the next chapter.
+export function beats(player, day, storage = globalThis.localStorage) {
+  const list = visited(player, day, storage), at = full(list) * STOPS;
+  return Array.from({ length: STOPS }, (_, i) => list.includes(at + i));
+}
+export function beat(player, day, n, storage = globalThis.localStorage, chapter = chapterOf(player, day, storage)) {
+  const list = [...new Set([...visited(player, day, storage), chapter * STOPS + n])];
   spare.set(beatKey(player, day), list);
   try {
     // Only today matters: older days are cleared as the new one is written.

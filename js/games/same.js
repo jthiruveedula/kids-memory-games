@@ -3,18 +3,20 @@
 // Machine: a matching box; the two windows light and join only for a pair.
 // Feedback: a pair joins and rings; anything else sits there a moment and goes back.
 // Ramp: 0 identical, two to choose from; 1 also food with food, friend with friend; 2 three to choose from.
+// 3 to 9 match equal amounts: a sum in one window, three numbers or sums to choose from.
 import { h, draw, pic, button } from '../engine/dom.js';
 import { one, sample, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { palArt, art as frame } from '../pals.js';
-import { hints, unhint, hop, heard, unlike, wiggle } from './basket.js';
+import { hints, unhint, hop, heard, unlike, wiggle, TOP, value, text, say, express, amountFor, amount, near } from './basket.js';
 
 export const KINDS = {
   friend: ['lion', 'elephant', 'owl', 'giraffe', 'turtle'],
   food: ['apple', 'carrot', 'mushroom'],
 };
 export const kindOf = name => Object.keys(KINDS).find(k => KINDS[k].includes(name));
-const picture = name => kindOf(name) === 'friend' ? draw(frame(palArt(name), 100, 120), 'thing') : pic(name, 'thing');
+const card = e => e.f === 'n' ? amount(e.a) : h('b', { class: 'sum-text' }, text(e));
+const picture = name => typeof name === 'object' ? h('span', { class: 'thing' }, card(name)) : kindOf(name) === 'friend' ? draw(frame(palArt(name), 100, 120), 'thing') : pic(name, 'thing');
 
 export default {
   id: 'same',
@@ -23,7 +25,7 @@ export default {
   skill: 'Practises spotting the same picture, and later things of the same kind.',
   tip: 'Pair up socks together, and say which are the same and which are different.',
   free: false,
-  top: 2,
+  top: TOP,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -35,6 +37,13 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'same', () => {
+      if (level >= 3) {
+        const v = amountFor(level, rng);
+        // Plain numbers to choose from at first; later another sum, so both sides need working out.
+        const choice = n => level < 7 ? { f: 'n', a: n } : express(rng, 5, n);
+        const choices = near(rng, v, 3, 2).map(choice);
+        return { type: 'equal', target: express(rng, level, v), answer: choices.find(c => value(c) === v), choices };
+      }
       const type = level >= 1 && rng() < 0.5 ? 'kind' : 'same';
       const [a, b] = sample(rng, Object.keys(KINDS), 2);
       const wrong = level < 2 ? 1 : 2;
@@ -51,6 +60,12 @@ export default {
   },
 
   verify({ type, target, answer, choices }, level) {
+    if (level >= 3) {
+      const v = value(target), all = choices.map(value);
+      if (type !== 'equal' || !Number.isInteger(v) || all.length !== 3 || all.some(n => !Number.isInteger(n)) || new Set(all).size !== 3
+        || value(answer) !== v || !choices.some(c => text(c) === text(answer))) throw new Error('same: amounts are wrong');
+      return true;
+    }
     if (!['same', 'kind'].includes(type) || (level < 1 && type !== 'same')) throw new Error('same: wrong type');
     if (!kindOf(target) || choices.length !== (level < 2 ? 2 : 3) || choices.some(c => !kindOf(c))) throw new Error('same: unknown picture');
     if (new Set(choices).size !== choices.length || !choices.includes(answer)) throw new Error('same: choices are wrong');
@@ -65,21 +80,24 @@ export default {
   mount(ctx, { type, target, answer, choices }) {
     const { scope, audio } = ctx;
     let busy = false, done = false;
+    const sums = type === 'equal';
+    // A saved round comes back as copies, so sums are matched by how they are written.
+    const right = sums ? choices.findIndex(c => text(c) === text(answer)) : choices.indexOf(answer);
     const socket = h('span', { class: 'window socket' });
     const machine = h('div', { class: 'matcher' },
       h('span', { class: 'lamp', 'aria-hidden': 'true' }),
       h('span', { class: 'window shown' }, picture(target)), socket);
-    const buttons = choices.map(name => button(scope, { class: 'choice', 'aria-label': name }, el => choose(name, el), picture(name)));
-    const root = h('div', { class: 'g g-same' }, machine, h('div', { class: `choices of-${choices.length}` }, buttons));
+    const buttons = choices.map(name => button(scope, { class: 'choice', 'aria-label': sums ? say(name) : name }, el => choose(name, el), picture(name)));
+    const root = h('div', { class: `g g-same${sums ? ' sums' : ''}` }, machine, h('div', { class: `choices of-${choices.length}` }, buttons));
     ctx.stage.append(root);
-    const ask = type === 'same' ? `Find the same ${target}.`
+    const ask = sums ? `Find the same amount. ${say(target)}.` : type === 'same' ? `Find the same ${target}.`
       : kindOf(target) === 'food' ? `Find more food, to go with the ${target}.` : `Find a friend for the ${target}.`;
     ctx.tell(ask);
     hints(ctx, () => ({
       // The paw always shows the first choice, so it gives nothing away.
-      target: done ? null : buttons[choices.indexOf(answer)], gesture: buttons[0],
-      others: buttons.filter((b, i) => choices[i] !== answer),
-      say: `Tap the ${answer}.`,
+      target: done ? null : buttons[right], gesture: buttons[0],
+      others: buttons.filter((b, i) => i !== right),
+      say: sums ? `Tap ${say(answer)}.` : `Tap the ${answer}.`,
     }));
 
     function choose(name, el) {
@@ -88,13 +106,13 @@ export default {
       socket.replaceChildren(shown);
       // The picture travels from the button into the empty window.
       hop(el.children[0], shown);
-      if (name === answer) {
+      if (buttons.indexOf(el) === right) {
         done = true;
         ctx.guide(null);
         unhint(buttons);
         root.classList.add('joined');
         audio.note(4, 0.4);
-        ctx.tell(type === 'same' ? `The same! Two of the ${target}.` : `They go together. The ${target} and the ${answer}.`);
+        ctx.tell(sums ? `Yes! Both make ${value(answer)}.` : type === 'same' ? `The same! Two of the ${target}.` : `They go together. The ${target} and the ${answer}.`);
         ctx.good(machine);
         heard(scope, 1100).then(() => ctx.win(machine));
         return;
