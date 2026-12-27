@@ -6,12 +6,14 @@ import { BRUSHES, ERASER, FIRST, MORE } from './brushes.js';
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
 import { Easel } from './paint.js';
+import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { house, sheet } from './parts.js';
 import { pacer } from './undo.js';
 import { FrameAsk, LINES, Noticer } from './voice.js';
 
 const CALM = 6000;        // quiet sea before the next choice appears
 const HUES = 10;
+const HOLD = 600;         // a press this long keeps a colour close
 const WHITE = paint('white', '#ffffff');
 
 export function painting(app, scope, page) {
@@ -21,6 +23,9 @@ export function painting(app, scope, page) {
   const words = [...page.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   let boxAt = Math.floor(seeded(mix(dayOf(), words))() * BOXES.length);
   let held = paint(CHIPS[0], BOXES[boxAt].shades[0]);
+  let real = held;          // the last colour that can go in the mixing tray
+  const shelves = families(new Date(), { spooky: prefs.spooky });
+  let family = shelves.find(f => f.id === app.family) ?? shelves[0];
   let brush = BRUSHES[FIRST[prefs.band][0]];
   let ready = false, dirty = false, framedSame = false, talked = 0, last = performance.now(), glowed = 0, sounded = 0, saveTimer = null;
   let ask = null;
@@ -34,7 +39,7 @@ export function painting(app, scope, page) {
   const idleHand = button(scope, { class: 'big idle-hand', 'aria-label': 'Show me how', hidden: true }, () => showMe(), icon('hand'));
   const paper = h('div', { class: 'paper', 'aria-busy': 'true' }, box, idleHand, over);
   const easel = new Easel(box, {
-    touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; },
+    touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; if (stale) fillChips(); },
     start() { stir(); },
     slow() { app.light = true; },     // the next page opens on lighter paper
     end() { noticer.did('stroke'); },
@@ -98,24 +103,63 @@ export function painting(app, scope, page) {
   }
 
   // Paints
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Colours' });
-  const chipFor = (p, extra = '') => button(scope, { class: `chip ${extra}`, style: { '--paint': p.hex }, 'aria-label': p.name, 'data-hex': p.hex, 'aria-pressed': String(p.hex === held.hex) }, () => {
+  const chips = h('div', { class: `chips ${big ? 'many' : ''}`, role: 'group', 'aria-label': 'Colours' });
+  const chipFor = (p, extra = '') => button(scope, { class: `chip ${extra}`, style: { '--paint': look(p) }, 'aria-label': p.name, 'data-hex': p.hex, 'aria-pressed': String(p.hex === held.hex) }, () => {
     stir(); audio.tap();
-    if (tray) return pour(p);
-    hold(p); say(p.name); noticer.chose(p.name);
+    if (tray && !isMagic(p)) return pour(p);
+    hold(p); prefs.used(p); stale = true; say(p.name); noticer.chose(p.name);
     if (easel.brush === 'eraser') { easel.brush = brush; easel.mode = big ? 'paint' : 'fill'; }
     closeTray(); lookTools();
   });
-  function fillChips() { chips.replaceChildren(...CHIPS.map((name, i) => chipFor(paint(name, BOXES[boxAt].shades[i])))); }
+  // Colours stay put under a finger: lately used ones only move up when painting starts again.
+  let stale = false;
+  const shown = new Map();
+  const tab = big ? button(scope, { class: 'family', 'aria-expanded': 'false' }, () => openFamilies()) : null;
+  function fillChips() {
+    stale = false;
+    const on = palette({ band: prefs.band, family: family.id, box: boxAt, party: family.party, pinned: prefs.pinned, recents: prefs.recents });
+    shown.clear();
+    for (const p of [...on.family, ...on.magic, ...on.mine]) shown.set(p.hex, p);
+    const group = (name, paints, extra) => (paints.length ? h('div', { class: `paints ${name}` }, ...paints.map(p => chipFor(p, extra?.(p)))) : null);
+    if (!big) return chips.replaceChildren(...on.family.map(p => chipFor(p)), ...on.magic.map(p => chipFor(p, 'magic')));
+    tab.replaceChildren(icon(family.icon), h('span', { class: 'now', 'aria-hidden': 'true' }));
+    tab.setAttribute('aria-label', `${family.name} colours. More colours`);
+    chips.replaceChildren(...[tab, group('own', on.family), h('span', { class: 'divide', 'aria-hidden': 'true' }, icon('star')), group('stars', on.magic, () => 'magic'),
+      group('mine', on.mine, p => (prefs.isPinned(p) ? 'mine pinned' : 'mine'))].filter(Boolean));
+  }
+  function openFamilies() {
+    if (strip === 'families') return closeTray();
+    closeTray(); stir(); audio.tap(); showStrip('families'); tab.setAttribute('aria-expanded', 'true');
+  }
+  function openFamily(f) {
+    stir(); audio.tap(); family = f; app.family = f.id; say(`${f.name} colours!`);
+    closeTray(); fillChips(); chips.scrollTo(0, 0); tab.focus({ preventScroll: true });
+  }
+  if (prefs.band === 'C') {
+    let timer = null, pinnedNow = false;
+    const drop = () => clearTimeout(timer);
+    scope.add(drop);
+    scope.on(chips, 'pointerdown', event => {
+      drop(); pinnedNow = false;
+      const p = shown.get(event.target.closest('.chip')?.dataset.hex);
+      if (p && !tray) timer = setTimeout(() => { pinnedNow = true; prefs.pin(p); stale = true; audio.good(); say(prefs.isPinned(p) ? `Keeping ${p.name} close!` : `Putting ${p.name} back!`); }, HOLD);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave', 'scroll']) scope.on(chips, type, drop);
+    scope.on(chips, 'contextmenu', event => event.preventDefault());
+    // The lift after a long press is not a tap.
+    chips.addEventListener('click', event => { if (pinnedNow) { event.stopPropagation(); pinnedNow = false; fillChips(); } }, true);
+  }
   function hold(p) {
     held = p; easel.colour = p.hex;
-    el.style.setProperty('--held', p.hex);
+    if (!isMagic(p)) real = p;
+    el.style.setProperty('--held', tint(p));
+    el.style.setProperty('--held-look', look(p));
     for (const c of el.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c.dataset.hex === p.hex));
   }
 
   // Mixing tray and the strip over the paper
   let tray = null;     // { a, b, arm, out }
-  let strip = null;    // 'brushes' | 'mix' | 'wheel'
+  let strip = null;    // 'brushes' | 'mix' | 'wheel' | 'families'
   let ring = 1;
   const wells = { a: well('a', 'First colour'), b: well('b', 'Second colour'), out: button(scope, { class: 'big well out', 'aria-label': 'New colour' }, () => { if (tray?.out) { audio.good(); closeTray(); } else say(LINES.change ?? 'Pick two colours!'); }) };
   const shut = button(scope, { class: 'big tool', 'aria-label': 'Put the mixing tray away' }, () => { audio.tap(); closeTray(); }, pic('back'));
@@ -132,7 +176,7 @@ export function painting(app, scope, page) {
   }
   function openMixer() {
     stir(); audio.tap();
-    tray = { a: held, b: null, out: null, arm: 'b' };
+    tray = { a: real, b: null, out: null, arm: 'b' };
     tools.hidden = true; mixRow.hidden = false;
     mixer.setAttribute('aria-expanded', 'true');
     say('Pick another colour to mix!');
@@ -146,7 +190,7 @@ export function painting(app, scope, page) {
       if (!made) { tray.b = null; tray.out = null; tray.arm = 'b'; say(LINES.tired); }
       else {
         tray.out = made; tray.arm = 'b';
-        hold(made); prefs.keep(made); audio.splash(); say(mixWords(tray.a, tray.b, made));
+        hold(made); prefs.keep(made); prefs.used(made); stale = true; audio.splash(); say(mixWords(tray.a, tray.b, made));
         showStrip(strip);
       }
     } else { tray.arm = tray.a ? 'b' : 'a'; say(p.name); }
@@ -154,7 +198,7 @@ export function painting(app, scope, page) {
   }
   function closeTray() {
     if (tray) { tray = null; tools.hidden = false; mixRow.hidden = true; mixer.setAttribute('aria-expanded', 'false'); if (easel.brush === 'eraser') take(big ? brush.id : 'bucket'); }
-    if (strip) { strip = null; over.hidden = true; over.replaceChildren(); more?.setAttribute('aria-expanded', 'false'); }
+    if (strip) { strip = null; over.hidden = true; over.replaceChildren(); more?.setAttribute('aria-expanded', 'false'); tab?.setAttribute('aria-expanded', 'false'); }
   }
   function openBrushes() {
     if (strip === 'brushes') return closeTray();
@@ -164,12 +208,16 @@ export function painting(app, scope, page) {
     strip = kind;
     const kids = kind === 'brushes'
       ? [...FIRST.B, ...MORE].filter((id, i, all) => all.indexOf(id) === i).map(id => button(scope, { class: 'big tool', 'aria-label': BRUSHES[id].say, 'aria-pressed': String(isOn(id)) }, () => take(id), icon(id)))
+        .concat(button(scope, { class: 'big tool', 'aria-label': 'Wash the page' }, () => askWash(), icon('wash')))
+      : kind === 'families'
+        ? shelves.map(f => button(scope, { class: 'big fam', 'aria-label': `${f.name} colours`, 'aria-pressed': String(f.id === family.id) }, () => openFamily(f), icon(f.icon),
+          h('span', { class: 'taste', 'aria-hidden': 'true' }, ...palette({ band: 'B', family: f.id, box: boxAt, party: f.party }).family.slice(0, 4).map(p => h('i', { style: { '--paint': p.hex } })))))
       : kind === 'wheel'
         ? [button(scope, { class: 'big tool', 'aria-label': 'Back to my colours' }, () => { audio.tap(); showStrip('mix'); }, pic('back')),
           ...Array.from({ length: HUES }, (_, i) => { const hex = wheelHex(i * 360 / HUES, ring); return chipFor({ name: 'this colour', hex, mixed: 0 }, 'round'); }),
           button(scope, { class: 'big tool', 'aria-label': ['Light colours', 'Bright colours', 'Deep colours'][ring] }, () => { audio.tap(); ring = (ring + 1) % 3; showStrip('wheel'); }, icon('again'))]
-        : [chipFor(WHITE), chipFor(paint('brown', BASE.brown)), ...prefs.mine.map(m => chipFor(m, 'mine')),
-          button(scope, { class: 'big tool', 'aria-label': 'Another box of paints' }, () => { audio.tap(); boxAt = (boxAt + 1) % BOXES.length; fillChips(); say('New paints!'); }, icon('box')),
+        : [chipFor(WHITE), chipFor(paint('brown', BASE.brown)), ...(big ? [] : [chipFor(paint('black', BASE.black))]), ...prefs.mine.map(m => chipFor(m, 'mine')),
+          button(scope, { class: 'big tool', 'aria-label': 'Another box of paints' }, () => { audio.tap(); boxAt = (boxAt + 1) % BOXES.length; family = shelves[0]; app.family = family.id; fillChips(); say('New paints!'); }, icon('box')),
           big ? button(scope, { class: 'big tool', 'aria-label': 'Every colour' }, () => { audio.tap(); showStrip('wheel'); }, icon('wheel')) : null].filter(Boolean);
     over.replaceChildren(...kids);
     over.hidden = false;
@@ -197,6 +245,36 @@ export function painting(app, scope, page) {
   scope.on(document, 'visibilitychange', () => { if (document.hidden) save(); });
   scope.on(window, 'pagehide', () => save());
 
+  // Puts the picture on the child's own wall, and answers with its place there.
+  async function hang(shot) {
+    const png = await new Promise((ok, no) => shot.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
+    return gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: easel.lowRes, thumb: easel.picture(320).toDataURL('image/webp', .8) });
+  }
+
+  // A clean page. The painted one is on the wall before any colour leaves, and going back a step brings it here again.
+  function askWash() {
+    stir(); audio.tap(); closeTray();
+    if (!ready || easel.busy) return;
+    if (easel.blank) { say('The page is all clean!'); return; }
+    say(LINES.wash);
+    sheet(scope, el, 'Wash the page?', (sc, close) => [h('div', { class: 'framed' }, easel.picture(480)), h('div', { class: 'after' },
+      button(sc, { class: 'card' }, () => { audio.tap(); close(); wash(); }, icon('wash', 'thumb'), h('span', { class: 'card-name' }, 'Wash it')),
+      button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { leave: stir });
+  }
+  let washing = false;
+  async function wash() {
+    if (washing || easel.blank) return;
+    washing = true;
+    try {
+      if (!framedSame) {
+        const kept = await hang(easel.picture(1200));
+        if (!await gallery.has(kept.id)) throw new Error('the picture did not reach the wall');
+      }
+      if (easel.wash()) { audio.splash(); say(LINES.washed); }
+    } catch (error) { console.warn('Kept the page as it is', error); say(LINES.kept); }
+    washing = false;
+  }
+
   // Finished
   async function finish() {
     stir(); closeTray();
@@ -207,8 +285,7 @@ export function painting(app, scope, page) {
     let kept = true;
     if (!framedSame) {
       try {
-        const png = await new Promise((ok, no) => shot.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
-        await gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: easel.lowRes, thumb: easel.picture(320).toDataURL('image/webp', .8) });
+        await hang(shot);
         clearTimeout(saveTimer); dirty = false; framedSame = true;
         await saving;
         await gallery.forget(app.who, page.id);

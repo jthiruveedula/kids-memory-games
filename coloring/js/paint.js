@@ -4,7 +4,7 @@
 // decor (sparkles), fx (the stroke being drawn), assist (hints), and the line
 // art on top. Everything is kept at the size of the art; only the view scales.
 import { BACKGROUND, describe, nearest, resize } from './mask.js';
-import { ERASER, GOLD, Path, bow, stamper, star } from './brushes.js';
+import { ERASER, GLOW, GOLD, Path, bow, stamper, star } from './brushes.js';
 import { History, Tiles } from './undo.js';
 import { seeded } from '../../js/engine/random.js';
 
@@ -28,11 +28,23 @@ const rgba = hex => {
 };
 const RAINBOW = Array.from({ length: 256 }, (_, i) => rgba(bow(i / 256 * 320)));
 
+const blend = (a, b, t) => {
+  const mid = shift => Math.round((a >>> shift & 255) * (1 - t) + (b >>> shift & 255) * t);
+  return (255 << 24 | mid(16) << 16 | mid(8) << 8 | mid(0)) >>> 0;
+};
+const RIM = rgba('#000000');
+
 // How a filled part looks, dot by dot: flat, a slanted rainbow, or gold with still sparkles.
 export function painter(colour, [x0, y0, x1, y1], k, rng) {
   if (colour === 'rainbow') {
     const span = x1 - x0 + y1 - y0 + 1;
     return (x, y) => RAINBOW[Math.floor((x - x0 + y - y0) / span * 256)];
+  }
+  if (colour === 'glow') {
+    // Palest in the middle of the part, warmer towards its edge.
+    const steps = Array.from({ length: 24 }, (_, i) => blend(rgba(GLOW[0]), rgba(GLOW[1]), i / 23));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, far = Math.hypot(x1 - cx, y1 - cy) || 1;
+    return (x, y) => steps[Math.min(23, Math.floor(Math.hypot(x - cx, y - cy) / far * 24))];
   }
   if (colour !== 'glitter') {
     const word = colour ? rgba(colour) : 0;
@@ -311,7 +323,13 @@ export class Easel {
     const part = p.parts.find(q => q.id === id);
     const dot = painter(look?.colour, part.box, p.k, seeded(id));
     const [x0, y0, x1, y1] = part.box;
-    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * p.w + x0; x <= x1; x++, i++) if (p.map[i] === id) p.words[i] = dot(x, y);
+    // Paint gathers a touch darker along a part's edge, as it does on paper.
+    const rim = Math.max(1, Math.round(2 * p.k));
+    const edge = (x, y, i) => x < rim || y < rim || x >= p.w - rim || y >= p.h - rim
+      || p.map[i - rim] !== id || p.map[i + rim] !== id || p.map[i - rim * p.w] !== id || p.map[i + rim * p.w] !== id;
+    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * p.w + x0; x <= x1; x++, i++) {
+      if (p.map[i] === id) p.words[i] = look?.colour && edge(x, y, i) ? blend(dot(x, y), RIM, .08) : dot(x, y);
+    }
     p.under.ctx.putImageData(p.pixels, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     if (look) p.regions.set(id, look); else p.regions.delete(id);
   }

@@ -12,7 +12,7 @@ export const ERASER = { id: 'eraser', say: 'Eraser', step: 4, size: 60, alpha: 1
 export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'], C: ['crayon', 'marker'] };
 export const MORE = ['water', 'pencil', 'spray'];
 
-// Two colours are not one colour: 'rainbow' turns as the finger travels, 'glitter' is gold with stars.
+// Two colours are not one colour: 'rainbow' turns as the finger travels, 'glitter' is gold with stars, 'glow' is a lamp's light.
 export const GOLD = '#e8b021';
 const TURNS = 24;
 // One step round the rainbow, as '#rrggbb'.
@@ -75,9 +75,19 @@ export function star(g, x, y, r, turn = 0) {
   g.fill();
 }
 
+export const GLOW = ['#fff6b8', '#ffd83d'];
+
 // Makes the stamping function for one stroke: stamp(g, x, y, dist, speed).
 export function stamper(brush, colour, k, rng) {
   if (colour === 'glitter') return stamper(brush, GOLD, k, rng);
+  if (colour === 'glow') {
+    // A soft edge round a pale middle, all inside the brush's own size. Still: nothing blinks.
+    const s = brush.size * k, halo = soft(s, GLOW[1]);
+    return (g, x, y) => {
+      g.globalAlpha = 0.12; g.drawImage(halo, x - s / 2, y - s / 2);
+      g.globalAlpha = 1; g.fillStyle = GLOW[0]; dot(g, x, y, s * 0.28);
+    };
+  }
   if (colour === 'rainbow') {
     // Once round every 140 page dots, one ready-made stamp for each turn.
     const made = [];

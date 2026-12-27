@@ -72,6 +72,22 @@
 .chips { display: grid; grid-template-columns: repeat(4, 64px); gap: var(--gap); }
 .chip { width: 64px; height: 64px; padding: 0; border: 4px solid var(--c-paper); border-radius: var(--r-l); background: var(--paint); box-shadow: 0 0 0 2px var(--c-ink-soft); transition: translate var(--d-fast) var(--ease-out); }
 .chip.round, .chip.mine { border-radius: var(--r-pill); }
+.chip.pinned { border-color: var(--c-ink); }
+.painting .tool[aria-pressed="true"] .pic { color: var(--held); }
+/* Every colour of the open family stays out; only the strip itself scrolls. */
+.chips.many { display: flex; gap: var(--gap); max-width: 100%; padding: 4px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.chips.many::-webkit-scrollbar { display: none; }
+.paints { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 64px); gap: var(--gap); }
+.family { position: sticky; left: 0; z-index: 1; flex: none; display: grid; align-content: space-evenly; justify-items: center; width: 72px; padding: 4px; border: 0; border-radius: var(--r-l); background: var(--c-paper); box-shadow: 0 0 0 2px var(--c-ink-soft), 6px 0 10px -4px var(--c-ink-soft); }
+.family .pic { width: 40px; height: 40px; }
+.family .now { width: 56px; height: 56px; border: 4px solid var(--c-paper); border-radius: var(--r-pill); background: var(--held-look); box-shadow: 0 0 0 3px var(--c-ink); }
+.family[aria-expanded="true"] { background: var(--c-paper-2); }
+.divide { flex: none; align-self: center; width: 20px; height: 20px; }
+.divide .pic { display: block; width: 20px; height: 20px; }
+.fam { display: grid; justify-items: center; align-content: center; gap: 4px; }
+.fam .pic { width: 34px; height: 34px; }
+.taste { display: flex; }
+.taste i { width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--paint); box-shadow: 0 0 0 1px var(--c-ink-soft); }
 .chip[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--c-ink); }
 .painting .well { border: 4px solid var(--c-paper); border-radius: var(--r-pill); background: var(--paint, transparent); box-shadow: 0 0 0 2px var(--c-ink-soft); }
 .painting .well.empty { border: 4px dashed var(--c-ink-soft); box-shadow: none; }
@@ -87,6 +103,11 @@
   .painting .big.done { width: 88px; height: 88px; }
   .chips { grid-template-columns: repeat(8, 76px); }
   .chips .chip { width: 76px; height: 76px; }
+  .chips.many { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .chips.many .paints { grid-template-rows: 76px; }
+  .chips.many .own { grid-template-rows: repeat(2, 76px); }
+  .chips.many .mine { order: -1; }
+  .chips.many .mine::after { content: none; }
 }
 @media (orientation: landscape) {
   .painting { --big: min(76px, calc((100dvh - 48px) / 5)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); padding-block: var(--s-2); }
@@ -98,6 +119,10 @@
   .tools { flex-direction: column; }
   .chips { grid-template-columns: repeat(2, var(--big)); }
   .chips .chip { width: var(--big); height: var(--big); }
+  .chips.many { flex-direction: column; align-items: center; max-width: none; max-height: calc(100dvh - 16px); overflow: hidden auto; touch-action: pan-y; }
+  .chips.many .paints { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(2, var(--big)); }
+  .family { left: auto; top: 0; grid-auto-flow: column; width: calc(2 * var(--big) + var(--gap)); height: 64px; box-shadow: 0 0 0 2px var(--c-ink-soft), 0 6px 10px -4px var(--c-ink-soft); }
+  .family .now { width: 48px; height: 48px; }
 }
 
 /* Sheets */

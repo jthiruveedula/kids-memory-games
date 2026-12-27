@@ -17,6 +17,9 @@ export const LINES = {
   change: "You can keep changing it. It's your picture.",
   ask: 'Shall we put it in a frame, or keep painting?',
   framed: 'Your picture is in its frame. It lives in My Pictures now.',
+  wash: 'Wash the page? Your picture goes on your wall first.',
+  washed: 'A clean page! Your picture is in My Pictures.',
+  kept: 'Your picture is staying right here.',
   tired: 'That colour is all mixed up already. Pick a new one!',
   calm: 'Listen to the soft sea. In, and out.',
 };
