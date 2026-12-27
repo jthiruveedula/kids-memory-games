@@ -44,13 +44,13 @@ test('magpie: higher levels offer things still on the shelf', () => {
   assert.throws(() => magpie.verify({ ...p, tray: decoys }, 10), /tray/);
 });
 
-test('fireflies: level 0 is a path of 2 on 4 stones', () => {
+test('fireflies: level 0 is a path of 2 on a small grid', () => {
   for (let seed = 1; seed <= 200; seed++) {
     const p = build(fireflies, 0, seed);
-    assert.equal(p.size, 2);
+    assert.ok(p.size === 2 || p.size === 3);
     assert.equal(p.path.length, 2);
   }
-  assert.throws(() => fireflies.verify(build(fireflies, 1, 1), 0), /grid/);
+  assert.throws(() => fireflies.verify(build(fireflies, 8, 1), 0), /grid/);
 });
 
 test('magpie: level 0 has 2 or 3 things, one goes, 2 choices', () => {

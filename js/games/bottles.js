@@ -3,7 +3,8 @@ import { at, int, shuffle, sample } from '../engine/random.js';
 import { START } from '../engine/keeper.js';
 
 const WORDS = ('sun hat cat bus cup key egg fish star tree moon boat frog leaf kite bell crab duck drum ' +
-  'apple house snail cloud shell whale candle flower carrot').split(' ');
+  'apple house snail cloud shell whale candle flower carrot ' +
+  'paw eye moth spoon puffin magpie bottle').split(' ');
 const LENGTHS = [[3], [3], [3, 4], [4], [4], [4, 5], [5], [4, 5], [5, 6], [5, 6]];
 const EXTRA = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5];
 const ABC = 'abcdefghijklmnopqrstuvwxyz';

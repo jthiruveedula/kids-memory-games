@@ -21,7 +21,7 @@ for (const game of [bridge, crab]) {
 
 test('bridge: verify rejects broken puzzles', () => {
   assert.throws(() => bridge.verify({ gap: 4, planks: [3, 3, 3] }, 1), /fills/);
-  assert.throws(() => bridge.verify({ gap: 5, planks: [2, 3, 1] }, 1), /gap/);
+  assert.throws(() => bridge.verify({ gap: 7, planks: [4, 3, 1] }, 1), /gap/);
   assert.throws(() => bridge.verify({ gap: 4, planks: [4, 1, 3] }, 1), /length/);
 });
 

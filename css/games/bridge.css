@@ -79,7 +79,8 @@
   display: flex; align-items: center; justify-content: center; flex: none; padding: 0; border: 0; background: none;
   min-width: 44px; height: var(--deck); color: var(--c-ink); font: inherit; cursor: pointer; border-radius: var(--r-s);
 }
-.g-bridge .br-set { min-width: 0; width: calc(var(--u) * var(--n)); }
+.g-bridge .br-set { position: relative; min-width: 0; width: calc(var(--u) * var(--n)); }
+.g-bridge .br-set::after { content: ""; position: absolute; inset: -12px 0; }
 .g-bridge .br-wood {
   display: flex; flex-direction: column; width: calc(var(--u) * var(--n)); height: var(--deck); box-sizing: border-box;
   border: 2px solid var(--a-ink); border-radius: 6px; overflow: hidden; background: var(--a-sand);

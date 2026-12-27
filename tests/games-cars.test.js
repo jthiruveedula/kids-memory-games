@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import park from '../js/games/park.js';
+import wash from '../js/games/wash.js';
+import wheels from '../js/games/wheels.js';
+import flag from '../js/games/flag.js';
+import { pipArt, palArt, art, PALS } from '../js/pals.js';
+import { seeded, sample } from '../js/engine/random.js';
+
+const GAMES = [park, wash, wheels, flag];
+const build = (game, level, seed) => {
+  const rng = seeded(seed * 100 + level);
+  return game.make(level, rng, (pool, n) => sample(rng, pool, n));
+};
+
+for (const game of GAMES) {
+  test(`${game.id}: every level and seed verifies and survives JSON`, () => {
+    for (let level = 0; level <= game.top; level++) {
+      for (let seed = 1; seed <= 500; seed++) {
+        const p = build(game, level, seed);
+        assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+        assert.equal(game.verify(p, level), true);
+      }
+    }
+  });
+  test(`${game.id}: module shape and pictures`, () => {
+    for (const k of ['id', 'title', 'place', 'skill', 'tip', 'close', 'ask']) assert.ok(game[k], k);
+    assert.equal(game.voice, 'cars');
+    assert.equal(game.paper, 'cars');
+    assert.equal(game.top, 1);
+    assert.equal(game.free, false);
+    for (const markup of [game.art(), game.scene()]) {
+      assert.match(markup, /^<svg /);
+      assert.doesNotMatch(markup, /style=|undefined|NaN/);
+    }
+  });
+}
+
+test('caps: tiny sets at each age', () => {
+  for (let seed = 1; seed <= 500; seed++) {
+    for (const level of [0, 1]) {
+      assert.equal(build(park, level, seed).bays.length, level + 2);
+      assert.ok(build(wash, level, seed).steps.length <= (level ? 4 : 2));
+      assert.equal(build(wheels, level, seed).count, level ? 4 : 2);
+      const f = build(flag, level, seed);
+      assert.equal(f.pattern.length, level + 2);
+      assert.equal(f.kinds.length, level + 2);
+    }
+  }
+});
+
+test('verify rejects broken puzzles', () => {
+  assert.throws(() => park.verify({ ...build(park, 0, 1), spot: 2 }, 0), /park:/);
+  assert.throws(() => wash.verify({ ...build(wash, 1, 1), stations: ['go'] }, 1), /wash:/);
+  assert.throws(() => wheels.verify({ ...build(wheels, 1, 1), tray: [] }, 1), /wheels:/);
+  assert.throws(() => flag.verify({ ...build(flag, 1, 1), pattern: ['star'] }, 1), /flag:/);
+});
+
+test('friends draw, and unknown names throw', () => {
+  for (const name of PALS) assert.match(art(palArt(name), 100, 120), /aria-hidden="true"/);
+  assert.match(pipArt(), /pip-wheel/);
+  assert.doesNotMatch(pipArt({ wheels: false }), /pip-wheel/);
+  assert.throws(() => palArt('nobody'));
+});
+
+test('no banned words or inline styles in the car game files', () => {
+  const files = ['js/pals.js', 'css/pals.css', 'css/games/cars.css', ...GAMES.map(g => `js/games/${g.id}.js`)];
+  const banned = /mcqueen|lightning|ka-?chow|\bracing\b|\bracer?s?\b|podium|trophy|winner|\b95\b|style=|\son\w+=["']/i;
+  for (const file of files) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, banned, file);
+  }
+});
+
+test('content gate: forty seeds give plenty of rounds, and none repeats straight after itself', () => {
+  for (const game of GAMES) {
+    for (let level = 0; level <= game.top; level++) {
+      const rounds = Array.from({ length: 40 }, (_, i) => JSON.stringify(build(game, level, i + 1)));
+      assert.ok(new Set(rounds).size >= 20, `${game.id} ${level}: ${new Set(rounds).size}`);
+      const rng = seeded(7);
+      let before = '';
+      for (let i = 0; i < 500; i++) {
+        const next = JSON.stringify(game.make(level, rng));
+        assert.notEqual(next, before, `${game.id} ${level} repeats`);
+        before = next;
+      }
+    }
+  }
+});
