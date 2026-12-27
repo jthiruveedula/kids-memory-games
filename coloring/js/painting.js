@@ -8,6 +8,7 @@ import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.
 import { Easel } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { house, sheet } from './parts.js';
+import { whoFirst } from './hello.js';
 import { pacer } from './undo.js';
 import { FrameAsk, LINES, Noticer } from './voice.js';
 
@@ -350,6 +351,7 @@ export function painting(app, scope, page) {
       if (page.blank) easel.mode = 'paint';
       paper.removeAttribute('aria-busy');
       ready = true; stir(); lookTools(); buttons();
+      whoFirst(app, scope, el);
     },
     async close() { ask?.(); easel.stopDemo(); await save(); easel.close(); },
   };

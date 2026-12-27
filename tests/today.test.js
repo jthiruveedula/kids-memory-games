@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isBaby, TODDLER } from '../js/engine/keeper.js';
+import { isBaby, SPAN, spanOf, TODDLER } from '../js/engine/keeper.js';
 import { sample, seeded } from '../js/engine/random.js';
 import { GAMES, PLAYS } from '../js/games/index.js';
 import { adventure, bloom, dayOf, mix, STOPS, wave, allowed } from '../js/today.js';
@@ -36,14 +36,20 @@ test('another game always follows, never the same one', () => {
   }
 });
 
-test('difficulty waves by one step at most and ends easier', () => {
-  for (let own = 0; own <= 10; own++) for (const baby of [true, false]) for (const smooth of [0, 2, 4]) {
-    const floor = baby ? 0 : 1, rounds = baby ? 3 : 4;
-    if (own < floor) continue;
-    const levels = Array.from({ length: rounds }, (_, n) => wave({ own, n, rounds, smooth, top: 10, baby, floor }));
-    assert.ok(levels.every(l => l >= floor && l <= 10 && Math.abs(l - own) <= 1), `${own}: ${levels}`);
-    assert.equal(levels.at(-1), Math.max(Math.min(own, floor), own - 1));
-    if (baby || smooth < 2) assert.ok(levels.every(l => l <= own));
+test('difficulty waves inside the span of the age and ends easier', () => {
+  for (const [size, [lo, hi]] of Object.entries(SPAN)) for (const swing of [0, 0.3, 0.6, 0.99]) {
+    const rounds = size === 'two' ? 3 : 4;
+    const levels = Array.from({ length: rounds }, (_, n) => wave({ span: [lo, hi], n, rounds, swing }));
+    assert.ok(levels.every(l => Number.isInteger(l) && l >= lo && l <= hi), `${size}: ${levels}`);
+    assert.equal(levels.at(-1), lo);
+  }
+});
+
+test('nothing a child has done changes how hard the rounds are', () => {
+  for (const game of [...GAMES, ...PLAYS]) for (const size of Object.keys(SPAN)) {
+    const [lo, hi] = spanOf(size, game);
+    assert.ok(lo <= hi && hi <= (game.top ?? 10), `${game.id} ${size}`);
+    assert.ok(hi <= SPAN[size][1], `${game.id} is never harder than ${size} allows`);
   }
 });
 

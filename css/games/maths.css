@@ -2,7 +2,7 @@
 .g-basket, .g-picnic, .g-same, .g-roll, .g-steps { container-type: size; color: var(--k-amber-deep); gap: 2cqh; }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button { display: flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); padding: 4px; border: 4px solid var(--k-amber-deep); border-radius: var(--r-l); background: var(--c-paper); }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) button.gone { visibility: hidden; }
-:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .faded { opacity: 0.35; }
+:is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .glow { outline: 8px solid var(--k-amber-deep); outline-offset: 3px; }
 :is(.g-basket, .g-picnic, .g-same, .g-roll, .g-steps) .point { animation: maths-point 1000ms ease-in-out; }
 :is(.g-basket, .g-same, .g-steps) .hop { animation: maths-hop 500ms ease-in-out; }
@@ -11,7 +11,7 @@
 .g-basket .figure { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .g-basket .friend { width: min(96cqw, 52cqh, 440px); aspect-ratio: 20 / 17; }
 .g-basket .basket { position: relative; display: flex; justify-content: center; align-items: center; gap: 2cqw; width: min(94cqw, 420px); height: min(20cqh, 32cqw, 150px); margin-top: -6cqh; border: 4px solid var(--a-navy); border-top: 14px solid var(--a-wood); border-radius: var(--r-m) var(--r-m) 60px 60px; background: repeating-linear-gradient(90deg, var(--a-wood) 0 16px, var(--a-amber) 16px 30px); }
-.g-basket .basket::before, .g-basket .basket::after { content: ''; position: absolute; top: -26px; left: 1cqw; width: min(13cqw, 58px); height: 34px; border: 3px solid var(--a-navy); border-radius: 50%; background: var(--k-blue); }
+.g-basket .basket::before, .g-basket .basket::after { content: ''; position: absolute; top: -26px; left: 1cqw; width: min(13cqw, 58px); height: 34px; border: 3px solid var(--a-ink); border-radius: 50%; background: var(--a-wood); }
 .g-basket .basket::after { left: auto; right: 1cqw; }
 .g-basket .slot { display: flex; width: min(24cqw, 16cqh, 110px); aspect-ratio: 1; border: 3px dashed var(--a-ink); border-radius: 50%; background: var(--a-sand); }
 .g-basket .slot.full { border-style: solid; }
@@ -119,7 +119,7 @@
 .g-steps .tree::before { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: var(--floor); background: var(--a-leaf); border-radius: 0 var(--r-m) 0 0; }
 .g-steps .house { position: absolute; left: 0; bottom: var(--floor); width: 100%; height: 30%; }
 .g-steps .house svg { position: absolute; bottom: 0; height: 100%; }
-.g-steps .yard .spot { transition: border-color 600ms ease-in-out; position: relative; width: 18%; border: 4px dashed var(--a-ink); border-bottom: 0; opacity: 0.4; }
+.g-steps .yard .spot { transition: border-color 600ms ease-in-out; position: relative; width: 18%; border: 4px dashed var(--a-ink); border-bottom: 0; opacity: 0.55; }
 .g-steps .yard .spot.next, .g-steps .yard .spot.filled { opacity: 1; }
 .g-steps .yard .spot.small { height: 24%; }
 .g-steps .yard .spot.middle { height: 46%; }

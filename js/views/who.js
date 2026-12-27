@@ -37,7 +37,7 @@ export function profileForm(scope, app, onDone, current) {
       h('label', { for: 'player-name' }, 'Nickname'), nameBox,
       h('div', { class: 'row nicknames' }, NICKNAMES.map(n => button(scope, { class: 'btn quiet' }, () => { nameBox.value = n; }, n))),
       h('p', { class: 'hint' }, 'Please use a nickname, not a real name. It stays on this device.')),
-    current && h('p', { class: 'hint' }, 'A younger age starts each game again at that age’s level. An older one only moves games up. Shells and pictures are kept.'),
+    current && h('p', { class: 'hint' }, 'The age sets how hard the rounds are. Shells and pictures are always kept.'),
     fixed);
   // The date chooses the age until a grown-up picks a different one by hand.
   const follow = () => {

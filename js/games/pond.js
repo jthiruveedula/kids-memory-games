@@ -2,16 +2,16 @@
 // Core loop: tap a thing, it drops into the pond, then watch where it goes.
 // Machine: a pond seen from the side, water above and sand below.
 // Feedback: the same ripple and gentle loudness for all; sinkers slow down once they are in the water.
-// Endless free play: level 0 has two things, level 1 has three; nothing is ever right or wrong.
-import { h, button, pic, nudge } from '../engine/dom.js';
+// Endless free play: level 0 has two things, level 1 has three and may be guessed first; nothing is ever right or wrong.
+import { h, button, pic, nudge, draw } from '../engine/dom.js';
 import { int, shuffle, sample } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
 import { wiggle } from './basket.js';
-import { land, machine, move, rest, sky, still, weather } from './drop.js';
+import { land, machine, move, rest, sky, still, thump, weather } from './drop.js';
 
 export const FLOATS = ['duck', 'leaf', 'boat', 'apple'];
-export const SINKS = ['key', 'spoon', 'bell'];
+export const SINKS = ['key', 'spoon', 'bell', 'rock', 'egg'];
 const XS = { 2: [105, 215], 3: [80, 160, 240] };
 const SIZE = 0.62;
 const SURFACE = 130, BED = 278, ABOVE = 68;
@@ -25,6 +25,11 @@ const FRONT = `<rect x="-900" y="${SURFACE}" width="2100" height="${BED - SURFAC
   + `<path d="M-900 ${SURFACE - 26}H-4Q22 ${SURFACE - 22} 14 ${SURFACE + 16}Q6 ${BED - 40} 26 ${BED + 8}H-900Z" class="f-moss"/>`
   + `<path d="M12 ${SURFACE - 24}v-44M20 ${SURFACE - 20}l5-34" fill="none" class="s-moss" stroke-width="5" stroke-linecap="round"/>`;
 const shown = (name, x, y, k) => `<g transform="translate(${x} ${y})">${place(name, 0, 0, k)}</g>`;
+
+// Where a guess says the thing will end up: on top of the water, or down on the sand.
+const guessArt = y => frame(`<rect y="42" width="100" height="58" class="f-sea"/><circle cx="50" cy="${y}" r="17" class="f-amber s-ink" stroke-width="3"/>`
+  + '<rect y="88" width="100" height="12" class="f-sand"/>', 100, 100);
+const WHY = floats => floats ? 'floats. It is light for its size.' : 'sinks. It is heavy for its size.';
 
 export default {
   id: 'pond',
@@ -73,16 +78,35 @@ export default {
       + things.map((t, i) => `<g class="ripple ripple-${i} away"><g transform="translate(${xs[i]} ${SURFACE})">`
         + '<ellipse rx="36" ry="8" fill="none" class="s-foam" stroke-width="5"/></g></g>').join(''), 300, 300);
     const moving = new Set();
-    const picks = things.map((t, i) =>
-      button(scope, { class: 'pick', 'aria-label': t.name }, el => plop(i, el), pic(t.name)));
+    // From level 1 a tap holds a thing up first, so the child may guess; tapping it again just drops it.
+    let held = null;
+    const hold = i => {
+      held = i;
+      picks.forEach((p, k) => {
+        p.classList[k === i ? 'add' : 'remove']('chosen');
+        if (ctx.level) p.setAttribute('aria-pressed', `${k === i}`);
+      });
+    };
+    const picks = things.map((t, i) => button(scope, { class: 'pick', 'aria-label': t.name }, el => {
+      if (!ctx.level || held === i || moving.has(i)) { hold(null); return plop(i, el); }
+      hold(i);
+      audio.tap();
+      ctx.tell('Float or sink? Guess, or tap it again.');
+    }, pic(t.name)));
+    const guesses = ctx.level ? [true, false].map(floats => button(scope, { class: 'pick guess', 'aria-label': floats ? 'It floats' : 'It sinks' }, el => {
+      const i = held;
+      if (i === null) return ctx.tell('First tap a thing.');
+      hold(null);
+      return plop(i, picks[i], floats);
+    }, draw(guessArt(floats ? 40 : 72)))) : [];
     const done = button(scope, { class: 'pick done', 'aria-label': 'All done' }, () => ctx.win(done), pic('check'));
     ctx.stage.append(h('div', { class: 'g g-pond' },
-      h('div', { class: 'exit' }, done), box, h('div', { class: 'row' }, picks)));
+      h('div', { class: 'exit' }, done), box, h('div', { class: 'row' }, picks), guesses.length ? h('div', { class: 'row' }, guesses) : null));
     things.forEach((t, i) => rest(box.querySelector(`.thing-${i}`), xs[i], ABOVE));
     ctx.tell('Tap one. Watch it in the pond.');
     ctx.guide(() => { nudge(scope, picks[0], 'point', 1000); return picks[0]; });
 
-    async function plop(i, el) {
+    async function plop(i, el, guess) {
       if (moving.has(i)) return wiggle(ctx, el);
       moving.add(i);
       const thing = box.querySelector(`.thing-${i}`), ripple = box.querySelector(`.ripple-${i}`);
@@ -91,7 +115,7 @@ export default {
       audio.tap();
       await move(scope, thing, [[x, ABOVE], [x, SURFACE]], 600, 'ease-in');
       const floats = things[i].floats;
-      if (floats) audio.splash(); else audio.thud();
+      thump(ctx, 'splash');
       // With reduced motion there is no spreading ring.
       if (!still()) {
         ripple.classList.remove('away');
@@ -100,6 +124,10 @@ export default {
       // Floaters bob at the top; sinkers are slowed by the water and drift down to the sand.
       await move(scope, thing, floats ? [[x, SURFACE], [x, SURFACE + 24], [x, SURFACE - 18], [x, SURFACE - 6]]
         : [[x, SURFACE], [x + 8, 180, 10], [x - 6, 222, -8], [x, BED - 22]], floats ? 900 : 1800, floats ? 'ease-in-out' : 'ease-out');
+      if (!floats) thump(ctx, 'thud');
+      const name = things[i].name;
+      ctx.tell(guess === undefined ? `The ${name} ${WHY(floats)}`
+        : `${guess === floats ? 'You guessed it!' : 'Look!'} The ${name} ${floats ? 'floats' : 'sinks'}.`);
       moving.delete(i);
     }
   },

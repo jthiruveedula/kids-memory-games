@@ -107,13 +107,23 @@ export class Gallery {
     if (art) await wait(store.put({ ...art, isFavorite: yes }));
   }
   async remove(id) { await wait((await this.#store('artworks', 'readwrite')).delete(id)); }
-  /** Everything on this device, for grown-ups: how much room it takes and which pictures could go. */
-  async room(budget = BUDGET) {
+  /** For grown-ups: the room taken on this device, and which of this painter's pictures could go.
+      `others` says some of the oldest belong to another painter; those are never offered here. */
+  async room(who, budget = BUDGET) {
     try {
       const all = await wait((await this.#store('artworks')).getAll());
       const out = new Set(tooMany(all, budget));
-      return { bytes: all.reduce((n, a) => n + weigh(a), 0), extra: all.filter(a => out.has(a.id)) };
-    } catch { return { bytes: 0, extra: [] }; }
+      const extra = all.filter(a => out.has(a.id) && a.profileId === who);
+      return { bytes: all.reduce((n, a) => n + weigh(a), 0), extra, others: out.size > extra.length };
+    } catch { return { bytes: 0, extra: [], others: false }; }
+  }
+  /** Hands everything on one shelf to another, for work painted before anyone was chosen. */
+  async adopt(from, to) {
+    for (const a of await this.pictures(from)) await wait((await this.#store('artworks', 'readwrite')).put({ ...a, profileId: to }));
+    for (const w of await this.unfinished(from)) {
+      await wait((await this.#store('workInProgress', 'readwrite')).put({ ...w, profileId: to }));
+      await this.forget(from, w.pageId);
+    }
   }
 
   async unfinished(who) { return (await this.#mine('workInProgress', who)).sort((a, b) => b.touched - a.touched); }

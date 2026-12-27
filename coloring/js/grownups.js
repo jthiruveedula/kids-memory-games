@@ -1,8 +1,14 @@
 // Settings for the adult in the room, behind a three-second hold.
-import { button, h } from '../../js/engine/dom.js';
+import { button, buzzes, h } from '../../js/engine/dom.js';
 import { gate } from '../../js/gate.js';
-import { download, sheet } from './parts.js';
+import { download, mood, sheet } from './parts.js';
 
+// What each set of tools lets a child practise, in plain words.
+export const SKILLS = [
+  'Simple: choosing a colour and filling a whole shape. Suits two and three.',
+  'More brushes: steering a brush and picking the right tool. Suits four and up.',
+  'Everything: planning a picture, with fine lines and favourite colours. Suits seven and up.',
+];
 const MB = 1e6, GAP = 700;   // browsers drop downloads that come too close together
 
 export function grownups(app, scope, host) {
@@ -32,10 +38,12 @@ export function grownups(app, scope, host) {
     });
     // A full shelf is for a grown-up to tidy. It never stops a child from keeping a picture.
     const full = h('section', { hidden: true }, h('h3', {}, 'Make room'));
-    app.gallery.room().then(({ bytes, extra }) => {
-      if (!extra.length) return;
+    app.gallery.room(app.who).then(({ bytes, extra, others }) => {
+      if (!extra.length && !others) return;
       full.hidden = false;
-      const note = h('p', { role: 'status' }, `Pictures on this device use ${Math.round(bytes / MB)} MB. Save copies of the ${extra.length} oldest, then take them down. Pictures with a heart stay.`);
+      if (others) full.append(h('p', {}, 'Some of the oldest pictures belong to another painter. Change who is painting to tidy those.'));
+      if (!extra.length) return;
+      const note = h('p', { role: 'status' }, `Pictures on this device use ${Math.round(bytes / MB)} MB. Save copies of ${extra.length} of the oldest by the child painting now, then take them down. Pictures with a heart stay.`);
       const clear = button(sc, { class: 'btn quiet', disabled: true }, async b => {
         b.disabled = true;
         try { for (const a of extra) await app.gallery.remove(a.id); note.textContent = 'There is room again.'; }
@@ -48,13 +56,23 @@ export function grownups(app, scope, host) {
       }, 'Save copies');
       full.append(note, h('div', { class: 'options' }, save, clear));
     });
+    const tools = choice('Tools', null, prefs.band, [['A', 'Simple'], ['B', 'More brushes'], ['C', 'Everything']], v => prefs.set('band', v));
+    tools.append(...SKILLS.map(line => h('p', {}, line)));
+    // Vibration follows Sound until it is set apart, so its row is redrawn after either changes.
+    const buzz = () => {
+      mood(store);
+      vibration.replaceWith(vibration = buzzRow());
+    };
+    const buzzRow = () => choice('Vibration', null, buzzes(store.settings), onOff, v => { store.set('haptics', v); buzz(); });
+    let vibration = buzzRow();
     return [
-      choice('Tools', 'Simple suits two and three. More brushes suits four and up. Everything suits seven and up.', prefs.band, [['A', 'Simple'], ['B', 'More brushes'], ['C', 'Everything']], v => prefs.set('band', v)),
+      tools,
       choice('Help staying inside the lines', 'Growing help lets go a little after every eight framed pictures. With simple tools it stays on.', prefs.help, [['grow', 'Growing'], ['on', 'Always'], ['off', 'Never']], v => prefs.set('help', v)),
       prefs.done ? h('section', {}, button(sc, { class: 'btn quiet' }, b => { prefs.set('done', 0); b.disabled = true; }, 'Start growing help again')) : null,
       choice('Show me hand', 'A hand that shows how to colour, only when asked.', prefs.hand, onOff, v => prefs.set('hand', v)),
       choice('Halloween pages', null, prefs.spooky, onOff, v => prefs.set('spooky', v)),
-      choice('Sound', null, store.settings.sound, onOff, v => store.set('sound', v)),
+      choice('Sound', null, store.settings.sound, onOff, v => { store.set('sound', v); buzz(); }),
+      vibration,
       choice('Voice', null, store.settings.voice, onOff, v => store.set('voice', v)),
       choice('Quieter', null, store.settings.quiet, onOff, v => store.set('quiet', v)),
       full,

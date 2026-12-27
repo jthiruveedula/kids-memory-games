@@ -1,7 +1,15 @@
 // Pieces that more than one colouring screen uses.
-import { button, h, pic } from '../../js/engine/dom.js';
+import { button, buzzes, h, pic } from '../../js/engine/dom.js';
+import { isCalm } from '../../js/engine/keeper.js';
 import { sketch, W } from './draw.js';
 import { icon } from './icons.js';
+
+/** The page-wide quiet flags: `calm` stills movement, `still` stops buzzing. */
+export function mood(store) {
+  const { classList } = document.documentElement;
+  classList.toggle('calm', Boolean(isCalm(store.settings, store.profile ? store.state.size : 'two')));
+  classList.toggle('still', !buzzes(store.settings));
+}
 
 /** The big house: always top left, always one touch from here. */
 export const house = (where, label) => h('a', { class: 'big house', href: where, 'aria-label': label }, pic('home'));

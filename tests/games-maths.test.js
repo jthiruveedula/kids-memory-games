@@ -187,6 +187,28 @@ test('pond: endless free play, seeded, 12 layouts at level 0 and 30 above', () =
   assert.throws(() => pond.verify({ things: [] }, 0));
 });
 
+test('pond: from level 1 a thing may be guessed first, and every landing is named', async () => {
+  const puzzle = pond.make(1, seeded(3));
+  const said = [], felt = [];
+  const stage = new El();
+  const scope = { on: (el, ev, fn) => { el.on[ev] = fn; }, after() {}, wait: () => Promise.resolve() };
+  const ctx = { stage, scope, level: 1, audio: new Proxy({}, { get: () => () => {} }), tell: t => said.push(t), guide() {}, win() {}, thud: k => felt.push(k) };
+  globalThis.document.createElement = tag => { const el = new El(); el.querySelector = () => el; el.animate = () => {}; if (tag === 'button') el.type = 'button'; return el; };
+  pond.mount(ctx, puzzle);
+  const named = n => stage.buttons().find(b => b.attrs['aria-label'] === n);
+  const [first, second] = puzzle.things;
+  named(first.name).on.click({});
+  assert.match(said.at(-1), /Float or sink/);
+  named(first.floats ? 'It floats' : 'It sinks').on.click({});
+  await tick(); await tick();
+  assert.match(said.at(-1), /You guessed it/);
+  named(second.name).on.click({});
+  named(second.name).on.click({});
+  await tick(); await tick();
+  assert.match(said.at(-1), second.floats ? /floats\. It is light/ : /sinks\. It is heavy/);
+  assert.ok(felt.includes('splash'));
+});
+
 // Levels 3 to 9: every round has one right answer, checked here with its own arithmetic.
 const work = ({ f, a, b, c }) => ({ n: () => a, add: () => a + b, sub: () => a - b, bond: () => b - a, times: () => a * b,
   two: () => a * b + c, part: () => c * a / b, pct: () => a * b / 100, unk: () => (c - b) / a, ratio: () => a * c / b })[f]();

@@ -2,9 +2,9 @@
 // Core loop: tap the treehouse, two soft things drop together, they land and stay, the next two wait.
 // Machine: a treehouse branch, a ball or leaf-boat on it, and the ground below.
 // Feedback: the ball bounces and pats, the leaf-boat sways down softly; both are only there to enjoy.
-// Difficulty ramp: level 0 has three drops, level 1 has five.
-import { h, button, nudge } from '../engine/dom.js';
-import { int, shuffle } from '../engine/random.js';
+// Difficulty ramp: level 0 has three drops, level 1 has five and asks which of the first two lands first.
+import { h, button, nudge, draw } from '../engine/dom.js';
+import { int, one, shuffle } from '../engine/random.js';
 import { art as frame } from '../pals.js';
 
 export const still = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -32,6 +32,10 @@ export function beside(ctx, row, picks) {
 
 export const wiggle = (ctx, el) => ctx.busy ? ctx.busy(el) : (ctx.audio.tap(), point(ctx.scope, el));
 export const answer = el => ({ el, answer: true });
+// A physical landing or bump: the engine's sound and buzz, or the plain sound without it. Never for a mistake.
+export const thump = (ctx, kind) => ctx.thud ? ctx.thud(kind) : ctx.audio[kind]?.();
+// Long enough to hear one short line before the next one speaks over it.
+export const LINE = 1800;
 // Gravity: a fall of height h lasts as sqrt(h), a hop (up and down) twice that. Offsets are where the floor is touched.
 export function bounces(height, hops) {
   const parts = [Math.sqrt(height), ...hops.flatMap(h => [Math.sqrt(h), Math.sqrt(h)])];
@@ -41,7 +45,7 @@ export function bounces(height, hops) {
   offsets[offsets.length - 1] = 1;
   return { offsets, hits: offsets.filter((_, i) => i % 2 === 0) };
 }
-export const FALL_MS = { ball: 1100, boat: 2000 };
+export const FALL_MS = { ball: 1100, stone: 1100, boat: 2000 };
 export const machine = (markup, w, hgt, cls = '') => {
   const box = h('div', { class: `machine ${cls}` });
   box.innerHTML = frame(markup, w, hgt);
@@ -67,6 +71,16 @@ const SLOTS = [90, 132, 174, 216, 258];
 const FALL = 170, GROUND = 270, SMALL = 0.4;
 const PAIR = [135, 245]; // Side by side on the branch, so one tap shows which lands first.
 const ITEM = { ball: { art: BALL, k: 3.2, foot: 51 }, boat: { art: BOAT, k: 2.4, foot: 26 } };
+const STONE = '<path d="M-18 8Q-20 -12 -2 -15Q18 -14 19 4Q14 15 0 14Q-14 16 -18 8Z" class="f-stone s-ink" stroke-width="2"/>';
+ITEM.stone = { art: STONE, k: 2.8, foot: 40 };
+const HEAVY = ['ball', 'stone'];
+const KINDS = ['ball', 'boat', 'stone'];
+const CALLED = { ball: 'ball', boat: 'leaf boat', stone: 'stone' };
+// The idea in one short line, for the things that have just landed.
+function landed(kinds) {
+  if (kinds.includes('boat')) return kinds.some(k => HEAVY.includes(k)) ? 'Heavy falls fast. The light leaf is slow.' : 'The leaf is light. It falls slowly.';
+  return kinds.length > 1 ? 'Both heavy. Down together!' : `The ${CALLED[kinds[0]]} is heavy. Down fast!`;
+}
 const thing = kind => `<g transform="scale(${ITEM[kind].k})">${ITEM[kind].art}</g>`;
 const at = (kind, x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${thing(kind)}</g>`;
 const DROPS = [3, 5];
@@ -86,17 +100,28 @@ export default {
 
   make(level, rng) {
     const n = DROPS[level];
-    const kinds = shuffle(rng, ['ball', 'boat', 'ball', 'boat', 'ball']).slice(0, n);
-    if (!kinds.includes('ball')) kinds[0] = 'ball';
-    if (!kinds.includes('boat')) kinds[n - 1] = 'boat';
+    let kinds;
+    if (level) {
+      // The first pair is one heavy and one light thing, so there is something to guess.
+      const first = shuffle(rng, [one(rng, HEAVY), 'boat']);
+      const more = [0, 1, 2].map(() => one(rng, KINDS));
+      if (!more.includes('ball') && !first.includes('ball')) more[0] = 'ball';
+      kinds = [...first, ...more];
+    } else {
+      kinds = shuffle(rng, ['ball', 'boat', 'ball', 'boat', 'ball']).slice(0, n);
+      if (!kinds.includes('ball')) kinds[0] = 'ball';
+      if (!kinds.includes('boat')) kinds[n - 1] = 'boat';
+    }
     const xs = shuffle(rng, SLOTS);
     return { drops: kinds.map((kind, i) => ({ kind, x: xs[i] })), sky: sky(rng) };
   },
 
   verify({ drops }, level) {
     if (drops?.length !== DROPS[level]) throw new Error('wrong number of drops');
-    if (drops.some(d => !['ball', 'boat'].includes(d.kind) || !SLOTS.includes(d.x))) throw new Error('bad drop');
+    if (drops.some(d => !(level ? KINDS : ['ball', 'boat']).includes(d.kind) || !SLOTS.includes(d.x))) throw new Error('bad drop');
     if (new Set(drops.map(d => d.x)).size !== drops.length) throw new Error('drops land on each other');
+    const pair = [drops[0].kind, drops[1].kind];
+    if (level && !(pair.includes('boat') && pair.some(k => HEAVY.includes(k)))) throw new Error('nothing to guess');
     return true;
   },
 
@@ -112,12 +137,18 @@ export default {
     const el = i => box.querySelector(`.item-${i}`);
     const face = i => box.querySelector(`.item-${i} .face`);
     const tree = button(scope, { class: 'tree', 'aria-label': 'Drop' }, drop, box);
-    ctx.stage.append(h('div', { class: 'g g-drop' }, tree));
+    // From level 1 the child may say which lands first. Tapping the tree instead just drops.
+    let guess = null;
+    const guesses = ctx.level ? [drops[0].kind, drops[1].kind].map(kind => button(scope,
+      { class: 'pick', 'aria-label': `The ${CALLED[kind]} lands first` }, () => { if (!busy && !next) { guess = kind; drop(); } },
+      draw(frame(at(kind, 60, 60), 120, 120)))) : [];
+    const row = guesses.length ? h('div', { class: 'row' }, guesses) : null;
+    ctx.stage.append(h('div', { class: 'g g-drop' }, tree, row));
     const top = kind => 130 - ITEM[kind].foot;
     // The pair due at i: two side by side, or the last one alone in the middle.
     const from = i => (i - i % 2 + 1 < drops.length ? PAIR[i % 2] : FALL);
     drops.forEach((d, i) => rest(el(i), from(i), top(d.kind)));
-    ctx.tell('Tap! Down they go.');
+    ctx.tell(ctx.level ? 'Which lands first? Tap it, or the tree.' : 'Tap! Down they go.');
     const hint = () => { point(scope, face(next)); return tree; };
     ctx.guide(hint);
 
@@ -131,12 +162,15 @@ export default {
         if (!still()) hits.slice(0, -1).forEach((t, n) => scope.after(t * ms, () => audio.bounce(n)));
         await move(scope, el(i), [[cx, up, 0, 'ease-in', 1, 0],
           ...at.map((v, n) => [cx, v, 0, n % 2 ? 'ease-in' : 'ease-out', 1, offsets[n]])], ms);
-        audio.bounce(hits.length - 1);
+        thump(ctx, 'bounce');
+      } else if (kind === 'stone') {
+        await move(scope, el(i), [[cx, up, 0, 'ease-in'], [cx, y]], ms);
+        thump(ctx, 'thud');
       } else {
         audio.roll(1.6);
         await move(scope, el(i), [[cx, up], [cx - 24, up + 40, -10], [cx + 20, up + 80, 10],
           [cx - 12, up + 115, -6], [cx, y]], ms);
-        audio.thud();
+        thump(ctx, 'thud');
       }
       // Then it shrinks into its own place in the row, slowly enough to follow.
       await move(scope, el(i), [[cx, y], [x, low, 0, undefined, SMALL]], 700);
@@ -148,8 +182,15 @@ export default {
       ctx.guide(null);
       audio.tap();
       const pair = [next, next + 1].filter(i => i < drops.length);
+      for (const g of guesses) g.classList.add('away');
       await Promise.all(pair.map(fall));
       next += pair.length;
+      const kinds = pair.map(i => drops[i].kind);
+      const heavy = kinds.find(k => HEAVY.includes(k));
+      // A guess is only ever looked at, never marked.
+      ctx.tell(guess ? `${guess === heavy ? 'You guessed it!' : 'Look!'} The ${CALLED[heavy]} was first.` : landed(kinds));
+      guess = null;
+      await scope.wait(LINE);
       if (next === drops.length) return ctx.win(tree);
       for (const i of [next, next + 1]) if (i < drops.length) el(i).classList.remove('away');
       busy = false;

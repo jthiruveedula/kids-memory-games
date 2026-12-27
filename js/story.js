@@ -32,11 +32,11 @@ const SAYS = [
   [5, 'My island is waking up.'],
   [8, 'You are good at keeping things.'],
   [11, 'I can see so much more now.'],
-  [12, 'Half my book is back. Look!'],
+  [12, 'Listen. The waves know my name.'],
   [16, 'I hummed a little today.'],
-  [20, 'Nearly there, my friend.'],
-  [23, 'Just one more. I can feel it.'],
-  [24, 'I remember it all. Thank you.'],
+  [20, 'Stay a while, my friend.'],
+  [23, 'I dreamed a new song for you.'],
+  [24, 'What a day we could have. Thank you.'],
 ];
 export const OONA_SAYS = total => SAYS.findLast(([n]) => total >= n)?.[1] ?? SAYS[0][1];
 

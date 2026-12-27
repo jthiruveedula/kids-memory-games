@@ -63,12 +63,21 @@ noscript { display: block; padding: var(--s-5); }
 
 /* A grown-up holds the button until it fills. */
 .hold { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; white-space: normal; }
-.hold-fill { position: absolute; inset: 0; background: var(--c-correct); opacity: 0.45; transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.hold-fill { position: absolute; inset: 0; background: var(--k-amber-deep); border-right: 5px solid var(--c-ink); opacity: 0.55; transform: scaleX(0); transform-origin: left; pointer-events: none; }
 .hold.holding .hold-fill { transform: scaleX(1); transition: transform var(--hold, 3s) linear; }
 
+/* Tapped instead of held: a finger and a filling ring show what to do. */
+.hold-cue { position: absolute; inset: 0; display: none; place-items: center; background: var(--c-paper); color: var(--k-amber-deep); pointer-events: none; }
+.show-cue .hold-cue { display: grid; }
+.hold-cue svg { width: auto; height: min(100%, 56px); fill: none; stroke: currentColor; stroke-width: 3; stroke-linejoin: round; }
+.cue-ring { stroke-width: 4; stroke-dasharray: 1; animation: cue-ring 2.4s linear both; }
+.cue-hand { fill: var(--c-paper); }
+@keyframes cue-ring { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
 /* trip */
-.trip-view { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--paper); }
+.trip-view { display: flex; flex-direction: column; height: 100vh; height: 100dvh; background: var(--paper, var(--c-paper)); }
 .trip-view.dark { color: var(--c-on-sea); }
+.trip-view.dark .bubble-text { background: var(--n-text); color: var(--c-ink); }
 .trip-view.baby .btn, .trip-view.done .btn { min-height: var(--tap); min-width: var(--tap); }
 .trip-view.night { background: var(--n-bg); color: var(--n-text); }
 .trip-view.night .btn { background: var(--n-card); color: var(--n-text); border-color: var(--n-soft); }
@@ -87,12 +96,13 @@ noscript { display: block; padding: var(--s-5); }
 .hoard { display: flex; align-items: center; gap: var(--s-2); }
 .hoard-pile { display: flex; flex-wrap: wrap; align-items: center; padding-left: 12px; }
 .hoard-pile .pic { width: 34px; height: 34px; margin-left: -12px; }
-.hoard-pile .hoard-first { opacity: .35; }
+.hoard-pile .hoard-first { opacity: .55; border-radius: 50%; outline: 2px dashed currentColor; }
 .hoard-total { font-size: var(--t-l); line-height: 1; font-variant-numeric: tabular-nums; }
 .hoard.grew .hoard-pile .pic:last-child, .hoard.grew .hoard-total { animation: hoard-pop 600ms var(--ease-out); }
 @keyframes hoard-pop { 40% { transform: scale(1.5); } }
 .bubble { flex-wrap: wrap; }
 .bubble .hoard { flex: 1 0 100%; justify-content: center; }
+.trip-view.dark .hoard { color: var(--c-on-sea); }
 .between .go-place { min-height: 0; }
 .calm .hoard.grew * { animation: none; }
 
@@ -127,7 +137,6 @@ a { touch-action: manipulation; }
 html.baby .icon-btn { width: 72px; height: 72px; }
 html.baby .icon-btn .pic { width: 40px; height: 40px; }
 html.baby .topbar { flex-wrap: wrap; }
-@media (max-width: 400px) { html.baby .icon-btn { width: 60px; height: 60px; } }
 
 /* Play helpers: a tap while busy, the showing paw, a still hint, the scene behind the stage. */
 .busy-tap { animation: busy-tap 300ms var(--ease-in-out); }
@@ -139,7 +148,7 @@ html.baby .topbar { flex-wrap: wrap; }
 .stage-wrap > .stage { z-index: 1; }
 
 /* The end of a trip: one big choice, small quiet ones, room below for a resting hand. */
-.ending .row.settling { opacity: 0.5; }
+.ending .row.settling { opacity: 0.55; }
 .ending .btn.pic-btn { flex-direction: column; gap: var(--s-1); min-width: 96px; min-height: 96px; }
 .ending .btn.pic-btn :is(.pic, .next-art) { width: 48px; height: 48px; }
 .ending .btn.primary { min-width: 140px; min-height: 120px; font-size: var(--t-l); }
@@ -148,7 +157,9 @@ html.baby .topbar { flex-wrap: wrap; }
 .ending .btn.night .pic { width: 56px; height: 56px; }
 
 /* Calm: nothing loops on its own. */
-.calm :is(.icon-btn.cue, .cheer, .pip-lid) { animation: none; }
+.calm :is(.icon-btn.cue, .cheer, .pip-lid, .sleeper-art svg, .bob, .go-here .perch) { animation: none; }
+/* A loop nobody can see does not run: the page is hidden, or the drawing is off screen. */
+html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 
 /* Safety net: whatever a sheet forgets, a still screen wins. The held-press fill stays, it is progress. */
 @media (prefers-reduced-motion: reduce) {

@@ -3,7 +3,7 @@ import { Scope } from './engine/scope.js';
 import { AVATARS, Store } from './engine/store.js';
 import { Audio } from './engine/audio.js';
 import { initFx } from './engine/fx.js';
-import { button, h, hold, pic } from './engine/dom.js';
+import { button, buzzes, h, hold, pic } from './engine/dom.js';
 import { isBaby, isCalm } from './engine/keeper.js';
 import { GAMES, PLAYS } from './games/index.js';
 import { island } from './views/island.js';
@@ -67,6 +67,9 @@ const app = {
     const props = { class: `icon-btn ${cls}`, 'aria-label': ms ? `${label}: press and hold` : label, title: label };
     return ms ? hold(sc, props, ms, fn, pic(glyph)) : button(sc, props, fn, pic(glyph));
   },
+  // Buzzing follows the sound unless a grown-up set it apart.
+  feel() { document.documentElement.classList.toggle('still', !buzzes(store.settings)); },
+  offline: true, // false when this browser could not keep a copy for playing without a network
   soundButton(sc) {
     // A grown-up can lock the sound: then there is no speaker to tap anywhere.
     if (store.settings.lockSound) return h('span', { class: 'sound-locked', hidden: true });
@@ -80,6 +83,7 @@ const app = {
     const b = button(sc, { class: 'icon-btn' }, el => {
       store.set('sound', !store.settings.sound);
       if (store.settings.sound) { audio.unlock(); audio.tap(); } else audio.hush();
+      app.feel();
       paint(el);
     });
     paint(b);
@@ -107,6 +111,8 @@ function render(focus) {
     html.classList.add('baby');
     html.classList.toggle('calm', Boolean(isCalm(store.settings, 'two')));
   }
+  app.feel();
+  audio.gentle = html.classList.contains('baby') || html.classList.contains('calm');
   const day = dayOf(), n = Number(id ?? 0);
   const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n, chapter: chapterOf(store.current, day) } : null;
   const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter)[n]
@@ -126,7 +132,18 @@ function render(focus) {
     if (name) history.replaceState(null, '', `${location.pathname}${location.search}#/`);
     island(view, scope, app);
   }
+  watch(scope);
   if (focus) view.querySelector('h1')?.focus({ preventScroll: true });
+}
+
+// A looping friend that has scrolled out of sight rests until it is back.
+function watch(scope) {
+  if (!('IntersectionObserver' in globalThis)) return;
+  const io = new IntersectionObserver(seen => {
+    for (const e of seen) e.target.classList.toggle('unseen', !e.isIntersecting);
+  });
+  for (const el of view.querySelectorAll('.sleeper-art, .bob, svg:has(.pip-lid)')) io.observe(el);
+  scope.add(() => io.disconnect());
 }
 
 initFx(document.getElementById('fx'));
@@ -141,11 +158,16 @@ addEventListener('pointerdown', () => audio.unlock(), { capture: true });
 addEventListener('keydown', () => audio.unlock(), { capture: true });
 render(false);
 
+// Nothing moves while nobody can see it: a hidden tab, or a sleeping friend scrolled away.
+const away = () => document.documentElement.classList.toggle('away', document.hidden);
+document.addEventListener('visibilitychange', away);
+away();
+
 // Published copies only: the offline list is filled in by scripts/site.mjs.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   reloadOnUpdate({
     container: navigator.serviceWorker, win: window, doc: document,
     busy: () => /^#\/(play|today|grownups)/.test(location.hash),
   });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { /* the game works without it */ });
-}
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => { app.offline = false; }); // the game works without it; grown-ups are told
+} else if (location.protocol === 'https:') app.offline = false;

@@ -21,7 +21,7 @@
 .g-fireflies .stone::before { border: 5px solid var(--k-yellow); box-shadow: 0 0 18px 4px var(--k-yellow), inset 0 0 14px 3px var(--k-yellow); }
 .g-fireflies .stone::after { border: 3px dashed var(--a-foam); }
 .g-fireflies .stone.lit::before { opacity: 1; }
-.g-fireflies .stone.faded { opacity: 0.35; }
+.g-fireflies .stone.faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-fireflies .pic { display: block; pointer-events: none; }
 .g-fireflies .pic svg { display: block; width: 100%; height: 100%; }
 .g-fireflies .fly {
@@ -47,9 +47,9 @@
 .g-fireflies .again { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 52px; }
 .g-fireflies .again.big { min-height: var(--tap); min-width: var(--tap); }
 .g-fireflies .again .pic { width: 28px; height: 28px; }
-.g-fireflies .again[aria-disabled="true"] { opacity: 0.5; }
+.g-fireflies .again[aria-disabled="true"] { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 
-@keyframes ff-glim { 50% { opacity: 0.45; } }
+@keyframes ff-glim { 50% { opacity: 0.55; } }
 @keyframes ff-hop { 45% { transform: translateY(-12%); } }
 @keyframes ff-point { 50% { transform: scale(1.06); } }
 
@@ -65,7 +65,7 @@
   .g-fireflies .pim { transition: none; }
   .g-fireflies .fly, .g-fireflies .stone::before, .g-fireflies .stone::after { transition: opacity 120ms; transform: none; }
   .g-fireflies .stone:active .pebble { transform: none; }
-  .g-fireflies .hinting .pebble { border-color: var(--k-yellow); }
+  .g-fireflies .hinting .pebble { border: 5px dashed var(--k-yellow); outline: 3px dashed var(--a-ink); }
 }
 @media (min-height: 700px) {
   .g-fireflies .btn { min-height: 72px; }

@@ -140,7 +140,7 @@ export default {
         // Only a choice between two counts as a slip.
         if (blocks.filter(b => !b.classList.contains('gone')).length === 2) ctx.slip(el);
         else { audio.soft(); nudge(scope, el, 'try-again'); }
-        return ctx.tell(line());
+        return ctx.tell(`Not yet. ${line()}`);
       }
       const spot = spotFor(size);
       placed++;
@@ -203,7 +203,7 @@ function numberLine(ctx, { seq, den, gaps, tray, paint }) {
     if (placed >= gaps.length || el.classList.contains('gone')) return wiggle(ctx, el);
     if (n !== wanted()) {
       ctx.slip(el);
-      return ctx.tell('Look how the steps change. Try again.');
+      return ctx.tell('Not that one. Look how the steps change. Which number goes on the glowing step?');
     }
     const spot = spots[gaps[placed++]];
     unhint(blocks);

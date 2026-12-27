@@ -62,12 +62,12 @@ export function bloom(id, size, games, plays, recent, rng) {
   return one(rng, rested.length ? rested : all);
 }
 
-// Gentle waves: settle in, reach a little only when it went well, end on an easy one.
-export function wave({ own, n, rounds, smooth, top, baby, floor }) {
-  if (rounds < 2) return own;
-  if (n + 1 === rounds) return Math.max(Math.min(own, floor), own - 1);
-  if (!baby && n === rounds - 2 && smooth >= 2) return Math.min(top, own + 1);
-  return own;
+// Gentle waves inside an age's own span: settle in, roam, end on an easy one. `swing` (0 to 1) picks where the middle
+// rounds land; how a child is doing never comes into it.
+export function wave({ span: [lo, hi], n, rounds, swing }) {
+  if (n + 1 >= rounds) return lo;
+  const roam = lo + Math.floor(swing * (hi - lo + 1));
+  return n === 0 ? Math.min(roam, Math.ceil((lo + hi) / 2)) : Math.max(roam, Math.min(hi, lo + 1));
 }
 
 // Which places one child has visited today, counted on through the chapters: chapter 1 holds stops 3, 4 and 5.

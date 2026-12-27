@@ -12,7 +12,9 @@
 .big.house { width: 88px; height: 88px; }
 .big:active { translate: 0 2px; }
 .big[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: inset 0 0 0 4px var(--c-ink); background: var(--c-paper); translate: 0 -3px; }
-.big.asleep { opacity: .4; }
+/* Asleep is paler and also dashed, so it is not told by shade alone. */
+.big.asleep { opacity: .55; }
+.big.asleep:not(:focus-visible) { outline: 3px dashed var(--c-ink); outline-offset: -7px; }
 .big.done { background: var(--c-action); border-color: var(--c-action-2); color: var(--c-on-action); }
 @media (hover: hover) { .big:not(.asleep, .tool):hover, .card:hover, .chip:hover { translate: 0 -2px; } }
 
@@ -199,3 +201,6 @@
   .big, .card, .chip { transition: opacity var(--d-fast) linear; }
   .swim, .stage .part.boop, .stage > svg { animation: none; }
 }
+
+/* A calm page holds still. Nothing here loops, and these are the few things that move once. */
+.calm .swim, .calm .stage .part.boop, .calm .stage > svg { animation: none; }

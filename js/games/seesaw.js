@@ -2,14 +2,15 @@
 // Core loop: tap friends, they sit on an end, the beam moves.
 // Machine: a seesaw with two fixed end spots and a dashed line showing flat.
 // Feedback: the beam creaks and tips, or comes to rest level.
-// Difficulty ramp: level 0 puts three friends on to explore, level 1 makes one flat, level 2 two or three.
+// Difficulty ramp: level 0 puts three friends on to explore; levels 1 and 2 fill the gap to make it flat.
+// Some of those rounds have a heavy elephant, who weighs as much as two small friends.
 // 3 to 9 use numbered weights: the left end holds a sum, the right end a weight and a space for one more.
 // At 8 a balloon (a minus number) lifts; at 9 several closed boxes each hold the same number.
 import { h, button, draw } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { TOP, value, text, say, signed, express, amountFor, near } from './basket.js';
 import { art as frame, palArt } from '../pals.js';
-import { answer, land, machine, move, point, rest, sky, weather, wiggle, beside } from './drop.js';
+import { answer, land, LINE, machine, move, point, rest, sky, thump, weather, wiggle, beside } from './drop.js';
 
 // All friends in a round are the same kind, so "more" is the only difference.
 const FRIENDS = ['lion', 'owl', 'turtle'];
@@ -17,9 +18,20 @@ const SIGN = { left: -1, right: 1 };
 // About six degrees for each friend more on one side, never past eighteen.
 export const tilt = (l, r) => Math.max(-18, Math.min(18, (r - l) * 6));
 const WORD = ['', 'One', 'Two', 'Three'];
+const HEAVY = 'elephant';
+// What sits there at the start, in small-friend weights.
+const weight = ({ start, heavy }) => heavy ? start * 2 : start;
+
+// Levels 1 and 2: `start` sit on one end, `have` already on the other; the child picks what is missing.
+function gap(level, rng) {
+  if (rng() < 0.35) return { heavy: true, start: 1, have: int(rng, 0, 1) };
+  const need = int(rng, 1, level + 1);
+  const start = int(rng, Math.max(need, level), 3);
+  return { heavy: false, start, have: start - need };
+}
 const BASE = land(270) + '<path d="M150 232 184 272H116Z" class="f-wood"/>'
   + '<path d="M4 228H296" fill="none" class="s-ink" stroke-width="3" stroke-dasharray="8 10" opacity=".45"/>';
-const sitter = (friend, side, seat, cls, k = 0.9) => `<g transform="translate(${SIGN[side] * 90} ${-9 - seat * k * 98})"><g class="${cls}">`
+const sitter = (friend, side, seat, cls, k = 0.9, dx = 0) => `<g transform="translate(${SIGN[side] * 90 + dx} ${-9 - seat * k * 98})"><g class="${cls}">`
   + `<g transform="translate(${-50 * k} ${-120 * k}) scale(${k})">${palArt(friend)}</g></g></g>`;
 const beam = (inner, deg = 0) => `<g transform="translate(150 228)"><g class="beam" transform="rotate(${deg})">`
   + `<rect x="-146" y="-9" width="292" height="18" rx="9" class="f-amber"/>${inner}</g></g>`;
@@ -59,11 +71,12 @@ export default {
       return { left, fixed, boxes, choices: near(rng, pick, 3, level === 8 ? -40 : 0), sky: sky(rng) };
     }
     const friend = one(rng, FRIENDS), first = one(rng, ['left', 'right']);
-    const start = level === 2 ? one(rng, [2, 3]) : level;
-    return { friend, first, start, choices: level ? shuffle(rng, level === 2 ? [1, 2, 3] : [1, 2]) : [1, 1, 1], sky: sky(rng) };
+    const round = level ? gap(level, rng) : { heavy: false, start: 0, have: 0 };
+    return { friend, first, ...round, choices: level ? shuffle(rng, level === 2 ? [1, 2, 3] : [1, 2]) : [1, 1, 1], sky: sky(rng) };
   },
 
-  verify({ friend, first, start, choices, left, fixed, boxes }, level) {
+  verify(p, level) {
+    const { friend, first, start, have, heavy, choices, left, fixed, boxes } = p;
     if (level >= 3) {
       const pick = (value(left) - fixed) / boxes;
       if (!Number.isInteger(pick) || !Number.isInteger(fixed) || fixed < 1 || boxes < 1 || (level < 8 && pick < 1)) throw new Error('bad weights');
@@ -72,8 +85,12 @@ export default {
     }
     if (!FRIENDS.includes(friend) || !SIGN[first]) throw new Error('bad seesaw');
     const want = ['1,1,1', '1,2', '1,2,3'][level];
-    if (!(level === 2 ? [2, 3] : [level]).includes(start)) throw new Error('bad start');
     if ([...(choices ?? [])].sort().join() !== want) throw new Error('wrong choices');
+    if (!level) {
+      if (start !== 0 || have !== 0 || heavy) throw new Error('bad start');
+      return true;
+    }
+    if (![1, 2, 3].includes(start) || (heavy && start !== 1) || !(have >= 0) || !choices.includes(weight(p) - have)) throw new Error('bad start');
     return true;
   },
 
@@ -82,18 +99,23 @@ export default {
 
   mount(ctx, puzzle) {
     if (ctx.level >= 3) return weigh(ctx, puzzle);
-    const { friend, first, start, choices, sky: today } = puzzle;
+    const { friend, first, start, have, heavy, choices, sky: today } = puzzle;
     const { scope, audio, level } = ctx;
     const other = first === 'left' ? 'right' : 'left';
     const count = { left: 0, right: 0 };
-    const size = level === 2 ? 0.65 : 0.9;
+    const size = level ? 0.65 : 0.9;
+    // Two small friends share a row, so nobody is stacked off the top.
+    const small = (side, seat, cls) => level ? sitter(friend, side, Math.floor(seat / 2) * 0.9, cls, size, seat % 2 ? 30 : -30)
+      : sitter(friend, side, seat, cls, size);
     // Every sitter is drawn once, hidden until its turn.
     let seats = '';
-    for (let k = 0; k < start; k++) seats += sitter(friend, first, k, 'sit start', size);
+    if (heavy) seats += sitter(HEAVY, first, 0, 'sit start', 1.15);
+    else for (let k = 0; k < start; k++) seats += small(first, k, 'sit start');
+    for (let k = 0; k < have; k++) seats += small(other, k, 'sit had');
     const plan = choices.map((n, i) => Array.from({ length: n }, (_, k) => {
       const side = level ? other : i % 2 ? other : first;
-      const seat = level ? k : Math.floor(i / 2);
-      seats += sitter(friend, side, seat, `sit s-${i}-${k} away`, size);
+      const seat = level ? have + k : Math.floor(i / 2);
+      seats += small(side, seat, `sit s-${i}-${k} away`);
       return side;
     }));
     const box = machine(BASE + weather(today, 36) + beam(seats), 300, 300);
@@ -110,16 +132,17 @@ export default {
     const row = h('div', { class: 'row' }, picks);
     ctx.stage.append(h('div', { class: 'g g-seesaw' }, box, row));
     beside(ctx, row, picks);
-    if (level) { count[first] = start; angle = tilt(count.left, count.right); }
+    if (level) { count[first] = weight(puzzle); count[other] = have; angle = tilt(count.left, count.right); }
     rest(bar, 0, 0, angle);
-    const good = () => picks[level ? choices.indexOf(start) : picks.findIndex((_, i) => !used.has(i))];
-    const ask = level ? 'Make the seesaw flat.' : 'Tap a friend. Up and down!';
+    const need = weight(puzzle) - have;
+    const good = () => picks[level ? choices.indexOf(need) : picks.findIndex((_, i) => !used.has(i))];
+    const ask = !level ? 'Tap a friend. Up and down!' : heavy ? 'The elephant is heavy. Make it flat.' : 'Make the seesaw flat.';
     const hint = step => {
       if (!level) { point(scope, good()); return good(); }
       if (step === 1) { picks.forEach(p => point(scope, p)); return picks[0]; }
       picks.forEach(p => p !== good() && p.classList.add('faded'));
       point(scope, good());
-      if (step > 2) ctx.tell('Just as many on this side.');
+      if (step > 2) ctx.tell(heavy ? 'The elephant weighs as much as two.' : 'Just as many on this side.');
       return answer(good());
     };
     ctx.tell(ask);
@@ -135,16 +158,22 @@ export default {
       picks[i].classList.add('gone');
       for (const s of sitters) { s.classList.remove('away'); move(scope, s, [[0, -60], [0, 0]], 600, 'ease-in'); }
       await scope.wait(600);
+      // A bump is only felt for a fitting choice.
+      if (!level || choices[i] === need) thump(ctx, 'thud');
       for (const side of plan[i]) count[side]++;
       audio.creak(plan[i].length > 1);
       await tipTo(tilt(count.left, count.right));
       if (!level) {
         used.add(i);
-        if (used.size === choices.length) return ctx.win(box);
-      } else if (angle === 0) return ctx.win(box);
-      else {
+        ctx.tell(angle ? 'The heavy side goes down.' : 'Same weight. It is flat!');
+        if (used.size === choices.length) { await scope.wait(LINE); return ctx.win(box); }
+      } else if (angle === 0) {
+        ctx.tell(heavy ? 'Two small friends weigh one elephant!' : 'Same weight on both sides. Flat!');
+        await scope.wait(LINE);
+        return ctx.win(box);
+      } else {
         ctx.slip(picks[i]);
-        ctx.tell(ask);
+        ctx.tell(choices[i] > need ? 'Too heavy! That side went down.' : 'Not heavy enough yet. Try again.');
         await scope.wait(900);
         for (const side of plan[i]) count[side]--;
         for (const s of sitters) s.classList.add('away');
@@ -203,7 +232,13 @@ function weigh(ctx, { left, fixed, boxes, choices, sky: today }) {
     el.classList.add('gone');
     audio.creak();
     await tipTo(lean(n));
-    if (n === need) { done = true; return ctx.win(box); }
+    if (n === need) {
+      done = true;
+      thump(ctx, 'thud');
+      ctx.tell('Both sides weigh the same. Flat!');
+      await scope.wait(LINE);
+      return ctx.win(box);
+    }
     ctx.slip(el);
     ctx.tell(total > fixed + boxes * n ? 'Not heavy enough yet. Try another.' : 'That is too heavy. Try another.');
     await scope.wait(900);

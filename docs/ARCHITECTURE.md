@@ -92,7 +92,7 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
 - After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
 - Every finished round adds one shell to the child's collection (`js/hoard.js`), shown and spoken at every age. It only grows, never gates
   anything and is never shown beside another child's.
-- No timers, streaks, counts of misses, red crosses or buzzers. No vibration on a wrong answer. A wrong tap never undoes earlier right ones.
+- No timers, streaks, counts of misses, red crosses or buzzers. No vibration on a wrong answer; grown-ups can switch vibration off. A wrong tap never undoes earlier right ones.
 - One lead colour per game from `--k-*`, on a pastel paper. At most 3 saturated fills on a screen. Colour never carries meaning alone.
 - Sound: `audio.tap() good() soft() win() note(i,dur)` play in the game's own voice (chosen by the runner). Extra: `horn() vroom(dur)
   roll(dur,up) thud() bounce(i) splash() creak(deep) whale() canSay`. Every sound has something to see with it.
@@ -136,10 +136,12 @@ link away in `js/views/places.js`, which leaves out games marked for older child
 
 ## Rounds: `js/trip.js`
 Rounds never run out and there is no results screen. The dots show the current set and start again when it is full. Play
-stops only at the end of a story stop, or at a sitting limit that a grown-up has switched on.
+stops only at the end of a story stop, or when the sitting is used up. A sitting is six games (`USUAL` in
+`js/rest.js`) until a grown-up picks another length or no limit.
 
 ## Level and practice rules: `js/engine/keeper.js`
-- Up a level after two clean rounds. Down after a round with three or more slips, or two rounds in a row with two.
+- `SPAN` gives each age its range of rounds. Only the age decides, never how well a child does, and every kind of round in the
+  range keeps coming back.
 - Practice items return after 1, 3, 7 and 16 days, counted as due 10 hours early so that "tomorrow" means next morning.
 
 ## Publishing: `scripts/site.mjs`

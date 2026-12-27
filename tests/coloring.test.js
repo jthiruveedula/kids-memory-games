@@ -6,12 +6,15 @@ import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
-import { SETS, allowed as mayOpen, blankId, fresh, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
+import { SETS, allowed as mayOpen, blankId, fresh, route, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
 import { KINDS, drawnId, readId, sketch } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
-import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
+import { BUDGET, Gallery, modern, tooMany } from '../coloring/js/gallery.js';
+import { SKILLS } from '../coloring/js/grownups.js';
+import { gallery as wall } from '../coloring/js/wall.js';
+import { mood } from '../coloring/js/parts.js';
 import { Prefs } from '../coloring/js/prefs.js';
-import { hello } from '../coloring/js/hello.js';
+import { hello, whoFirst } from '../coloring/js/hello.js';
 import { Scope } from '../js/engine/scope.js';
 import { BOX, MODELS, REACH, SEEN, VIEWS, picture, reach, share, view } from '../coloring/js/models.js';
 import { clean, homeward, isTap, nextView } from '../coloring/js/turn.js';
@@ -519,6 +522,7 @@ function fakePage(t) {
     attrs = {}; kids = []; on = {}; className = ''; textContent = ''; value = ''; isConnected = true;
     style = { setProperty() {} };
     classList = { add: c => { this.className += ` ${c}`; }, remove() {} };
+    replaceWith(next) { if (!this.parent) return; next.parent = this.parent; this.parent.kids[this.parent.kids.indexOf(this)] = next; }
     constructor(tag) { this.tag = tag; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
     append(...kids) { for (const k of kids) { if (k instanceof El) k.parent = this; this.kids.push(k); } }
@@ -529,10 +533,13 @@ function fakePage(t) {
     fire(type) { for (const fn of [...this.on[type] ?? []]) fn({ target: this, preventDefault() {} }); }
     focus() {}
     all() { return [this, ...this.kids.flatMap(k => (k instanceof El ? k.all() : []))]; }
+    get children() { return this.kids.filter(k => k instanceof El); }
     get text() { return this.textContent + this.kids.map(k => (k instanceof El ? k.text : k)).join(''); }
   }
   const before = globalThis.document;
-  globalThis.document = { createElement: tag => new El(tag), activeElement: null };
+  const flags = new Set();
+  const classList = { toggle: (c, on) => { if (on) flags.add(c); else flags.delete(c); }, contains: c => flags.has(c) };
+  globalThis.document = { createElement: tag => new El(tag), activeElement: null, documentElement: { classList } };
   t.after(() => { globalThis.document = before; });
   t.mock.timers.enable({ apis: ['setTimeout'] });
 }
@@ -570,4 +577,124 @@ test('the grown-ups sheet asks its question before it shows any setting', t => {
   hold.fire('pointerdown'); t.mock.timers.tick(3000);
   assert.ok(el.all().some(e => e.tag === 'input'));
   assert.ok(!el.all().some(e => e.tag === 'h3'), 'no settings yet');
+});
+
+const answer = el => {
+  const [a, b] = el.all().find(e => e.tag === 'label').textContent.match(/\d+/g).map(Number);
+  el.all().find(e => e.tag === 'input').value = String(a * b);
+  el.all().find(e => e.tag === 'button' && e.text === 'Open').fire('click');
+};
+const tick = () => new Promise(done => setImmediate(done));
+
+test('an address for a page that is not for this child leads to hello', () => {
+  const catalog = { page: id => ({ easy: { tier: 1 }, hard: { tier: 2 }, eek: { tier: 1, spooky: true } })[id] ?? null };
+  const little = { band: 'A', spooky: false };
+  for (const where of ['page/hard', 'page/eek']) assert.deepEqual(route(where, catalog, little), { name: '', id: undefined, page: null, refused: true });
+  assert.equal(route('page/easy', catalog, little).page.tier, 1);
+  assert.equal(route('gallery', catalog, little).name, 'gallery');
+});
+
+// The few calls the shelf makes, kept in memory.
+function fakeDB(artworks, wip = []) {
+  const tables = { artworks: new Map(artworks.map(a => [a.id, a])), workInProgress: new Map(wip.map(w => [`${w.profileId},${w.pageId}`, w])) };
+  const done = result => { const req = {}; queueMicrotask(() => { req.result = result; req.onsuccess(); }); return req; };
+  const key = (name, v) => (name === 'artworks' ? v.id : `${v.profileId},${v.pageId}`);
+  const objectStore = name => ({
+    getAll: () => done([...tables[name].values()]),
+    index: () => ({ getAll: who => done([...tables[name].values()].filter(v => v.profileId === who)) }),
+    put: v => done(tables[name].set(key(name, v), v)),
+    delete: k => done(tables[name].delete(String(k))),
+  });
+  return { tables, open: () => done({ transaction: name => ({ objectStore: () => objectStore(name) }) }) };
+}
+const kept = (id, profileId, created) => ({ id, profileId, created, isFavorite: false, png: { size: BUDGET / 2 }, thumb: '' });
+
+test("making room never offers another painter's pictures", async () => {
+  const shelf = new Gallery(fakeDB([kept('b1', 'b', 1), kept('a1', 'a', 2), kept('a2', 'a', 3), kept('a3', 'a', 4)]));
+  const { extra, others } = await shelf.room('a');
+  assert.deepEqual(extra.map(a => a.id), ['a1']);
+  assert.equal(others, true);
+  assert.deepEqual((await shelf.room('b')).extra.map(a => a.id), ['b1']);
+});
+
+test('work painted before anyone was chosen follows the painter who is picked', async t => {
+  fakePage(t);
+  const db = fakeDB([kept('me:x:1', 'me', 1)], [{ profileId: 'me', pageId: 'x', touched: 5 }]);
+  const before = globalThis.location;
+  globalThis.location = { hash: '#page/x' };
+  t.after(() => { globalThis.location = before; });
+  const saved = disk({ 'coloring:v1:me': '{"band":"C"}' }), said = [], went = [];
+  const app = { who: 'me', disk: saved, gallery: new Gallery(db), audio: { tap() {} }, say: s => said.push(s), meet() {}, go: w => went.push(w),
+    store: { profile: undefined, create(p) { this.profile = { id: 'k', ...p }; return 'k'; } } };
+  const host = document.createElement('main');
+  whoFirst(app, new Scope(), host);
+  assert.deepEqual(said, ['Who is painting? Tap your picture!']);
+  host.all().find(e => e.attrs['aria-label'] === 'frog').fire('click');
+  for (let i = 0; i < 20; i++) await tick();
+  assert.equal(app.store.profile.avatar, 'frog');
+  assert.equal(db.tables.artworks.get('me:x:1').profileId, 'k');
+  assert.deepEqual([...db.tables.workInProgress.keys()], ['k,x']);
+  assert.equal(saved.getItem('coloring:v1:k'), '{"band":"C"}');
+  assert.deepEqual(went, ['page/x']);
+  const again = document.createElement('main');
+  whoFirst(app, new Scope(), again);
+  assert.equal(again.kids.length, 0, 'once someone is chosen, nobody is asked');
+});
+
+test('a picture can be taken down only past the hold and the question', async t => {
+  fakePage(t);
+  const art = { id: '1', title: 'Boat', thumb: '', png: {}, isFavorite: false };
+  const app = { who: 'a', prefs: {}, say() {}, go() {}, audio: { tap() {} }, catalog: { page: () => null },
+    gallery: { pictures: async () => [art], unfinished: async () => [] } };
+  const view = wall(app, new Scope());
+  await view.ready();
+  const all = () => view.el.all();
+  all().find(e => e.attrs['aria-label'] === 'Boat, Framed').fire('click');
+  const hold = all().find(e => e.tag === 'button' && /Grown-ups: hold/.test(e.text));
+  hold.fire('pointerdown'); t.mock.timers.tick(3000);
+  assert.ok(!all().some(e => e.tag === 'button' && /Take down/.test(e.text)), 'the hold alone deletes nothing');
+  answer(view.el);
+  assert.ok(all().some(e => e.tag === 'button' && /Take down/.test(e.text)));
+});
+
+test('grown-ups can set vibration apart from sound, and read what each tool set practises', t => {
+  fakePage(t);
+  const settings = { sound: true, haptics: null, calm: false };
+  const store = { profiles: [], settings, set: (k, v) => { settings[k] = v; } };
+  const app = { who: 'a', store, prefs: { band: 'B', set() {} }, go() {}, say() {}, audio: { tap() {}, unlock() {} },
+    gallery: { unfinished: async () => [], room: async () => ({ bytes: 0, extra: [], others: false }) } };
+  const { el } = hello(app, new Scope());
+  el.all().find(e => e.attrs['aria-label']?.startsWith('Grown-ups')).fire('pointerdown'); t.mock.timers.tick(3000);
+  answer(el);
+  for (const line of SKILLS) assert.ok(el.text.includes(line));
+  const row = name => el.all().find(e => e.attrs['aria-label'] === name);
+  const on = name => row(name).kids.find(b => b.attrs['aria-pressed'] === 'true').text;
+  const press = (name, word) => row(name).kids.find(b => b.text === word).fire('click');
+  const still = () => document.documentElement.classList.contains('still');
+  press('Sound', 'Off');
+  assert.equal(on('Vibration'), 'Off', 'follows sound');
+  assert.ok(still());
+  press('Vibration', 'On');
+  assert.equal(settings.haptics, true);
+  assert.ok(!still());
+  press('Sound', 'On'); press('Vibration', 'Off');
+  assert.ok(still());
+});
+
+test('a page starts with the calm and still flags it should have', t => {
+  fakePage(t);
+  const has = c => document.documentElement.classList.contains(c);
+  mood({ settings: { sound: false, haptics: null, calm: null } });
+  assert.ok(has('still') && has('calm'));
+  mood({ profile: {}, state: { size: 'big' }, settings: { sound: true, haptics: null, calm: null } });
+  assert.ok(!has('still') && !has('calm'));
+});
+
+test('nothing moves for ever, a calm page holds still, and asleep is not told by shade alone', () => {
+  const css = read('coloring.css').toString();
+  assert.doesNotMatch(css, /infinite/);
+  assert.match(css, /\.calm \.swim[^{]*\{ animation: none; \}/);
+  assert.match(css, /prefers-reduced-motion/);
+  assert.ok(Number(css.match(/\.big\.asleep \{ opacity: ([\d.]+)/)[1]) >= .55);
+  assert.match(css, /\.big\.asleep[^{]*\{ outline: [^;]*dashed/);
 });

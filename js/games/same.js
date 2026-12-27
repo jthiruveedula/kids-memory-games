@@ -119,7 +119,7 @@ export default {
       }
       busy = true;
       ctx.slip(el);
-      ctx.tell(ask);
+      ctx.tell(`Not that one. ${ask}`);
       scope.after(900, () => { socket.replaceChildren(); busy = false; });
     }
   },

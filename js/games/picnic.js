@@ -5,7 +5,7 @@
 // Ramp: 0 one against three, no slips; 1 also one against two; 2 the few are big and the many small.
 // Never more than three on a plate.
 // Levels 3 to 9: each blanket holds a number or a sum; the bigger one has more.
-import { h, draw, pic, button } from '../engine/dom.js';
+import { h, draw, pic, button, nudge } from '../engine/dom.js';
 import { int, one } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
@@ -92,8 +92,8 @@ export default {
       if (done || (busy && i !== big)) return wiggle(ctx, pans[i]);
       root.classList.remove('tip-left', 'tip-right');
       root.classList.add(big ? 'tip-right' : 'tip-left');
-      audio.thud();
       if (i === big) {
+        ctx.thud?.('thud');
         done = true;
         ctx.guide(null);
         unhint(blankets);
@@ -105,8 +105,8 @@ export default {
       }
       busy = true;
       // Two year olds are only shown, never marked wrong.
-      if (ctx.level < 1) audio.soft(); else ctx.slip(pans[i]);
-      ctx.tell('Tap the one with more.');
+      if (ctx.level < 1) { audio.soft(); nudge(scope, pans[i], 'try-again'); } else ctx.slip(pans[i]);
+      ctx.tell('Not that one. Tap the one with more.');
       scope.after(1400, () => { if (!done) root.classList.remove('tip-left', 'tip-right'); busy = false; });
     }
   },

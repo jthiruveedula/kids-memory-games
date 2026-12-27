@@ -5,7 +5,7 @@
   background: none; border-radius: var(--r-pill); cursor: pointer; transform-origin: 50% 90%;
 }
 .g-magpie .bird .pic { width: 100%; height: 100%; }
-.g-magpie .bird.faded, .g-magpie .choice.faded { opacity: 0.35; }
+.g-magpie .bird.faded:not(.try-again), .g-magpie .choice.faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-magpie .bird.busy { animation: mp-busy 1100ms var(--ease-in-out); }
 .g-magpie .bird.sheepish { animation: mp-sheepish 900ms var(--ease-in-out); }
 .g-magpie .room { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; width: 100%; max-width: 44rem; margin-inline: auto; position: relative; overflow: hidden; border-radius: var(--r-l); }
@@ -22,7 +22,7 @@
 }
 .g-magpie .slot .thing { width: 100%; height: 100%; }
 .g-magpie .gap .ghost { opacity: 0; filter: brightness(0); transition: opacity var(--d-mid) var(--ease-out); }
-.g-magpie .peeking .gap .ghost { opacity: 0.32; }
+.g-magpie .peeking .gap .ghost { opacity: 0.55; }
 .g-magpie .mystery {
   position: absolute; inset: 8% 8% 16%; display: grid; place-items: center; border: 3px dashed var(--c-ink);
   border-radius: var(--r-m); font: 700 var(--t-xl) / 1 var(--f-main); color: var(--c-ink);
@@ -50,7 +50,7 @@
 .g-magpie .ready { background: var(--k-purple); border-color: var(--a-ink); }
 .g-magpie.baby .ready, .g-magpie.baby .peek { min-height: var(--tap); min-width: var(--tap); }
 .g-magpie .ready.hinting, .g-magpie .hinting .thing { animation: mp-point 1000ms var(--ease-in-out); }
-.g-magpie .ready[aria-disabled="true"] { opacity: 0.5; }
+.g-magpie .ready[aria-disabled="true"] { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-magpie .tray { --choice: clamp(58px, 12vmin, 92px); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); animation: mp-in var(--d-mid) var(--ease-out); }
 .g-magpie.baby .tray { --choice: clamp(var(--tap), 16vmin, 120px); }
 .g-magpie.tiny .tray { --choice: clamp(96px, 24vmin, 160px); }
@@ -61,19 +61,19 @@
 .g-magpie .choice:active { transform: scale(0.94); }
 .g-magpie .choice .thing { width: 100%; height: 100%; }
 .g-magpie .choice.tried, .g-magpie .choice.used { border-style: dashed; cursor: default; }
-.g-magpie .choice.tried .thing, .g-magpie .choice.used .thing { opacity: 0.3; }
+.g-magpie .choice.tried .thing, .g-magpie .choice.used .thing { opacity: 0.55; }
 /* A stroke through means "not this one"; a tick means "already back". */
 .g-magpie .choice.tried::after {
   content: ""; position: absolute; left: 10%; right: 10%; top: 50%; height: 5px; border-radius: var(--r-pill);
   background: var(--c-ink); transform: rotate(-45deg);
 }
-.g-magpie .choice.used .thing { opacity: 0.3; }
+.g-magpie .choice.used .thing { opacity: 0.55; }
 .g-magpie .choice .tick { position: absolute; inset: 18%; }
 .g-magpie .choice.glim { border-color: var(--k-purple); box-shadow: 0 0 0 5px var(--c-focus-halo), 0 0 28px 12px var(--k-purple); }
 .g-magpie .choice.glim .thing { animation: mp-point 1.2s var(--ease-in-out) 3; }
 .g-magpie.done .peek { visibility: hidden; }
 
-@keyframes mp-busy { 50% { opacity: 0.35; } }
+@keyframes mp-busy { 50% { opacity: 0.55; } }
 @keyframes mp-sheepish { 30%, 70% { transform: translateY(8%); } }
 @keyframes mp-back { from { opacity: 0; } }
 @keyframes mp-in { from { opacity: 0; } }

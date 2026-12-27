@@ -229,21 +229,23 @@ function mount(ctx, puzzle) {
     }
     els[a].classList.add('is-miss');
     els[b].classList.add('is-miss');
+    nudge(scope, els[a], 'try-again');
+    nudge(scope, els[b], 'try-again');
     // Only a slip when the child had already been shown where the friend was.
     if (seenBefore.has(partner(a))) {
       slips++;
       helped.add(cards[a].pair);
       ctx.slip(els[b]);
       ctx.mark(cards[a].key, false);
-      if (ctx.baby) ctx.tell(ASK[kind][0]);
-      else if (slips >= 2) ctx.tell('Tap a shell. I will help you.');
+      if (ctx.baby) ctx.tell(`Not a pair. ${ASK[kind][0]}`);
+      else if (slips >= 2) ctx.tell('Not a pair. Tap a shell. I will help you.');
       else {
         ctx.tell('Not a pair. Where was its friend?', { say: false });
         audio.say(`${seeing}Not a pair.`);
       }
     } else {
       audio.soft();
-      if (ctx.baby) ctx.tell(ASK[kind][0]);
+      if (ctx.baby) ctx.tell(`Not a pair. ${ASK[kind][0]}`);
       else {
         ctx.tell('Not a pair. Remember them.', { say: false });
         audio.say(`${seeing}Not a pair.`);

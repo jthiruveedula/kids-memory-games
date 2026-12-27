@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { friends, GAP, limit, rest, resting, sit, wake } from '../js/rest.js';
+import { friends, GAP, limit, rest, resting, sit, USUAL, wake } from '../js/rest.js';
 import { dayOf } from '../js/today.js';
 
 const disk = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
 const noon = new Date(2026, 4, 3, 12).getTime();
 const auto = { perSitting: null };
 
-test('there is no limit until a grown-up chooses one', () => {
-  assert.equal(limit(auto), 0);
-  assert.equal(limit(undefined), 0);
+test('a sitting ends by itself unless a grown-up says otherwise', () => {
+  assert.equal(limit(auto), USUAL);
+  assert.equal(limit(undefined), USUAL);
   assert.equal(limit({ perSitting: 0 }), 0);
   assert.equal(limit({ perSitting: 8 }), 8);
 });

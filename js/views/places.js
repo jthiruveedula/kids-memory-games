@@ -1,6 +1,6 @@
 // Everything there is to play at this age, in groups. The second screen: the story comes first.
 import { draw, h, pic } from '../engine/dom.js';
-import { isMisty, PIECES, pieces, suggest } from '../engine/keeper.js';
+import { isMisty, suggest } from '../engine/keeper.js';
 import { allowed } from '../today.js';
 import { PLAYS } from '../games/index.js';
 import { spotArt } from '../scenes.js';
@@ -19,12 +19,11 @@ export function places(view, scope, app) {
     return h('li', {}, link);
   };
   const spot = g => {
-    const n = pieces(state, g.id), misty = isMisty(state, g.id, now), here = g.id === next;
+    const misty = isMisty(state, g.id, now), here = g.id === next;
     return tile({
       href: `#/play/${g.id}`, name: g.place, art: draw(spotArt(g.id), 'tile-art'), cls: `${misty ? 'misty' : ''}${here ? ' next' : ''}`,
-      label: `${g.place}. ${g.title}. ${n} of ${PIECES} memory pieces.${misty ? ' Foggy, visit again.' : ''}${here ? ' Pim says: go here.' : ''}`,
-      extra: [h('span', { class: 'pips', 'aria-hidden': 'true' }, Array.from({ length: PIECES }, (_, i) => h('span', { class: i < n ? 'pip on' : 'pip' }))),
-        here && pic('puffin', 'perch')],
+      label: `${g.place}. ${g.title}.${misty ? ' Foggy, visit again.' : ''}${here ? ' Pim says: go here.' : ''}`,
+      extra: here && pic('puffin', 'perch'),
     });
   };
   const play = p => tile({ href: `#/play/${p.id}`, name: p.title, art: draw(p.art(), 'tile-art') });

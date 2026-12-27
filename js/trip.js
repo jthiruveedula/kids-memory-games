@@ -2,7 +2,7 @@
 // and play flows on: into the next set, or in today's adventure to the next place.
 import { button, h, nearest, nudge, pic, touch } from './engine/dom.js';
 import { burst, setCalm } from './engine/fx.js';
-import { gameOf, isBaby, isCalm, pickItems, pieces, score, TODDLER } from './engine/keeper.js';
+import { gameOf, isBaby, isCalm, pickItems, pieces, score, spanOf } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
 import { hoard, shellWords } from './hoard.js';
 import { limit, rest, sit } from './rest.js';
@@ -113,7 +113,6 @@ export function trip(view, scope, app, game, stop = null) {
   const fixed = app.seed != null || stop != null;
   const base = app.seed ?? (stop ? mix(mix(stop.day, stop.n), stop.chapter) : freshSeed());
   const seen = [];
-  let smooth = 0; // rounds in a row without a slip or help
   const first = !gameOf(store.state, id).trips;
   lately ??= loadLately();
   view.classList.add('trip-view');
@@ -183,11 +182,10 @@ export function trip(view, scope, app, game, stop = null) {
       return Number.isInteger(n) && n > 0 && n < ROUNDS ? n : 0;
     } catch { return 0; }
   };
-  // Leaving mid-round still counts the slips, so a hard round can step down. A round that reached higher never does.
-  let slips = 0, won = false, helped = false, reach = false;
+  let slips = 0, won = false, helped = false;
   let guiding = null; // restarts the wait before the next hint
   const outcome = () => ({
-    k: 'round', g: id, s: reach ? Math.min(slips, 1) : slips, ...(helped && { h: 1 }), ...(game.top != null && { top: game.top }),
+    k: 'round', g: id, s: slips, ...(helped && { h: 1 }), ...(game.top != null && { top: game.top }),
   });
   const leave = () => {
     if (won || !slips || store.current !== player) return;
@@ -250,16 +248,13 @@ export function trip(view, scope, app, game, stop = null) {
     won = false;
     helped = false;
     guiding = null;
-    const tiny = app.level == null && store.state.size === 'two'; // two stays at the gentlest level
-    const own = Math.min(app.level ?? (tiny ? 0 : gameOf(store.state, id).level), game.top ?? 10);
-    // The last round is the easy one, so every set ends on a round that goes well.
-    const wanted = app.level == null && !tiny
-      ? wave({ own, n: k, rounds: ROUNDS, smooth, top: game.top ?? 10, baby, floor: baby && TODDLER.has(id) ? 0 : 1 }) : own;
     // Rounds are made as they are played.
-    let at = mix(base, n);
+    const at = mix(base, n);
+    // Age alone sets how hard a round may be. The last round is the easy one, so every set ends on one that goes well.
+    const wanted = app.level != null ? Math.min(app.level, game.top ?? 10)
+      : wave({ span: spanOf(store.state.size, game), n: k, rounds: ROUNDS, swing: seeded(mix(at, 7))() });
     const pickWith = from => (pool, count, prefix) => pickItems(store.state, pool, count, `${prefix}:`, from, Date.now());
     const { puzzle, print, level, rng } = compose(game, wanted, at, pickWith, fixed ? seen : [...seen, ...(lately.get(id) ?? [])]);
-    reach = level > own;
     seen.push(print);
     if (seen.length > MEMORY) seen.shift();
     remember(id, print);
@@ -336,6 +331,8 @@ export function trip(view, scope, app, game, stop = null) {
         // The youngest are shown the movement every round; others on a first go or with no voice.
         if (!pawed && (baby || (n === 0 && (first || !audio.canSay)))) waits.after(400, demo);
       },
+      // Things that land, hop or splash are heard and felt. Only ever for what the world does, never for a slip.
+      thud(kind = 'thud') { touch(kind); audio[kind]?.(); },
       good(el) { touch('good'); audio.good(); if (el) burst(el, 10); },
       mark(i, ok) { log({ k: 'item', i, ok: !!ok }); },
       win(el) {
@@ -346,7 +343,6 @@ export function trip(view, scope, app, game, stop = null) {
         log(outcome());
         trial++;
         shells.show(count(), true);
-        smooth = slips || helped ? 0 : smooth + 1;
         const last = k + 1 === ROUNDS;
         const before = pieces(store.state, id);
         // Saved at once, not after the cheer: a child who leaves early keeps the memory they earned.
@@ -370,7 +366,7 @@ export function trip(view, scope, app, game, stop = null) {
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;
         audio.say([line, `You have ${shellWords(count())}!`, memory].filter(Boolean).join(' '));
-        // Only a grown-up's own limit ends a sitting; without one, play goes on.
+        // A sitting has an end of its own; only a grown-up can take it away.
         const max = limit(store.settings);
         const tired = last && !test && max > 0 && sit(player, id, Date.now()) >= max;
         if (tired) rest(player, Date.now());

@@ -39,6 +39,12 @@ export const wanted = (page, spooky) => spooky || !page.spooky;
 const suits = (page, band) => band !== 'A' || page.tier === 1;
 /** May this child open the page? Every list, the resume card and the address bar ask here. */
 export const allowed = (page, { band, spooky }) => !!page && (!!page.blank || (suits(page, band) && wanted(page, spooky)));
+/** Where an address leads. A page from an old link that is not for this child leads to hello. */
+export function route(where, catalog, prefs) {
+  const [name, id] = where.split('/');
+  const page = name === 'page' ? catalog.page(id) : null;
+  return page && !allowed(page, prefs) ? { name: '', id: undefined, page: null, refused: true } : { name, id, page, refused: false };
+}
 
 /** The same page all day long, and a different one tomorrow. */
 export function todaysPage(day, band, starters = [], spooky = true) {
