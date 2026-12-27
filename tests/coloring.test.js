@@ -11,6 +11,7 @@ import { KINDS, readId } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
 import { Prefs } from '../coloring/js/prefs.js';
+import { EARTH, MAGIC, NIGHT, PASTEL, families, festival, isMagic, tray } from '../coloring/js/palette.js';
 import { seeded } from '../js/engine/random.js';
 
 const root = new URL('../coloring/', import.meta.url);
@@ -312,4 +313,66 @@ test('recent colours stop at four and pinned colours at six', async () => {
   prefs.pin(some[6]);
   assert.equal(prefs.pinned.length, 5);
   assert.deepEqual(home.colours.get('p1').recents.length, 4);
+});
+
+const FESTIVE = ['halloween', 'christmas', 'diwali'];
+const everyFamily = band => [
+  ...['rainbow', 'pastel', 'earth', 'night'].map(family => tray({ band, family })),
+  ...FESTIVE.map(party => tray({ band, family: 'party', party })),
+];
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+const lightness = hex => {
+  const [r, g, b] = rgb(hex).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+};
+
+test('the tray never holds more paints than a child that age can take in', () => {
+  const lots = Array.from({ length: 10 }, (_, i) => paint(`own ${i}`, `#12${i}4f${i}`));
+  for (const [band, most] of [['A', 8], ['B', 12], ['C', 18]]) {
+    for (const family of ['rainbow', 'pastel', 'earth', 'night']) {
+      const t = tray({ band, family, pinned: lots.slice(0, 6), recents: lots.slice(6) });
+      const all = [...t.family, ...t.magic, ...t.mine];
+      assert.ok(all.length <= most, `${band} ${family}: ${all.length}`);
+      assert.equal(new Set(all.map(p => p.hex)).size, all.length, `${band} ${family} repeats a paint`);
+    }
+  }
+});
+
+test('no paint on the tray is muddy', () => {
+  // Earth is the skin and wood family; black, white, ink and snow are clean on purpose.
+  const plain = /^(black|white|ink|snow|ghost white|brown)$/;
+  const paints = [...PASTEL, ...NIGHT, ...everyFamily('C').flatMap(t => t.family)].filter(p => !EARTH.some(e => e.hex === p.hex));
+  for (const p of paints.filter(p => !plain.test(p.name))) {
+    const [hi, lo] = [Math.max(...rgb(p.hex)), Math.min(...rgb(p.hex))];
+    assert.ok(hi - lo > 0.17, `${p.name} ${p.hex} is greyish`);
+  }
+});
+
+test('neighbouring paints can be told apart without seeing hue', () => {
+  const boxes = BOXES.map((_, box) => tray({ band: 'B', box }));
+  for (const t of [...everyFamily('B'), ...boxes]) {
+    t.family.slice(1).forEach((p, i) => {
+      const gap = Math.abs(lightness(p.hex) - lightness(t.family[i].hex));
+      assert.ok(gap >= 5, `${t.family[i].name} / ${p.name}: ${gap.toFixed(1)}`);
+    });
+  }
+});
+
+test('festival paints come and go with the festival', () => {
+  assert.equal(festival(new Date(2026, 9, 23)), null);
+  assert.equal(festival(new Date(2026, 9, 24)), 'halloween');
+  assert.equal(festival(new Date(2026, 9, 31), { spooky: false }), null);
+  assert.equal(festival(new Date(2026, 11, 26)), 'christmas');
+  assert.equal(festival(new Date(2027, 0, 8)), 'christmas');
+  assert.equal(festival(new Date(2027, 0, 9)), null);
+  assert.equal(families(new Date(2027, 5, 1)).length, 4);
+  assert.equal(families(new Date(2026, 11, 26)).at(-1).party, 'christmas');
+});
+
+test('magic paints are on every tray, and glow only comes out at night', () => {
+  for (const p of MAGIC) assert.ok(isMagic(p));
+  for (const band of ['A', 'B', 'C']) assert.ok(tray({ band }).magic.length > 0);
+  assert.ok(!tray({ band: 'C' }).magic.some(p => p.hex === 'glow'));
+  assert.ok(tray({ band: 'C', family: 'night' }).magic.some(p => p.hex === 'glow'));
 });

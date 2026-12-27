@@ -37,7 +37,7 @@ export function painting(app, scope, page) {
   const box = h('div', { class: 'easel', role: 'img', 'aria-label': page.alt ?? page.title });
   const over = h('div', { class: 'over', hidden: true });
   const idleHand = button(scope, { class: 'big idle-hand', 'aria-label': 'Show me how', hidden: true }, () => showMe(), icon('hand'));
-  const paper = h('div', { class: 'paper', 'aria-busy': 'true' }, box, idleHand, over);
+  const paper = h('div', { class: 'paper', 'aria-busy': 'true' }, box, idleHand);
   const easel = new Easel(box, {
     touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; if (stale) fillChips(); },
     start() { stir(); },
@@ -103,7 +103,7 @@ export function painting(app, scope, page) {
   }
 
   // Paints
-  const chips = h('div', { class: `chips ${big ? 'many' : ''}`, role: 'group', 'aria-label': 'Colours' });
+  const chips = h('div', { class: `chips ${big ? 'many' : ''} ${prefs.band === 'C' ? 'wide' : ''}`, role: 'group', 'aria-label': 'Colours' });
   const chipFor = (p, extra = '') => button(scope, { class: `chip ${extra}`, style: { '--paint': look(p) }, 'aria-label': p.name, 'data-hex': p.hex, 'aria-pressed': String(p.hex === held.hex) }, () => {
     stir(); audio.tap();
     if (tray && !isMagic(p)) return pour(p);
@@ -328,7 +328,7 @@ export function painting(app, scope, page) {
   const el = h('main', { class: `screen painting band-${prefs.band.toLowerCase()}` },
     h('h1', { class: 'sr-only', tabindex: '-1' }, page.title),
     h('nav', { class: 'bar', 'aria-label': 'Picture' }, house('#', 'Back'), back, forth, hand, done),
-    h('div', { class: 'room' }, paper),
+    h('div', { class: 'room' }, paper, over),
     h('div', { class: 'dock' }, tools, mixRow, chips));
   fillChips(); hold(held); lookTools(); buttons();
 

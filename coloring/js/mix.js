@@ -2,7 +2,7 @@
 // yellow make green the way real paint does.
 
 export const BASE = {
-  red: '#e23b3b', orange: '#f58a1f', yellow: '#ffd23f', green: '#3fae49', blue: '#2f6fd6', purple: '#8a4fc7',
+  red: '#e23b3b', orange: '#f58a1f', yellow: '#ffd23f', green: '#3fae49', blue: '#2f6fd6', purple: '#a264de',
   pink: '#f77fb0', sky: '#7cc4f2', brown: '#8a5a34', black: '#2d2a32', white: '#ffffff', grey: '#9a9aa3',
 };
 export const NAMES = Object.keys(BASE);
@@ -10,12 +10,12 @@ export const NAMES = Object.keys(BASE);
 // The eight colours on the page. Places never change; the shades do, box by box.
 export const CHIPS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
 export const BOXES = [
-  { id: 'crayons', shades: ['#e23b3b', '#f58a1f', '#ffd23f', '#3fae49', '#2f6fd6', '#8a4fc7', '#f77fb0', '#2d2a32'] },
-  { id: 'garden', shades: ['#d1384f', '#f4793b', '#f7c62f', '#5b9e2d', '#3f7fc4', '#9a5bb8', '#f28cab', '#3a2f2a'] },
-  { id: 'sea', shades: ['#e8505b', '#ff9a4d', '#ffe06b', '#1fa187', '#1d63b8', '#6c5bc9', '#ff97a8', '#1f3044'] },
-  { id: 'sherbet', shades: ['#f2565f', '#ffa64d', '#ffe36e', '#6cc46a', '#5b97ea', '#a874dc', '#ff9cc8', '#4a4458'] },
-  { id: 'market', shades: ['#c92f2f', '#e8730c', '#f5b915', '#2f8f4e', '#2356ab', '#7a3aa8', '#e8609a', '#26221f'] },
-  { id: 'evening', shades: ['#c43d57', '#e07a3a', '#efc050', '#3a8c70', '#34519e', '#6a4596', '#d673a3', '#22263a'] },
+  { id: 'crayons', shades: ['#e23b3b', '#f58a1f', '#ffd23f', '#3fae49', '#2f6fd6', '#a264de', '#f77fb0', '#2d2a32'] },
+  { id: 'garden', shades: ['#d1384f', '#f4793b', '#f7c62f', '#5b9e2d', '#3f7fc4', '#b676d4', '#f28cab', '#3a2f2a'] },
+  { id: 'sea', shades: ['#e8505b', '#ff9a4d', '#ffe06b', '#1fa187', '#1d63b8', '#8b7ae8', '#ff97a8', '#1f3044'] },
+  { id: 'sherbet', shades: ['#f2565f', '#ffa64d', '#ffe36e', '#6cc46a', '#5b97ea', '#9150cc', '#ff9cc8', '#4a4458'] },
+  { id: 'market', shades: ['#c92f2f', '#e8730c', '#f5b915', '#2f8f4e', '#2356ab', '#9850ca', '#e8609a', '#26221f'] },
+  { id: 'evening', shades: ['#c43d57', '#e07a3a', '#efc050', '#3a8c70', '#34519e', '#875cb8', '#d673a3', '#22263a'] },
 ];
 
 const TABLE = `
