@@ -7,12 +7,13 @@ import { bare, BOX, MODELS, picture, reach, SEEN, share, view, VIEWS } from './m
 import { look, tray } from './palette.js';
 import { house } from './parts.js';
 import { Noticer } from './voice.js';
+import { whoFirst } from './hello.js';
 
 const STEP = 70;       // a push this long, in pixels, goes to the next side
 const TAP = { far: 10, long: 300 };
 const HOME = 3000;     // the youngest are brought back to the best side after this rest
 const DEPTH = 60;
-const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const still = () => document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const isTap = (far, ms) => far < TAP.far && ms < TAP.long;
 export const nextView = (at, by) => (((at + by) % VIEWS.length) + VIEWS.length) % VIEWS.length;
@@ -177,5 +178,5 @@ export function turn(app, scope, model) {
   }
 
   fillTray(); show(); wear(coat);
-  return { el, title: model.name, ready() { say(model.hello); } };
+  return { el, title: model.name, ready() { say(model.hello); whoFirst(app, scope, el); } };
 }

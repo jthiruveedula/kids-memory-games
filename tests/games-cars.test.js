@@ -105,3 +105,18 @@ test('paint: toddler mixing only, at least twelve distinct rounds', () => {
   assert.equal(paint.family, 'colour');
   assert.equal(paint.free, true);
 });
+
+test('paint: a guessing tier and a making tier, with white and black', () => {
+  for (const level of [1, 2]) {
+    const seen = new Set();
+    for (let seed = 1; seed <= 300; seed++) {
+      const p = build(paint, level, seed);
+      assert.equal(paint.verify(p, level), true);
+      assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
+      seen.add(JSON.stringify(p.rounds ?? p.targets));
+    }
+    assert.ok(seen.size >= 100, `${level}: ${seen.size}`);
+    assert.throws(() => paint.verify({}, level));
+  }
+  assert.deepEqual([mix('white', 'red'), mix('blue', 'black'), mix('white', 'yellow')], ['light-red', 'dark-blue', undefined]);
+});

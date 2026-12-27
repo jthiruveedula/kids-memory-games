@@ -1,9 +1,9 @@
 // For parents: what each game practises, settings, players and backups.
-import { button, h, hold, pic } from '../engine/dom.js';
-import { gameOf, isBaby, isCalm, isMisty, score } from '../engine/keeper.js';
+import { button, buzzes, h, hold, pic } from '../engine/dom.js';
+import { gameOf, isBaby, isCalm, isMisty, score, spanOf } from '../engine/keeper.js';
 import { PLAYS } from '../games/index.js';
 import { seeded } from '../engine/random.js';
-import { friends } from '../rest.js';
+import { friends, USUAL } from '../rest.js';
 import { NOT_SAVING } from './island.js';
 import { gate } from '../gate.js';
 import { profileForm } from './who.js';
@@ -30,7 +30,6 @@ export function learned(items) {
     return list;
   }).filter(l => l.known.length || l.practising.length);
 }
-const WORDS = ['just starting', 'just starting', 'getting going', 'getting going', 'confident', 'confident', 'strong', 'strong', 'at the hardest puzzles', 'at the hardest puzzles'];
 
 export function grownups(view, scope, app) {
   view.classList.add('grown-view');
@@ -66,34 +65,43 @@ function dashboard(body, scope, app, who) {
   // A newly added or restored player is the one playing from now on.
   const adopt = () => { who.home = store.current; again(); };
 
+  // Vibration follows Sound until it is set by hand, so every switch is painted again after a change.
+  const switches = [];
   const toggle = (key, label, value = () => Boolean(store.settings[key])) => {
     const b = button(sc, { class: 'btn quiet switch' }, () => {
       store.set(key, !value());
       app.audio.hush();
       app.audio.unlock(); // the quiet setting takes hold here
-      paint();
+      app.feel();
+      for (const p of switches) p();
     });
     const paint = () => {
       b.setAttribute('aria-pressed', String(value()));
       b.textContent = `${label}: ${value() ? 'on' : 'off'}`;
     };
+    switches.push(paint);
     paint();
     return b;
   };
 
   const sitting = h('select', { id: 'per-sitting' },
-    [['', 'No limit'], ['3', '3 games'], ['5', '5 games'], ['8', '8 games'], ['12', '12 games']]
+    [['3', '3 games'], ['5', '5 games'], ['6', '6 games (usual)'], ['8', '8 games'], ['12', '12 games'], ['0', 'No limit']]
       .map(([v, text]) => h('option', { value: v }, text)));
-  sitting.value = store.settings.perSitting ? String(store.settings.perSitting) : '';
-  sc.on(sitting, 'change', () => store.set('perSitting', sitting.value === '' ? null : Number(sitting.value)));
+  sitting.value = String(store.settings.perSitting ?? USUAL);
+  sc.on(sitting, 'change', () => store.set('perSitting', Number(sitting.value)));
 
-  // Ages 2 and 3 get plain words about what was played and finished: no levels.
   const baby = isBaby(state.size);
   const times = n => (n === 0 ? 'not yet' : n === 1 ? 'once' : `${n} times`);
   const all = [...games, ...PLAYS];
   const played = all.filter(p => { const g = state.games[p.id]; return g && (g.rounds > 0 || g.trips > 0); });
   const today = friends(store.current).map(id => all.find(g => g.id === id)).filter(Boolean);
-  const skillOf = game => SKILL[game.id]?.(game.skill, gameOf(state, game.id).level) ?? game.skill;
+  const skillOf = game => SKILL[game.id]?.(game.skill, spanOf(state.size, game)[1]) ?? game.skill;
+  // The age sets the range; rounds move up and down inside it. Nothing here is ever shown to a child.
+  const levelOf = game => {
+    const [low, high] = spanOf(state.size, game);
+    if (high === 0) return 'first steps, set by age';
+    return `${low === high ? low : `${low} to ${high}`} of 10, set by age`;
+  };
   const named = game => (game.place ? `${game.title}, ${game.place}` : game.title);
   const summary = today.length
     ? `Today: ${today.map(g => g.title).join(', ')}. Skills: ${[...new Set(today.map(skillOf))].join(' ')}`
@@ -105,7 +113,8 @@ function dashboard(body, scope, app, who) {
         h('h3', {}, named(game)),
         h('p', {}, skillOf(game)),
         h('dl', {},
-          h('dt', {}, 'Played'), h('dd', {}, times(g.rounds)),
+          h('dt', {}, 'Level'), h('dd', {}, levelOf(game)),
+          h('dt', {}, 'Rounds'), h('dd', {}, times(g.rounds)),
           h('dt', {}, 'Finished'), h('dd', {}, times(g.trips))),
         game.tip && h('p', {}, `Try at home: ${game.tip}`));
     }
@@ -119,7 +128,7 @@ function dashboard(body, scope, app, who) {
       h('h3', {}, named(game)),
       h('p', {}, skillOf(game)),
       h('dl', {},
-        h('dt', {}, 'Level'), h('dd', {}, g.level ? `${g.level} of 10, ${WORDS[g.level - 1]}` : 'first steps'),
+        h('dt', {}, 'Level'), h('dd', {}, levelOf(game)),
         h('dt', {}, 'Rounds'), h('dd', {}, String(g.rounds)),
         h('dt', {}, 'Next'), h('dd', {}, review)),
       game.tip && h('p', {}, `Try at home: ${game.tip}`));
@@ -144,16 +153,25 @@ function dashboard(body, scope, app, who) {
     store.select(back);
     return code;
   };
+  // A backup code can be read by anyone who holds it, so what it contains is said before it appears.
+  const agree = (place, player, then) => {
+    const yes = button(sc, { class: 'btn quiet' }, () => { place.replaceChildren(); then(); }, 'Yes, make the code');
+    const no = button(sc, { class: 'btn quiet' }, () => place.replaceChildren(), 'Cancel');
+    place.replaceChildren(h('p', {}, `This code contains the nickname “${player.name}”, their birthday if you gave one, and their progress. Anyone who has it can read them. Make it?`),
+      h('div', { class: 'row start' }, yes, no));
+    yes.focus();
+  };
   const players = h('ul', { class: 'roster' }, store.profiles.map(p => {
     const row = h('li', {});
     const show = () => row.replaceChildren(pic(p.avatar), h('span', { class: 'roster-name' }, p.name, p.id === who.home ? ' (playing now)' : ''),
       button(sc, { class: 'btn quiet', 'aria-label': `Remove ${p.name}` }, ask, 'Remove'));
     const ask = () => {
+      const asked = h('div', { class: 'adder' });
       const keep = button(sc, { class: 'btn quiet' }, show, 'Keep');
       const spare = h('textarea', { readonly: true, rows: '3', hidden: true, 'aria-label': `Backup code for ${p.name}` });
       row.replaceChildren(h('p', {}, `Remove ${p.name}? Their memory book is deleted and cannot come back without a backup code.`),
-        button(sc, { class: 'btn quiet' }, () => { spare.value = codeFor(p.id); spare.hidden = false; spare.select(); }, 'Show backup code first'),
-        spare,
+        button(sc, { class: 'btn quiet' }, () => agree(asked, p, () => { spare.value = codeFor(p.id); spare.hidden = false; spare.select(); }), 'Show backup code first'),
+        asked, spare,
         hold(sc, { class: 'btn' }, 1500, () => {
           store.remove(p.id);
           if (store.profile) again(); else app.go('#/');
@@ -178,14 +196,15 @@ function dashboard(body, scope, app, who) {
 
   const out = h('textarea', { id: 'code-out', readonly: true, rows: '3', spellcheck: 'false' });
   const copied = h('p', { class: 'note', role: 'status' });
-  const reveal = button(sc, { class: 'btn quiet' }, () => { out.value = store.exportCode(); out.select(); }, 'Show code');
-  const copy = button(sc, { class: 'btn quiet' }, () => {
+  const asked = h('div', { class: 'adder' });
+  const reveal = button(sc, { class: 'btn quiet' }, () => agree(asked, store.profile, () => { out.value = store.exportCode(); out.select(); }), 'Show code');
+  const copy = button(sc, { class: 'btn quiet' }, () => agree(asked, store.profile, () => {
     out.value = store.exportCode();
     out.select();
     const manual = () => { copied.textContent = 'Select the code above and copy it.'; };
     if (!navigator.clipboard) return manual();
     navigator.clipboard.writeText(out.value).then(() => { copied.textContent = 'Copied.'; }, manual);
-  }, 'Copy backup code');
+  }), 'Copy backup code');
 
   const into = h('textarea', { id: 'code-in', rows: '3', spellcheck: 'false' });
   const imported = h('p', { class: 'note', role: 'status' });
@@ -198,8 +217,9 @@ function dashboard(body, scope, app, who) {
 
   body.replaceChildren(
     ...(store.volatile ? [h('p', { class: 'warn not-saved', role: 'status' }, NOT_SAVING)] : []),
+    ...(app.offline === false ? [h('p', { class: 'warn', role: 'status' }, 'Not saved for offline play. This browser needs the internet to open the games.')] : []),
     h('h2', {}, 'Sound and play'),
-    h('div', { class: 'row start' }, toggle('sound', 'Sound'), toggle('quiet', 'Quieter sounds'), toggle('voice', 'Reading aloud'),
+    h('div', { class: 'row start' }, toggle('sound', 'Sound'), toggle('haptics', 'Vibration', () => buzzes(store.settings)), toggle('quiet', 'Quieter sounds'), toggle('voice', 'Reading aloud'),
       toggle('lockSound', 'Hide the sound button from children'), toggle('calm', 'Calm mode', () => isCalm(store.settings, state.size))),
     h('div', { class: 'field' }, h('label', { for: 'per-sitting' }, 'Games in one sitting, then goodnight'), sitting),
     h('h2', {}, `${store.profile.name}'s games`),
@@ -207,12 +227,14 @@ function dashboard(body, scope, app, who) {
     h('p', { class: 'today-line' }, summary),
     h('p', {}, `Shells collected so far: ${score(state)}. The number only grows, and nothing depends on it.`),
     h('div', { class: 'reports' }, progress.length ? progress : h('p', {}, 'No games played yet.')),
+    h('details', { class: 'every' }, h('summary', {}, 'All games: what each one practises'),
+      h('ul', {}, all.map(g => h('li', {}, h('strong', {}, named(g)), ` ${skillOf(g)}`)))),
     h('h2', {}, 'Words and sums'), ...words,
     h('h2', {}, 'Players'), players, editor, adder,
     h('h2', {}, 'Backup'),
     h('p', {}, 'The code holds this player’s progress. Keep it to move to another device.'),
     h('p', { class: 'hint' }, 'Anyone with the code can see the nickname, birthday and progress, so keep it to yourself.'),
-    h('label', { for: 'code-out' }, 'Your backup code'), out, h('div', { class: 'row start' }, reveal, copy), copied,
+    h('label', { for: 'code-out' }, 'Your backup code'), out, h('div', { class: 'row start' }, reveal, copy), asked, copied,
     h('label', { for: 'code-in' }, 'Paste a backup code'), into, load, imported,
     h('h2', {}, 'Privacy'),
     h('p', {}, 'No ads, no accounts and no tracking. Nicknames, birthdays and progress stay on this device.'),

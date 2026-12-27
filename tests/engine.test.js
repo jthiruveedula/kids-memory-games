@@ -4,7 +4,8 @@ import { Scope } from '../js/engine/scope.js';
 import { seeded, int, shuffle, sample } from '../js/engine/random.js';
 import * as K from '../js/engine/keeper.js';
 import { Store, cleanRecord, AVATARS } from '../js/engine/store.js';
-import { fit } from '../js/engine/dom.js';
+import { buzzes, fit } from '../js/engine/dom.js';
+import { soften } from '../js/engine/audio.js';
 
 const T = 20000 * K.DAY;
 const round = (s, g = 'shells', t = T) => ({ k: 'round', t, g, s });
@@ -330,4 +331,17 @@ test('a tap just beside a button finds it, and a tap far away finds nothing', as
   assert.equal(nearest(root, 76, 30), a);
   assert.equal(nearest(root, 85, 30), b);
   assert.equal(nearest(root, 30, 200), null);
+});
+
+test('vibration follows sound until it is set by hand', () => {
+  assert.equal(buzzes({}), true);
+  assert.equal(buzzes({ sound: false }), false);
+  assert.equal(buzzes({ sound: false, haptics: true }), true);
+  assert.equal(buzzes({ sound: true, haptics: false }), false);
+});
+
+test('gentle sound drops high notes by whole octaves', () => {
+  assert.equal(soften(2400, false), 2400);
+  assert.equal(soften(2400, true), 1200);
+  assert.equal(soften(880, true), 880);
 });

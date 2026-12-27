@@ -7,6 +7,9 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TOP = ['index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', 'css', 'js', 'images/home', 'coloring'];
 
+// Published, but never needed offline: the sharing picture and the large install icon.
+export const ONLINE_ONLY = ['images/home/share.jpg', 'icon-512.png'];
+
 const walk = path => (statSync(path).isDirectory()
   ? readdirSync(path).filter(n => !n.startsWith('.')).flatMap(n => walk(join(path, n)))
   : [path]);
@@ -53,7 +56,7 @@ function plain(f) {
 }
 
 function worker(code) {
-  const list = JSON.stringify(Object.fromEntries(siteFiles().filter(f => f !== 'sw.js' && !isPage(f))
+  const list = JSON.stringify(Object.fromEntries(siteFiles().filter(f => f !== 'sw.js' && !isPage(f) && !ONLINE_ONLY.includes(f))
     .map(f => [f, `sha256-${sha(plain(f))}`])), null, 2);
   const pages = siteFiles().filter(isPage).map(f => sha(source(f))).join();
   const version = createHash('sha256').update(code + list + pages).digest('hex').slice(0, 12);

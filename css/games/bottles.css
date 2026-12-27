@@ -22,7 +22,7 @@
 .g-bottles .bt-slots { display: flex; justify-content: center; gap: 6px; }
 .g-bottles .bt-slot { display: grid; place-items: center; width: var(--slot); height: var(--slot); border-radius: var(--r-s); border: 2px dashed var(--c-ink-soft); background: var(--c-paper); font-size: calc(var(--slot) * 0.62); font-weight: 800; color: var(--c-ink); }
 .g-bottles .bt-letter { line-height: 1; }
-.g-bottles.is-ghost .bt-slot:not(.is-full) .bt-letter, .g-bottles .bt-slot.is-hint:not(.is-full) .bt-letter { opacity: 0.35; }
+.g-bottles.is-ghost .bt-slot:not(.is-full) .bt-letter, .g-bottles .bt-slot.is-hint:not(.is-full) .bt-letter { opacity: 0.55; }
 .g-bottles .bt-slot.is-next { border: 3px solid var(--k-amber-deep); }
 .g-bottles .bt-slot.is-full { border: 2px solid var(--a-wood); background: var(--a-sand); box-shadow: 0 3px 0 var(--c-shade); }
 .g-bottles .bt-slot.is-full .bt-letter { animation: bt-fly var(--d-mid) var(--ease-out); }
@@ -48,7 +48,7 @@
 .g-bottles .bt-again[hidden] { display: none; }
 
 .g-bottles .is-call { animation: bt-call 1000ms var(--ease-in-out); }
-.g-bottles .is-dim { opacity: 0.35; }
+.g-bottles .is-dim { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-bottles .bt-paper.is-unroll { animation: bt-unroll var(--d-slow) var(--ease-out); }
 .g-bottles .bt-bottle.is-sailing { animation: bt-sail 1000ms var(--ease-in-out) forwards; }
 

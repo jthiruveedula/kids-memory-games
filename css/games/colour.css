@@ -4,13 +4,29 @@
 .g-paint .away { opacity: 0; }
 .g-paint .machine .art { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-paint .machine { background: var(--k-sand, transparent); }
-.g-paint .row { flex: none; flex-wrap: nowrap; gap: var(--s-5); }
+.g-paint .row { flex: none; flex-wrap: nowrap; justify-content: center; gap: var(--s-5); }
+.g-paint .trays { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+/* White and black make paints lighter and darker. An edge keeps the pale ones in view. */
+.paint-white { fill: white; stroke: var(--a-navy); stroke-width: 3; }
+.paint-black { fill: black; }
+.paint-light-red { fill: color-mix(in oklab, var(--k-coral) 45%, white); stroke: var(--a-navy); stroke-width: 2; }
+.paint-light-blue { fill: color-mix(in oklab, var(--k-blue) 45%, white); stroke: var(--a-navy); stroke-width: 2; }
+.paint-dark-red { fill: color-mix(in oklab, var(--k-coral) 55%, black); }
+.paint-dark-blue { fill: color-mix(in oklab, var(--k-blue) 55%, black); }
+/* Guess and make rounds hold three tap targets in a row, down to a narrow phone. */
+.g-paint.tier-1 .puddles .drop { width: var(--tap); height: var(--tap); }
+.g-paint.tier-1 .row.guesses, .g-paint.tier-2 .row.puddles { gap: var(--s-2); }
+.g-paint.tier-1 .puddle, .g-paint.tier-2 .puddle { width: max(72px, var(--tap)); height: max(72px, var(--tap)); }
+.g-paint .want { display: flex; flex: none; align-items: center; justify-content: center; gap: var(--s-2); margin: 0; font-size: 1.25rem; }
+.g-paint .want .pic { width: 44px; height: 44px; }
 .g-paint .row.top { align-self: stretch; justify-content: flex-end; }
 @media (orientation: landscape) and (max-height: 500px) {
   .g-paint { display: grid; grid-template: "bowl bowl top" auto "bowl bowl puddles" 1fr "bowl bowl next" auto / 1fr 1fr auto; }
+  .g-paint.tier-2 { grid-template: "bowl bowl top" auto "bowl bowl want" auto "bowl bowl puddles" 1fr "bowl bowl next" auto / 1fr 1fr auto; }
+  .g-paint .want { grid-area: want; }
   .g-paint .machine { grid-area: bowl; align-self: stretch; }
   .g-paint .row.top { grid-area: top; }
-  .g-paint .puddles { grid-area: puddles; align-self: center; }
+  .g-paint .trays { grid-area: puddles; align-self: center; }
   .g-paint .row:last-child { grid-area: next; }
 }
 .g-paint .puddle { width: calc(var(--tap) * 1.3); height: calc(var(--tap) * 1.3); padding: var(--s-1); border: 0; border-bottom: 4px solid var(--k-berry); border-radius: var(--r-l); background: var(--c-paper); }
@@ -19,7 +35,8 @@
 .g-paint .point { outline: 4px solid var(--k-amber-deep); outline-offset: 2px; }
 .g-paint .point { animation: g-paint-point 1000ms var(--ease-in-out); }
 @keyframes g-paint-point { 50% { transform: scale(1.06); } }
-@keyframes g-paint-blink { 50% { opacity: 0.6; } }
-@media (prefers-reduced-motion: reduce) { .g-paint .wiggle { animation: g-paint-point 400ms var(--ease-in-out); }
-.g-paint .point { outline: 4px solid var(--k-amber-deep); outline-offset: 2px; }
-.g-paint .point { animation: g-paint-blink 150ms var(--ease-in-out); } }
+@media (prefers-reduced-motion: reduce) {
+  .g-paint .wiggle, .g-paint .point { animation: none; }
+  .g-paint .point { outline: 4px solid var(--k-amber-deep); outline-offset: 2px; }
+}
+.calm .g-paint .wiggle, .calm .g-paint .point { animation: none; }

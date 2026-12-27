@@ -15,6 +15,7 @@ const entries = v => (isObj(v) ? Object.entries(v).filter(([k]) => SAFE.test(k) 
 const SETTINGS = {
   sound: v => typeof v === 'boolean', voice: v => typeof v === 'boolean', quiet: v => typeof v === 'boolean',
   lockSound: v => typeof v === 'boolean', calm: v => v === null || typeof v === 'boolean',
+  haptics: v => v === null || typeof v === 'boolean', // null follows the sound
   perSitting: v => v === null || (Number.isInteger(v) && v >= 0 && v <= 50),
 };
 const unplayed = r => r.name === 'Explorer' && !r.journal.length && !Object.keys(r.snap.games).length && !Object.keys(r.snap.days).length;
@@ -60,7 +61,7 @@ export class Store {
   #disk; #records = new Map(); #states = new Map(); #raw = new Map();
   #saved = new Set(); #unsaved = new Set(); #lost = new Set(); #gone = null;
   volatile = false;
-  settings = { sound: true, voice: true, quiet: false, lockSound: false, calm: null, perSitting: null };
+  settings = { sound: true, voice: true, quiet: false, lockSound: false, calm: null, haptics: null, perSitting: null };
   current = null;
   constructor(disk) {
     this.#disk = disk;

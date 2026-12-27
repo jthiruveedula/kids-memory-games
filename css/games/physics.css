@@ -9,18 +9,29 @@
 .g-seesaw .pick { flex: 0 1 calc(var(--tap) * 1.7); min-width: var(--tap); height: calc(var(--tap) * 1.2); }
 .g-push .pick { width: calc(var(--tap) * 1.4); height: calc(var(--tap) * 1.3); }
 .g-seesaw .pick .art, .g-push .pick .art { min-height: 0; }
-.g-seesaw .gone { opacity: 0.35; }
+/* Held back, not hidden: still easy to tell apart, and dashed. */
+.g-seesaw .gone, .g-ramp .faded, .g-seesaw .faded, .g-push .faded, .g-roll button.faded { opacity: 0.55; outline: 3px dashed var(--a-navy); outline-offset: -3px; }
 .g-drop .away, .g-pond .away, .g-seesaw .away { opacity: 0; }
-.g-ramp .faded, .g-seesaw .faded, .g-push .faded { opacity: 0.35; }
+.g-drop .row { flex: none; justify-content: center; gap: var(--s-4); width: 100%; }
+.g-drop .pick { display: grid; place-items: center; width: calc(var(--tap) * 1.2); height: var(--tap); padding: var(--s-1); border: 0; border-bottom: 4px solid var(--k-blue); border-radius: var(--r-l); background: var(--c-paper); }
+.g-drop .pick.away { visibility: hidden; }
+.g-pond .pick.chosen { outline: 5px solid var(--k-amber-deep); outline-offset: -5px; }
+.g-pond .pick.guess { width: calc(var(--tap) * 1.4); }
+.g-drop .pick .art, .g-pond .pick.guess .art { min-height: 0; max-height: 100%; }
+/* Roll Together with four or more in one picture, or in the meadow. */
+.g-roll .choices .choice.small .pic { width: 29%; }
+.g-roll .meadow .spot { min-width: 0; }
 .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: g-physics-point 1000ms var(--ease-in-out); transform-box: fill-box; transform-origin: center; }
 /* The ball to tap: three pulses, then the ring stays. */
 .g-ramp .ring { stroke: var(--k-amber-deep); stroke-width: 4; animation: g-physics-point 1000ms var(--ease-in-out) 3; transform-box: fill-box; transform-origin: center; }
 @keyframes g-physics-point { 50% { transform: scale(1.06); } }
-@keyframes g-physics-blink { 50% { opacity: 0.6; } }
+/* Still: a steady glow stands in for the pulse. */
 @media (prefers-reduced-motion: reduce) {
-  .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: g-physics-blink 150ms var(--ease-in-out); }
+  .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
   .g-ramp .ring { animation: none; }
 }
+.calm .g-drop .point, .calm .g-ramp .point, .calm .g-pond .point, .calm .g-seesaw .point, .calm .g-push .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
+.calm .g-ramp .ring { animation: none; }
 @media (min-height: 700px) {
   .g-paint .btn { min-height: 72px; }
 }

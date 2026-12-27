@@ -18,12 +18,12 @@
 .sc-word { fill: var(--c-ink); font-family: var(--f-main); font-weight: 800; }
 
 /* a memory not found yet is only a faint shape */
-.piece.is-missing { opacity: 0.3; }
+.piece.is-missing { opacity: 0.55; outline: 2px dashed currentColor; outline-offset: -4px; }
 
 /* sleepy places: pale paper behind, faded drawing, fog and a little snore in front */
 .fog, .fog-back { display: none; }
 .spot.is-foggy .fog, .spot.is-foggy .fog-back { display: inline; }
-.spot.is-foggy .spot-art { opacity: 0.4; }
+.spot.is-foggy .spot-art { opacity: 0.55; }
 .fog { opacity: 0.9; }
 .fog-back { opacity: 0.75; }
 

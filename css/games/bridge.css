@@ -7,7 +7,7 @@
 }
 .g-bridge .br-ask { min-width: 1.5em; border: 3px dashed var(--c-ink-soft); border-radius: var(--r-s); text-align: center; }
 .g-bridge .br-lift { min-width: 48px; min-height: 48px; background: var(--k-teal); color: var(--c-paper); border-bottom-color: var(--c-ink); }
-.g-bridge .br-lift[aria-disabled="true"] { opacity: 0.35; }
+.g-bridge .br-lift[aria-disabled="true"] { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-bridge .br-lift .pic { display: block; width: 28px; height: 28px; margin: auto; }
 
 .g-bridge .br-scene {
@@ -95,7 +95,7 @@
 .g-bridge .br-num { font-size: calc(var(--deck) * 0.46); font-weight: 800; line-height: 1.15; text-align: center; }
 .g-bridge .br-plank.used { visibility: hidden; }
 .g-bridge .br-plank:active .br-wood { transform: translateY(2px); }
-.g-bridge .br-dim { opacity: 0.4; }
+.g-bridge .br-dim { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 
 .g-bridge .br-glide { animation: br-glide var(--d-mid) var(--ease-out); z-index: 2; position: relative; }
 .g-bridge .br-full .br-marks { animation: br-blink 1000ms var(--ease-in-out); }

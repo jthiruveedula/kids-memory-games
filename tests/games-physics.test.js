@@ -74,7 +74,7 @@ test('module shape, pictures and prompts', () => {
       [1, 2, 3].forEach(n => t.log.hint?.(n));
       for (const said of t.log.said) {
         assert.ok(said.length <= 60, said);
-        assert.doesNotMatch(said, /wrong|gravity|float|sink|balance|force/i);
+        assert.doesNotMatch(said, /wrong|gravity|force/i);
         if (level <= 2) assert.doesNotMatch(said, /\d/); // older children read numerals
       }
     }
@@ -137,7 +137,8 @@ test('every round can be finished, and wins once', async () => {
     const w = play(seesaw, level, s);
     const word = ['', 'One', 'Two', 'Three'];
     if (level) {
-      const good = w.all().find(b => b.attrs['aria-label'].startsWith(word[w.puzzle.start]));
+      const need = w.puzzle.start * (w.puzzle.heavy ? 2 : 1) - w.puzzle.have;
+      const good = w.all().find(b => b.attrs['aria-label'].startsWith(word[need]));
       await w.tap(w.all().find(b => b !== good));
       assert.deepEqual([w.log.slips, w.log.wins], [1, 0]);
       await w.tap(good);
@@ -181,5 +182,61 @@ test('every round is composed from the seed: many different rounds, no immediate
     const rounds = Array.from({ length: 40 }, (_, seed) => JSON.stringify(game.make(0, seeded(seed + 1))));
     assert.ok(new Set(rounds).size >= 20, `${game.id}: ${new Set(rounds).size} distinct`);
     rounds.slice(1).forEach((round, i) => assert.notEqual(round, rounds[i], `${game.id} repeats at seed ${i + 2}`));
+  }
+});
+
+// Plays a round with a stand-in for ctx.thud, so what is felt can be checked.
+function feel(game, level, seed) {
+  const felt = [];
+  const t = play(game, level, seed);
+  t.ctx.thud = k => felt.push(k);
+  return { ...t, felt };
+}
+const many = (g, level, key) => new Set(Array.from({ length: 300 }, (_, i) => key(g.make(level, seeded(i + 1)))));
+
+test('the problem itself is sampled, not only the scenery', () => {
+  assert.ok(many(drop, 1, p => p.drops.map(d => d.kind).join()).size >= 12);
+  assert.ok(many(ramp, 2, p => JSON.stringify([p.goal, p.high, p.surface])).size >= 30);
+  assert.ok(many(push, 2, p => `${p.spots} ${p.start} ${p.target}`).size >= 30);
+  for (const level of [1, 2]) assert.ok(many(seesaw, level, p => `${p.heavy} ${p.start} ${p.have}`).size >= 6);
+  assert.ok(many(roll, 2, p => p.groups.join()).size >= 8);
+});
+
+test('one heavy friend balances two light ones in some seesaw rounds', async () => {
+  for (const level of [1, 2]) {
+    let seed = 1;
+    while (!seesaw.make(level, seeded(seed)).heavy) seed++;
+    const w = feel(seesaw, level, seed);
+    const need = 2 - w.puzzle.have;
+    const word = ['', 'One', 'Two', 'Three'];
+    await w.tap(w.all().find(b => !b.attrs['aria-label'].startsWith(word[need])));
+    assert.deepEqual([w.log.slips, w.felt.length], [1, 0]);
+    await w.tap(w.all().find(b => b.attrs['aria-label'].startsWith(word[need])));
+    assert.deepEqual([w.log.wins, w.felt], [1, ['thud']]);
+  }
+});
+
+test('a landing is felt and named; a wrong choice is not felt', async () => {
+  const r = feel(ramp, 1, 3);
+  const names = { flat: 'Low ramp', steep: 'High ramp' };
+  await r.tap(r.named(names[r.puzzle.lanes.find(k => k !== r.puzzle.goal)]));
+  assert.deepEqual(r.felt, []);
+  await r.tap(r.named(names[r.puzzle.goal]));
+  assert.deepEqual(r.felt, ['thud']);
+  const q = feel(push, 0, 1);
+  for (let i = 0; i < 8 && !q.log.wins; i++) await q.tap(q.log.hint(2).el);
+  assert.deepEqual(q.felt, ['thud']);
+});
+
+test('from level 1 drop offers a guess that is never a mistake', async () => {
+  assert.equal(play(drop, 0, 1).all().length, 1);
+  for (let s = 1; s <= 20; s++) {
+    const d = play(drop, 1, s);
+    assert.equal(d.all().length, 3);
+    await d.tap(d.all()[1 + s % 2]);
+    assert.equal(d.log.slips, 0);
+    assert.match(d.log.said.at(-1), /was first/);
+    for (let i = 0; i < 4; i++) await d.tap(d.all()[0]);
+    assert.equal(d.log.wins, 1);
   }
 });

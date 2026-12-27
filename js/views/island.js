@@ -28,6 +28,20 @@ export function topbar(scope, app, back) {
   ];
 }
 
+// Said once, on a new device, to the grown-up holding it. Play goes on underneath.
+const TOLD = 'oona:told';
+function welcome(scope, app) {
+  try {
+    if (app.store.profile.name !== 'Explorer' || localStorage.getItem(TOLD)) return [];
+    localStorage.setItem(TOLD, '1');
+  } catch { return []; }
+  const note = h('aside', { class: 'welcome', 'aria-label': 'For grown-ups' },
+    h('p', {}, 'Grown-ups: set who is playing, so the games fit their age.'),
+    hold(scope, { class: 'btn quiet' }, 800, () => app.go('#/who'), 'Hold to set'),
+    button(scope, { class: 'btn quiet' }, () => note.remove(), 'Later'));
+  return [note];
+}
+
 // The place that is next: the first one not done yet. There always is one.
 export const nextBeat = done => done.indexOf(false);
 
@@ -91,7 +105,7 @@ export function island(view, scope, app) {
   const more = h('a', { class: 'btn quiet all-places', href: '#/places' }, 'All the places');
   scope.on(more, 'click', () => audio.tap());
 
-  view.append(...topbar(scope, app), scene, oona, lineup, go, more);
+  view.append(...topbar(scope, app), ...(flowing ? [] : welcome(scope, app)), scene, oona, lineup, go, more);
   paint();
   scope.on(window, 'resize', paint);
   tell();

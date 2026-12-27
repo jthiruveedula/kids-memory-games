@@ -2,16 +2,19 @@
 // Core loop: tap each hill, its apples roll down into one meadow; hear them counted.
 // Machine: two slopes that meet; nothing is ever hidden, so together is what you see.
 // Feedback: each apple in the meadow lights and rings as it is counted.
-// Ramp: level 0 just rolls, up to three; level 1 picks of two pictures, level 2 of three (one more, one fewer).
+// Ramp: level 0 just rolls, up to three; level 1 up to four, picks of two pictures; level 2 up to five, of three.
 // 3 to 9 roll crates and sums: add, take away, equal groups, parts, below zero, and a missing sack at 9.
 import { h, pic, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
-import { hop, hints, unhint, heard, apples, unlike, FRUIT, WORDS, TOP, value, text, say, signed, express, amountFor, amount, near } from './basket.js';
-import { answer, point, wiggle } from './drop.js';
+import { hop, hints, unhint, heard, unlike, FRUIT, TOP, value, text, say, signed, express, amountFor, amount, near } from './basket.js';
+import { answer, point, thump, wiggle } from './drop.js';
 
 export const SPLITS = [[1, 1], [1, 2], [2, 1]];
+// Older levels put more together; a hill holds three at most.
+const MORE = [SPLITS, [...SPLITS, [2, 2], [1, 3], [3, 1]], [...SPLITS, [2, 2], [1, 3], [3, 1], [2, 3], [3, 2]]];
+const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 // What each hill holds at levels 3 to 8. A minus on the right hill takes away.
 function loads(level, rng) {
@@ -34,6 +37,7 @@ export default {
   free: false,
   top: TOP,
   family: 'maths',
+  css: ['maths', 'physics'],
   voice: 'maths',
   paper: 'maths',
   close: 'Down they rolled, and there were more together.',
@@ -50,9 +54,9 @@ export default {
         const v = answerTo(round);
         return { ...round, choices: near(rng, v, 3, level === 7 ? -100 : 0) };
       }
-      const groups = [...SPLITS[int(rng, 0, SPLITS.length - 1)]];
+      const groups = [...one(rng, MORE[level])];
       // Where each waiting apple rests on its slope (0 high, 1 middle, 2 low).
-      const rest = groups.map(n => n === 1 ? [int(rng, 0, 2)] : [0, 2]);
+      const rest = groups.map(n => shuffle(rng, [0, 1, 2]).slice(0, n).sort());
       const food = one(rng, FRUIT), total = groups[0] + groups[1];
       // The wrong pictures are one more or one fewer: it takes a real look to tell.
       const other = total + (rng() < 0.5 ? -1 : 1);
@@ -68,7 +72,7 @@ export default {
       if (!Number.isInteger(v) || choices.length !== 3 || new Set(choices).size !== 3 || !choices.includes(v)) throw new Error('roll: missing answer');
       return true;
     }
-    if (!SPLITS.some(([a, b]) => a === groups[0] && b === groups[1]) || groups.length !== 2) throw new Error('roll: groups are wrong');
+    if (groups?.length !== 2 || !MORE[level].some(([a, b]) => a === groups[0] && b === groups[1])) throw new Error('roll: groups are wrong');
     if (rest?.length !== 2 || rest.some((r, i) => r.length !== groups[i] || r.some(p => ![0, 1, 2].includes(p)))) throw new Error('roll: apples misplaced');
     if (level < 1) { if (choices !== null) throw new Error('roll: scored too early'); return true; }
     const total = groups[0] + groups[1];
@@ -122,11 +126,12 @@ export default {
         hop(old, thing);
       }
       el.firstElementChild.classList.add('gone');
+      scope.after(800, () => thump(ctx, 'bounce'));
       if (++rolled < 2) return ctx.tell('And the other hill.');
       ctx.guide(null);
       await scope.wait(850);
       // One utterance, ending on how many there are; each apple lights as its word is said.
-      const words = WORDS.slice(1, total + 1).join(', ').toLowerCase();
+      const words = NUMBER.slice(1, total + 1).join(', ').toLowerCase();
       ctx.tell(`${words[0].toUpperCase()}${words.slice(1)}!`);
       for (let i = 0; i < total; i++) {
         spots[i].classList.add('counted');
@@ -141,7 +146,7 @@ export default {
 
     function ask() {
       buttons = choices.map(n => button(scope,
-        { class: 'choice', 'aria-label': n === 4 ? `Four ${food}s` : apples(n, food) },
+        { class: `choice${n > 3 ? ' small' : ''}`, 'aria-label': `${NUMBER[n]} ${food}${n === 1 ? '' : 's'}` },
         el => choose(n, el), Array.from({ length: n }, () => pic(food))));
       // The hills are finished with: the pictures take their place, the meadow stays.
       root.firstElementChild.replaceChildren(...buttons);
@@ -160,7 +165,7 @@ export default {
       ctx.guide(null);
       unhint(buttons);
       el.classList.add('chosen');
-      ctx.tell(`Yes! ${apples(total, food)}, all together.`);
+      ctx.tell(`Yes! ${NUMBER[total]} ${food}s, all together.`);
       ctx.good(el);
       heard(scope, 900).then(() => ctx.win(el));
     }
@@ -202,6 +207,7 @@ function crateRoll(ctx, puzzle) {
     meadow.append(thing);
     hop(el.firstElementChild, thing);
     el.firstElementChild.classList.add('gone');
+    scope.after(800, () => thump(ctx, 'thud'));
     if (++rolled < 2) return ctx.tell(`${p.say}. And the other hill.`);
     top.replaceChildren(...picks);
     top.className = 'choices';

@@ -1,15 +1,14 @@
-// The memory book: eight pages, and a last one once every piece is home.
+// The memory book: a page for each place and a last one. Every page can always be read; pieces only add to the picture.
 import { button, draw, h } from '../engine/dom.js';
-import { pieces, PIECES, totalPieces } from '../engine/keeper.js';
+import { pieces, PIECES } from '../engine/keeper.js';
 import { finale, page } from '../scenes.js';
 import { FINALE, STORY } from '../story.js';
 
 export function book(view, scope, app) {
   const { store, audio, games } = app;
   const state = store.state;
-  const whole = totalPieces(state, games.map(g => g.id)) === games.length * PIECES;
-  const count = games.length + (whole ? 1 : 0);
-  let at = whole ? games.length : Math.max(0, games.findIndex(g => pieces(state, g.id) > 0));
+  const count = games.length + 1;
+  let at = Math.max(0, games.findIndex(g => pieces(state, g.id) > 0));
   view.classList.add('book-view');
   app.title('Memory book');
 
@@ -29,15 +28,14 @@ export function book(view, scope, app) {
     const game = games[at];
     const n = game ? pieces(state, game.id) : 0;
     const title = game ? STORY[game.id].title : 'The whole memory';
-    const lines = game ? STORY[game.id].lines.slice(0, n) : FINALE;
+    const lines = game ? STORY[game.id].lines : FINALE;
     const art = draw(game ? page(game.id, n) : finale(), 'memory-art');
     art.removeAttribute('aria-hidden');
     const missing = game && n < PIECES;
-    const waiting = missing && `${PIECES - n} of ${PIECES} pieces still missing.`;
-    words = [title, ...lines, waiting].filter(Boolean).join(' ');
+    words = [title, ...lines].join(' ');
     sheet.replaceChildren(
       h('h2', {}, title), art,
-      h('div', { class: 'words' }, lines.map(t => h('p', {}, t)), waiting && h('p', { class: 'waiting' }, waiting),
+      h('div', { class: 'words' }, lines.map(t => h('p', {}, t)),
         missing && button(scope, { class: 'btn quiet' }, () => app.go(`#/play/${game.id}`), `Go to ${game.place}`)));
     where.textContent = `Page ${at + 1} of ${count}`;
     prev.disabled = at === 0;

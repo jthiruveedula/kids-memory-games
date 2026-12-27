@@ -40,6 +40,16 @@ export const blank = (size = 'little') => ({ size, stars: 0, games: {}, items: {
 // The one score: a round finished is a shell found. It only ever grows, whatever happened in the round.
 export const score = state => state.stars ?? 0;
 
+// The rounds an age plays: from its gentlest to its fullest. Only the age decides, never how well a child does,
+// so every kind of puzzle an age is offered keeps coming round.
+export const SPAN = { two: [0, 0], three: [0, 1], little: [1, 3], middle: [3, 5], big: [5, 7], teen: [7, MAX_LEVEL] };
+export function spanOf(size, game) {
+  const [lo, hi] = SPAN[size] ?? SPAN.little;
+  if (size === 'two') return [0, 0];
+  if (size === 'three') return [gentle(size, game.id) ? 0 : 1, Math.min(hi, game.top ?? hi)];
+  const top = Math.min(hi, game.top ?? MAX_LEVEL);
+  return [Math.max(Math.min(1, top), Math.min(lo, top - 1)), top];
+}
 const freshGame = (size, id) => ({ level: gentle(size, id) ? START[size] : Math.max(1, START[size] ?? 1), day: 0, streak: 0, rough: 0, rounds: 0, clean: 0, trips: 0, last: 0 });
 export const gameOf = (state, id) => state.games[id] ?? freshGame(state.size, id);
 

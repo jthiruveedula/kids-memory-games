@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { BUNDLE, ROOT, coreSheets, isPage, isPicture, published, siteFiles } from '../scripts/site.mjs';
+import { BUNDLE, ONLINE_ONLY, ROOT, coreSheets, isPage, isPicture, published, siteFiles } from '../scripts/site.mjs';
 import { GAMES, PLAYS } from '../js/games/index.js';
 import { reloadOnUpdate } from '../js/update.js';
 
@@ -75,12 +75,12 @@ async function runWorker(network) {
   return { stores, get };
 }
 
-test('the offline copy holds every published file and ignores a dead network', async () => {
+test('the offline copy holds every file play needs and ignores a dead network', async () => {
   const { stores, get } = await runWorker(() => new Promise(() => {}));
   const names = [...stores.keys()];
   assert.ok(!names.includes('oona-old') && names.includes('other-app'));
   const mine = stores.get(names.find(n => n.startsWith('oona-')));
-  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPage(f)).map(f => `/app/${f}`).sort());
+  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPage(f) && !ONLINE_ONLY.includes(f)).map(f => `/app/${f}`).sort());
   assert.equal(await get('https://x.test/app/?seed=7', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/js/main.js'), 'stored');
   assert.equal(get('https://elsewhere.test/a'), undefined);
@@ -110,7 +110,7 @@ test('every sheet and script a page links is published', () => {
 
 test('the worker checks every file against the published bytes', () => {
   const list = JSON.parse(out('sw.js').match(/const FILES = (\{[\s\S]*?\});/)[1]);
-  assert.deepEqual(Object.keys(list), files.filter(f => f !== 'sw.js' && !isPage(f)));
+  assert.deepEqual(Object.keys(list), files.filter(f => f !== 'sw.js' && !isPage(f) && !ONLINE_ONLY.includes(f)));
   for (const [f, integrity] of Object.entries(list)) assert.equal(integrity, `sha256-${createHash('sha256').update(published(f)).digest('base64')}`, f);
   assert.ok(Object.keys(list).some(isPicture), 'pictures work offline');
 });
@@ -191,4 +191,14 @@ test('every map picture is coloured by the sheets the map loads', () => {
       assert.ok(names.split(/\s+/).some(name => core.includes(`.${name}`)), `${play.id}: ${names}`);
     }
   }
+});
+
+test('files left out of the offline copy are still published', () => {
+  for (const f of ONLINE_ONLY) assert.ok(files.includes(f), f);
+});
+
+test('every place has its own paper colour', () => {
+  const papers = [...read('css/tokens.css').matchAll(/--p-[\w-]+:\s*([^;]+);/g)].map(m => m[1].trim());
+  assert.ok(papers.length >= 12);
+  assert.equal(new Set(papers).size, papers.length);
 });

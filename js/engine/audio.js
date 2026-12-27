@@ -29,7 +29,14 @@ export function pickVoice(voices) {
   return near.find(v => /samantha|karen|moira|serena|zira|aria/i.test(v.name)) ?? near[0] ?? en[0] ?? null;
 }
 
+// Small ears: an overtone above 1,800 Hz drops by octaves until it is below.
+export function soften(freq, gentle) {
+  while (gentle && freq > 1800) freq /= 2;
+  return freq;
+}
+
 export class Audio {
+  gentle = false; // set for babies and in calm mode: no bright ringing
   #ctx = null; #voice = null; #out = null; #bus = null; #timbre = HOME; #family = 'home';
   constructor(settings) {
     this.settings = settings;
@@ -60,7 +67,7 @@ export class Audio {
   // use(id): play good, win and note on that game's instrument; use() goes back to the island's.
   use(id) { this.#timbre = VOICES[id] ?? HOME; this.#family = MOTIFS[id] ? id : 'home'; }
   #ring(freq, dur, { gain = 0.17, delay = 0 } = {}) {
-    for (const [ratio, share] of this.#timbre.partials) this.tone(freq * ratio, dur * this.#timbre.ring, { type: this.#timbre.type, gain: gain * share, delay });
+    for (const [ratio, share] of this.#timbre.partials) this.tone(soften(freq * ratio, this.gentle), dur * this.#timbre.ring, { type: this.#timbre.type, gain: gain * share, delay });
   }
   tone(freq, dur = 0.35, { type = 'triangle', gain = 0.18, delay = 0, slide = 1 } = {}) {
     if (!this.settings.sound || !this.#ctx) return;
@@ -125,7 +132,7 @@ export class Audio {
     u.lang = 'en-US';
     u.rate = 0.92;
     u.pitch = 1.1;
-    u.volume = this.settings.quiet ? 0.45 : 1;
+    u.volume = this.settings.quiet ? 0.45 : 0.7;
     synth.speak(u);
   }
 }

@@ -112,7 +112,7 @@
   animation: shells-breathe 1s var(--ease-in-out);
 }
 .g-shells .shells-card.is-hint::after { animation-iteration-count: 3; }
-.g-shells .shells-card.is-dim { opacity: 0.4; }
+.g-shells .shells-card.is-dim { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
 .g-shells .shells-card.is-seen { animation: shells-seen 500ms var(--ease-in-out); }
 @keyframes shells-seen { 50% { opacity: 0.6; } }
 @keyframes shells-breathe { 50% { transform: scale(1.06); opacity: 0.6; } }

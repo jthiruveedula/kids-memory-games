@@ -3,9 +3,10 @@ import { Scope } from '../../js/engine/scope.js';
 import { Audio } from '../../js/engine/audio.js';
 import { Store } from '../../js/engine/store.js';
 import { isBaby } from '../../js/engine/keeper.js';
+import { mood } from './parts.js';
 import { freshSeed } from '../../js/today.js';
 import { h } from '../../js/engine/dom.js';
-import { allowed, Catalog } from './catalog.js';
+import { Catalog, route } from './catalog.js';
 import { Gallery, GUEST, settle } from './gallery.js';
 import { Prefs } from './prefs.js';
 import { hello } from './hello.js';
@@ -34,6 +35,7 @@ const app = {
   meet() {
     const p = store.profile;
     app.who = p?.id ?? GUEST;
+    mood(store);
     app.prefs = new Prefs(disk, app.who, !p || isBaby(store.state.size), p ? store.state.size : undefined);
     // Saved colours follow in a moment. Without storage there simply are none.
     app.met = Promise.all([
@@ -55,10 +57,8 @@ async function change() {
   screen = null;
   if (old) { app.audio.hush(); await old.close?.(); old.scope.dispose(); }
   const scope = new Scope();
-  let [name, id] = where.split('/');
-  let page = name === 'page' ? app.catalog.page(id) : null;
-  // A page from an old link or the address bar that is not for this child: the shelf instead.
-  if (page && !allowed(page, app.prefs)) { page = null; name = 'pick'; history.replaceState(null, '', '#pick'); }
+  const { name, id, page, refused } = route(where, app.catalog, app.prefs);
+  if (refused) history.replaceState(null, '', '#');
   const view = page ? painting(app, scope, page) : name === 'turn' && Object.hasOwn(MODELS, id) ? turn(app, scope, MODELS[id]) : name === 'pick' ? pick(app, scope) : name === 'gallery' ? gallery(app, scope) : hello(app, scope);
   screen = { scope, close: view.close };
   root.replaceChildren(view.el);

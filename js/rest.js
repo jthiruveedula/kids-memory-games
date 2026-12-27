@@ -1,5 +1,5 @@
 // Sittings and rest, per child and per day. Kept in this browser only; storage and time are passed in.
-// There is no timed lock: a grown-up's hold calls wake() whenever they like.
+// There is no timed lock: a grown-up can call wake() from the goodnight screen whenever they like.
 import { dayOf } from './today.js';
 
 export const GAP = 25 * 60000; // after this long away, a new sitting starts
@@ -28,10 +28,11 @@ function current(player, now, storage) {
   return now - r.t > GAP ? { ...r, n: 0, rest: false } : r;
 }
 
-// No limit unless a grown-up sets one: play itself never puts a wall in front of a child.
+// Every sitting has an end: a handful of games, then goodnight. Only a grown-up can choose 0, no end at all.
+export const USUAL = 6;
 export function limit(settings) {
   const n = settings?.perSitting;
-  return Number.isInteger(n) && n > 0 ? n : 0;
+  return Number.isInteger(n) && n >= 0 ? n : USUAL;
 }
 export function sit(player, gameId, now, storage = disk()) {
   const r = current(player, now, storage);

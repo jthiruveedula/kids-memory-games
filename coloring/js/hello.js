@@ -1,6 +1,7 @@
 // The way in. Always the same three choices, so it is soon known by heart.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
 import { gate } from '../../js/gate.js';
+import { AVATARS } from '../../js/engine/store.js';
 import { dayOf } from '../../js/today.js';
 import { allowed, blankId, todaysPage } from './catalog.js';
 import { grownups } from './grownups.js';
@@ -35,6 +36,31 @@ export function hello(app, scope) {
       }
     },
   };
+}
+
+// Nobody chosen yet: ask by picture and voice before anything is kept, so work does not pile up on a
+// shelf that everyone shares. The tick, the backdrop and Escape all take the first picture.
+export function whoFirst(app, scope, host) {
+  if (app.store.profile) return;
+  const choose = async avatar => {
+    if (app.store.profile) return;
+    const id = app.store.create({ name: 'Explorer', avatar, size: 'two' });
+    // Anything painted before anyone was chosen goes to this painter, tool settings included.
+    try {
+      const saved = app.disk.getItem(`coloring:v1:${app.who}`);
+      if (saved) app.disk.setItem(`coloring:v1:${id}`, saved);
+      await app.gallery.adopt(app.who, id);
+    } catch (e) { console.warn(e); }
+    app.meet();
+    app.go(location.hash.slice(1));
+  };
+  app.say('Who is painting? Tap your picture!');
+  sheet(scope, host, 'Who is painting?', (sc, close) => {
+    const pick = avatar => { close(); app.audio.tap(); choose(avatar); };
+    return [h('h2', {}, 'Who is painting?'),
+      h('div', { class: 'options faces' }, AVATARS.map(a => button(sc, { class: 'face', 'aria-label': a }, () => pick(a), pic(a)))),
+      button(sc, { class: 'big done', 'aria-label': 'Just paint' }, () => pick(AVATARS[0]), pic('check'))];
+  }, { cls: 'settings', leave: () => choose(AVATARS[0]) });
 }
 
 // Only the child who is painting shows. Choosing another is for a grown-up.

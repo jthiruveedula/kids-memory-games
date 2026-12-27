@@ -1,5 +1,6 @@
 // A child's own gallery: one framed picture to a row, newest first.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
+import { gate } from '../../js/gate.js';
 import { allowed } from './catalog.js';
 import { icon } from './icons.js';
 import { download, hang, house, sheet } from './parts.js';
@@ -31,10 +32,13 @@ export function gallery(app, scope) {
         app.audio.tap();
         app.gallery.like(a.id, a.isFavorite).catch(e => console.warn(e));
       }, icon('heart'));
+      // The hold keeps small taps out; the question keeps out a child who has learnt to hold.
       const tools = h('div', { class: 'row' }, hold(sc, { class: 'btn quiet' }, 3000, () => {
-        tools.replaceChildren(
+        const body = h('div', { class: 'grown' });
+        tools.replaceChildren(body);
+        gate(body, sc, () => tools.replaceChildren(
           button(sc, { class: 'btn' }, () => download(a), 'Save a copy'),
-          button(sc, { class: 'btn quiet' }, async () => { try { await app.gallery.remove(a.id); } catch (e) { console.warn(e); } close(); load(); }, pic('trash'), 'Take down'));
+          button(sc, { class: 'btn quiet' }, async () => { try { await app.gallery.remove(a.id); } catch (e) { console.warn(e); } close(); load(); }, pic('trash'), 'Take down')));
       }, pic('lock'), 'Grown-ups: hold'));
       return [h('div', { class: 'framed' }, view), h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart), tools];
     });
