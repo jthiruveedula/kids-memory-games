@@ -75,6 +75,10 @@
 .game.crab { --paper: var(--p-crab); }
 .game.bottles { --paper: var(--p-bottles); }
 .game.moth { --paper: var(--p-moth); }
+/* Colouring is a place of its own, so it gets a row of its own. */
+.games > :has(> .colouring) { grid-column: 1 / -1; }
+.game.colouring { --paper: var(--p-bottles); flex-direction: row; justify-content: center; gap: var(--s-4); }
+.game.colouring img { width: 46%; max-width: 17.5rem; }
 .game:active { translate: 0 2px; }
 @media (hover: hover) { .game:hover { translate: 0 -2px; } }
 

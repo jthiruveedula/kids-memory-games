@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
-import { ROOT, isPicture, published, siteFiles } from '../scripts/site.mjs';
+import { ROOT, isPage, isPicture, published, siteFiles } from '../scripts/site.mjs';
 import { GAMES } from '../js/games/index.js';
 
 const read = f => readFileSync(join(ROOT, f), 'utf8');
@@ -76,7 +76,7 @@ test('the offline copy holds every published file and ignores a dead network', a
   const names = [...stores.keys()];
   assert.ok(!names.includes('oona-old') && names.includes('other-app'));
   const mine = stores.get(names.find(n => n.startsWith('oona-')));
-  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPicture(f)).map(f => `/app/${f}`).sort());
+  assert.deepEqual([...mine.keys()].sort(), files.filter(f => f !== 'sw.js' && !isPicture(f) && !isPage(f)).map(f => `/app/${f}`).sort());
   assert.equal(await get('https://x.test/app/?seed=7', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/js/main.js'), 'stored');
   assert.equal(get('https://elsewhere.test/a'), undefined);
@@ -89,6 +89,20 @@ test('front page pictures are kept after the first good answer, never a bad one'
   await get(url); status = 200; await get(url);
   assert.equal(await get(url), 'kept');
   assert.equal(asked, 2);
+});
+
+test('a colouring page is kept once opened, and colouring opens without a network', async () => {
+  let asked = 0;
+  const { stores, get } = await runWorker(async () => { asked++; return { status: 200, clone: () => 'kept' }; });
+  const url = 'https://x.test/app/coloring/pages/bus/lines.webp?v=1';
+  assert.ok(files.some(f => isPage(f) && url.includes(f)));
+  await get(url);
+  assert.equal(await get(url), 'kept');
+  assert.equal(asked, 1);
+  assert.ok(stores.get('coloring-pages-v1').size);
+  assert.equal(await get('https://x.test/app/coloring/', 'navigate'), 'stored');
+  assert.equal(await get('https://x.test/app/coloring/pages/lion/mask.png?v=1'), 'stored');
+  assert.ok(html.includes('href="coloring/"'), 'the front page has a way in');
 });
 
 test('the front page links to every game and loads only the hero early', () => {

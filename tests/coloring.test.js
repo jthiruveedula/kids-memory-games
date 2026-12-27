@@ -1,0 +1,208 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
+import { allowed, neighbours } from '../coloring/js/paint.js';
+import { History, TILE, Tiles, pacer } from '../coloring/js/undo.js';
+import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
+import { SETS, blankId, fresh, shelfOrder, todaysPage } from '../coloring/js/catalog.js';
+import { KINDS, readId } from '../coloring/js/draw.js';
+import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
+import { seeded } from '../js/engine/random.js';
+
+const root = new URL('../coloring/', import.meta.url);
+const read = f => readFileSync(new URL(f, root));
+const json = f => JSON.parse(read(f));
+const pages = json('pages/manifest.json');
+
+// Just enough PNG for our own masks: 8-bit grey, one frame, no interlace.
+function grey(file) {
+  const b = read(file);
+  const w = b.readUInt32BE(16), h = b.readUInt32BE(20);
+  assert.deepEqual([b[24], b[25], b[28]], [8, 0, 0], `${file} is 8-bit grey and not interlaced`);
+  const data = [];
+  for (let p = 8; p < b.length;) {
+    const n = b.readUInt32BE(p);
+    if (b.toString('latin1', p + 4, p + 8) === 'IDAT') data.push(b.subarray(p + 8, p + 8 + n));
+    p += n + 12;
+  }
+  const raw = inflateSync(Buffer.concat(data)), out = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const kind = raw[y * (w + 1)];
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const a = x ? out[i - 1] : 0, up = y ? out[i - w] : 0, c = x && y ? out[i - w - 1] : 0;
+      const near = [Math.abs(up - c), Math.abs(a - c), Math.abs(a + up - 2 * c)];
+      const paeth = near[0] <= near[1] && near[0] <= near[2] ? a : near[1] <= near[2] ? up : c;
+      out[i] = raw[y * (w + 1) + 1 + x] + [0, a, up, (a + up) >> 1, paeth][kind];
+    }
+  }
+  return { w, h, out };
+}
+
+for (const page of pages) {
+  test(`${page.id}: every tap lands in the part it touches`, () => {
+    const { w, h, out } = grey(`pages/${page.id}/mask.png`);
+    const { regions } = json(`pages/${page.id}/page.json`);
+    assert.deepEqual([w, h], [page.w, page.h]);
+    assert.equal(regions.filter(r => r.id !== BACKGROUND).length, page.regionCount);
+    assert.ok(out.every(v => v % STEP === 0), 'only whole part numbers');
+    const map = out.map(v => v / STEP);
+    assert.deepEqual([...new Set(map)].filter(Boolean).sort((a, b) => a - b), regions.map(r => r.id).sort((a, b) => a - b));
+    const rng = seeded(41);
+    for (const { id, seed: [x, y], box: [x0, y0, x1, y1] } of regions) {
+      assert.equal(map[y * w + x], id, `seed of part ${id}`);
+      let hits = 0;
+      for (let i = 0; i < 40000 && hits < 20; i++) {
+        const px = x0 + Math.floor(rng() * (x1 - x0 + 1)), py = y0 + Math.floor(rng() * (y1 - y0 + 1));
+        if (map[py * w + px] !== id) continue;
+        assert.equal(nearest(map, w, h, px, py, 12), id);
+        hits++;
+      }
+      assert.equal(hits, 20, `part ${id} is big enough to hit`);
+    }
+    const line = [];
+    for (let i = 0; i < map.length; i++) if (!map[i]) line.push(i);
+    let found = 0;
+    const taps = Math.min(50, line.length);
+    for (let i = 0; i < taps; i++) {
+      const p = line[Math.floor(rng() * line.length)];
+      if (nearest(map, w, h, p % w, Math.floor(p / w), 24)) found++;
+    }
+    assert.ok(found >= taps * 0.98, `${found} of ${taps} taps on a line found a part`);
+    const near = neighbours(map, w, h);
+    const ids = regions.map(r => r.id);
+    for (const id of ids) assert.deepEqual([...allowed(1, id, near, ids)], [id], 'the first stage stays inside one part');
+  });
+}
+
+test('paint reaches further as a child grows', () => {
+  const near = new Map([[2, new Set([BACKGROUND, 3])]]), ids = [BACKGROUND, 2, 3, 4];
+  assert.deepEqual([...allowed(2, 2, near, ids)].sort(), [2, 3]);
+  assert.deepEqual([...allowed(3, 2, near, ids)].sort(), [2, 3, 4]);
+  assert.equal(allowed(4, 2, near, ids), null);
+});
+
+test('thirty strokes undo back to clean paper, and redo again', () => {
+  const w = 300, h = 200, px = new Uint8ClampedArray(w * h * 4);
+  const ctx = {
+    getImageData(x, y, a, b) {
+      const data = new Uint8ClampedArray(a * b * 4);
+      for (let r = 0; r < b; r++) data.set(px.subarray(((y + r) * w + x) * 4, ((y + r) * w + x + a) * 4), r * a * 4);
+      return { data, width: a, height: b };
+    },
+    putImageData({ data, width, height }, x, y) {
+      for (let r = 0; r < height; r++) px.set(data.subarray(r * width * 4, (r + 1) * width * 4), ((y + r) * w + x) * 4);
+    },
+    clearRect(x, y, a, b) {
+      for (let r = y; r < Math.min(h, y + b); r++) px.fill(0, (r * w + x) * 4, (r * w + Math.min(w, x + a)) * 4);
+    },
+  };
+  const tiles = new Tiles(ctx, w, h), past = new History(), rng = seeded(7);
+  for (let i = 0; i < 30; i++) {
+    const x = Math.floor(rng() * (w - 40)), y = Math.floor(rng() * (h - 40));
+    tiles.begin();
+    tiles.touch(x, y, 40, 40);
+    for (let r = y; r < y + 40; r++) px.fill(i + 1, (r * w + x) * 4, (r * w + x + 40) * 4);
+    const step = tiles.end();
+    assert.ok(step.tiles.length <= 4 && step.tiles.every(t => t.x % TILE === 0));
+    past.push({ bytes: step.bytes, swap: () => tiles.swap(step) });
+  }
+  const done = px.slice();
+  let n = 0;
+  while (past.undo()) n++;
+  assert.equal(n, 30);
+  assert.ok(px.every(v => v === 0), 'the paper is clean');
+  while (past.redo());
+  assert.deepEqual(px, done);
+});
+
+test('a panicky run of undo taps is slowed down', () => {
+  const go = pacer();
+  let n = 0;
+  for (let i = 0; i < 20; i++) if (go(i * 150)) n++;
+  assert.ok(n >= 6 && n <= 8, `${n} went through`);
+});
+
+test('any two colours mix into a new one, and mud never happens', () => {
+  const all = [...CHIPS].map(name => paint(name));
+  for (const a of all) for (const b of all) {
+    const m = mixPaints(a, b);
+    assert.match(m.hex, /^#[0-9a-f]{6}$/i);
+    if (a.name !== b.name) assert.ok(mixWords(a, b, m).length > 0);
+    const twice = mixPaints(m, a);
+    if (twice?.mixed >= 2) assert.equal(mixPaints(twice, b), null, 'a tired colour asks for a fresh one');
+  }
+  for (const box of BOXES) assert.equal(new Set(box.shades.map(s => JSON.stringify(s))).size, 8);
+});
+
+test('there is always another page', () => {
+  for (const band of ['A', 'B']) {
+    const seen = new Set();
+    for (let seed = 1; seed <= 300; seed++) {
+      const six = fresh(seed, band);
+      assert.equal(six.length, 6);
+      assert.equal(new Set(six.map(id => readId(id).kind.id)).size, 6, 'six different kinds');
+      for (const id of six) { seen.add(id); assert.equal(readId(id).big, band === 'A'); }
+    }
+    assert.ok(seen.size > 1700, `${seen.size} different pages from 300 looks`);
+  }
+  for (const { id } of SETS) if (KINDS.some(k => k.set === id && !k.spooky)) assert.equal(fresh(9, 'A', { set: id, spooky: false }).length, 6);
+  assert.notEqual(blankId(1), blankId(2));
+});
+
+test("today's page holds all day, changes daily, and suits the child", () => {
+  for (const band of ['A', 'B']) {
+    const days = Array.from({ length: 60 }, (_, d) => todaysPage(20000 + d, band, pages));
+    assert.deepEqual(days, days.map((_, d) => todaysPage(20000 + d, band, pages)));
+    assert.ok(new Set(days).size > 40, `${new Set(days).size} different days`);
+    for (const id of days) {
+      const own = pages.find(p => p.id === id);
+      assert.ok(own ? band === 'B' || own.tier === 1 : readId(id).big === (band === 'A'));
+    }
+  }
+});
+
+test('a family can leave Halloween out', () => {
+  const spooky = id => !!readId(id)?.kind.spooky;
+  const seeds = Array.from({ length: 300 }, (_, i) => i + 1);
+  assert.ok(seeds.some(s => fresh(s, 'A').some(spooky)), 'it is there by default');
+  assert.ok(!seeds.some(s => fresh(s, 'A', { spooky: false }).some(spooky)));
+  assert.ok(!seeds.some(s => spooky(todaysPage(s, 'A', pages, false))));
+});
+
+test('the shelf keeps every starter and leads with simple ones for the youngest', () => {
+  const a = shelfOrder(pages, 5, 'A');
+  assert.equal(new Set(a.map(p => p.id)).size, pages.length);
+  assert.deepEqual(a.map(p => p.tier !== 1), a.map(p => p.tier !== 1).sort());
+  assert.notDeepEqual(a.map(p => p.id), shelfOrder(pages, 6, 'A').map(p => p.id));
+});
+
+test('the voice notices at most once a minute', () => {
+  let t = 0;
+  const said = [];
+  const voice = new Noticer(() => said.push(t), seeded(3), () => t);
+  voice.chose('red');
+  for (; t < 20 * 6e4; t += 1000) voice.did('fill');
+  assert.ok(said.length >= 12);
+  for (let i = 1; i < said.length; i++) assert.ok(said[i] - said[i - 1] >= 6e4);
+});
+
+test('a frame is offered twice at most', () => {
+  const ask = new FrameAsk('A', 0);
+  let n = 0;
+  for (let t = 0; t < 60 * 6e4; t += 1000) if (ask.due(t)) { assert.ok(t >= 4 * 6e4); n++; }
+  assert.equal(n, 2);
+});
+
+test('nothing judges a picture, counts it or locks it', () => {
+  const banned = /\b(beautiful|pretty|perfect|messy|neat|correct|wrong|smart|talented|best|better|score|points|streak|unlocked?|locked|no more pages)\b/i;
+  const words = [JSON.stringify(LINES), JSON.stringify(pages.map(p => [p.title, p.say]))];
+  for (const f of ['index.html', ...readdirSync(new URL('js/', root)).map(f => `js/${f}`)]) {
+    // Whatever a child or parent could see or hear is in quotes. Comments and code names are not.
+    const text = String(read(f)).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
+    words.push(...(f.endsWith('.html') ? [text.replace(/<[^>]+>/g, ' ')] : text.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g) ?? []));
+  }
+  for (const w of words) assert.doesNotMatch(w, banned);
+});
