@@ -1,14 +1,20 @@
 // The easel: one page, its colours, and the finger that paints it.
 //
-// From the bottom up: fills (one colour per part), paint (brush strokes),
-// fx (the stroke being drawn), glow (hints), and the line art on top.
+// From the bottom up: under (one colour per part), paint (brush strokes),
+// decor (sparkles), fx (the stroke being drawn), assist (hints), and the line
+// art on top. Everything is kept at the size of the art; only the view scales.
 import { BACKGROUND, describe, nearest, resize } from './mask.js';
-import { ERASER, Path, stamper, star } from './brushes.js';
+import { ERASER, GOLD, Path, bow, stamper, star } from './brushes.js';
 import { History, Tiles } from './undo.js';
+import { seeded } from '../../js/engine/random.js';
 
 export const PAPER = '#fffef8';
 const REACH = 12;
 const PALM = 60;
+const WIDEST = 1600;
+// Slower devices paint a smaller copy, and the page remembers that it did.
+const LIGHT = 1100;
+const LAYERS = ['under', 'paint', 'decor', 'fx', 'assist', 'raw', 'clip'];
 
 const canvas = (w, h, opts) => {
   const c = document.createElement('canvas');
@@ -20,6 +26,29 @@ const rgba = hex => {
   const n = parseInt(hex.slice(1), 16);
   return (255 << 24 | (n & 255) << 16 | (n & 0xff00) | n >> 16) >>> 0;
 };
+const RAINBOW = Array.from({ length: 256 }, (_, i) => rgba(bow(i / 256 * 320)));
+
+// How a filled part looks, dot by dot: flat, a slanted rainbow, or gold with still sparkles.
+export function painter(colour, [x0, y0, x1, y1], k, rng) {
+  if (colour === 'rainbow') {
+    const span = x1 - x0 + y1 - y0 + 1;
+    return (x, y) => RAINBOW[Math.floor((x - x0 + y - y0) / span * 256)];
+  }
+  if (colour !== 'glitter') {
+    const word = colour ? rgba(colour) : 0;
+    return () => word;
+  }
+  const n = Math.max(6, Math.min(30, Math.round((x1 - x0) * (y1 - y0) / (5200 * k * k))));
+  const stars = Array.from({ length: n }, () => [x0 + rng() * (x1 - x0), y0 + rng() * (y1 - y0), (10 + rng() * 12) * k]);
+  const gold = rgba(GOLD), light = rgba('#fffbe0');
+  return (x, y) => (stars.some(([sx, sy, r]) => {
+    const dx = Math.abs(x - sx), dy = Math.abs(y - sy);
+    return dx < r && dy < r && Math.sqrt(dx) + Math.sqrt(dy) < Math.sqrt(r);
+  }) ? light : gold);
+}
+
+// Pages kept before parts remembered their tool held only [part, colour].
+export const recall = saved => new Map(saved?.regions ?? (saved?.fills ?? []).map(([id, colour]) => [id, { colour, tool: 'fill', patternId: null }]));
 
 // Parts that share a line: looks along rows and columns for a change of part.
 export function neighbours(map, w, h, reach = 16) {
@@ -54,11 +83,12 @@ export function allowed(stage, start, near, ids) {
 export class Easel {
   mode = 'fill';
   brush = null;
-  colour = '#e23b3b';
   stage = 1;
-  #box; #on; #rng; #page = null; #pointer = null; #stroke = null; #frame = 0; #clips = new Map(); #history = new History(); #demo = 0;
+  // Set on devices that could not keep up; the next page opens smaller.
+  light = false;
+  #colour = '#e23b3b'; #box; #on; #rng; #page = null; #pointer = null; #stroke = null; #frame = 0; #clips = new Map(); #history = new History(); #demo = 0;
 
-  // `on` hears: change(kind), fill(id, hex), start(), end(brush), sound(speed), touch().
+  // `on` hears: change(kind), fill(id, colour), start(), end(brush), sound(speed), touch(), slow().
   constructor(box, on, rng = Math.random) {
     this.#box = box; this.#on = on; this.#rng = rng;
     box.addEventListener('pointerdown', e => this.#down(e));
@@ -71,46 +101,57 @@ export class Easel {
   get canUndo() { return this.#history.canUndo; }
   get canRedo() { return this.#history.canRedo; }
   get busy() { return Boolean(this.#stroke); }
-  get filled() { return this.#page?.fills.size ?? 0; }
-  get blank() { return !this.#page || (!this.#page.fills.size && !this.#page.painted); }
+  get filled() { return this.#page?.regions.size ?? 0; }
+  get blank() { return !this.#page || (!this.#page.regions.size && !this.#page.painted); }
+  get lowRes() { return Boolean(this.#page?.lowRes); }
   get parts() { return this.#page?.parts ?? []; }
-  fillOf(id) { return this.#page?.fills.get(id); }
+  fillOf(id) { return this.#page?.regions.get(id)?.colour; }
+
+  // '#rrggbb', 'rainbow' or 'glitter'. A second finger may change it while the first still draws.
+  get colour() { return this.#colour; }
+  set colour(colour) {
+    this.#colour = colour;
+    const s = this.#stroke;
+    if (s && !s.wiping) s.stamp = stamper(s.brush, colour, this.#page.k, this.#rng);
+  }
 
   // art: { w, h, map, lines } where `lines` is an image or canvas with see-through paper.
   async open(art, saved = null) {
     this.close();
-    const css = this.#box.getBoundingClientRect();
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const w = Math.round(Math.max(480, Math.min(art.w, css.width * dpr, 2048)));
+    // A page begun small stays small, so its strokes are never stretched and called sharp.
+    const lowRes = Boolean(saved?.lowRes ?? this.light);
+    const w = Math.min(art.w, lowRes ? LIGHT : WIDEST);
     const h = Math.round(w * art.h / art.w);
     const map = w === art.w && h === art.h ? art.map : resize(art.map, art.w, art.h, w, h);
     const page = {
-      art, w, h, map, k: w / 1200, reach: Math.max(4, REACH * w / art.w), fills: new Map(), painted: false,
+      art, w, h, map, k: w / 1200, reach: Math.max(4, REACH * w / art.w), regions: new Map(), painted: false, lowRes, pace: [],
       parts: describe(map, w, h, art.wall ?? 0), near: neighbours(map, w, h),
-      under: canvas(w, h), paint: canvas(w, h, { willReadFrequently: true }), fx: canvas(w, h), glow: canvas(w, h),
+      under: canvas(w, h), paint: canvas(w, h, { willReadFrequently: true }), decor: canvas(w, h, { willReadFrequently: true }),
+      fx: canvas(w, h), assist: canvas(w, h),
       raw: canvas(w, h), clip: canvas(w, h),
     };
     page.pixels = new ImageData(w, h);
     page.words = new Uint32Array(page.pixels.data.buffer);
-    page.tiles = new Tiles(page.paint.ctx, w, h);
-    page.glow.className = 'glow';
+    page.tiles = new Tiles({ paint: page.paint.ctx, decor: page.decor.ctx }, w, h);
+    page.assist.className = 'glow';
     art.lines.classList.add('lines');
-    if (saved?.paint) {
-      const picture = await createImageBitmap(saved.paint);
-      page.paint.ctx.drawImage(picture, 0, 0, w, h);
+    for (const layer of ['paint', 'decor']) if (saved?.[layer]) {
+      const picture = await createImageBitmap(saved[layer]);
+      page[layer].ctx.drawImage(picture, 0, 0, w, h);
       picture.close();
       page.painted = true;
+      if (layer === 'decor') page.decorated = true;
     }
     this.#page = page;
-    for (const [id, hex] of saved?.fills ?? []) if (page.parts.some(p => p.id === id)) this.#colourPart(id, hex);
-    this.#box.replaceChildren(page.under, page.paint, page.fx, page.glow, art.lines);
+    for (const [id, look] of recall(saved)) if (page.parts.some(p => p.id === id)) this.#colourPart(id, look);
+    this.#box.replaceChildren(page.under, page.paint, page.decor, page.fx, page.assist, art.lines);
   }
 
   close() {
     cancelAnimationFrame(this.#frame);
     this.stopDemo();
     // Zero-size canvases hand their memory back at once on phones.
-    if (this.#page) for (const c of ['under', 'paint', 'fx', 'glow', 'raw', 'clip']) this.#page[c].width = 0;
+    if (this.#page) for (const c of LAYERS) this.#page[c].width = 0;
     this.#page = null; this.#stroke = null; this.#pointer = null; this.#frame = 0;
     this.#clips.clear();
     this.#history.clear();
@@ -122,24 +163,48 @@ export class Easel {
 
   // The picture as seen, for the gallery.
   picture(width = 1200) {
-    const { art, under, paint } = this.#page;
+    const { art, under, paint, decor } = this.#page;
     const c = canvas(width, Math.round(width * art.h / art.w));
     c.ctx.fillStyle = PAPER;
     c.ctx.fillRect(0, 0, c.width, c.height);
-    for (const layer of [under, paint, art.lines]) c.ctx.drawImage(layer, 0, 0, c.width, c.height);
+    for (const layer of [under, paint, decor, art.lines]) c.ctx.drawImage(layer, 0, 0, c.width, c.height);
     return c;
   }
 
   async save() {
     const p = this.#page;
-    const fills = [...p.fills];
-    const paint = p.painted ? await new Promise(done => p.paint.toBlob(done)) : null;
-    return { fills, paint };
+    const blob = layer => new Promise(done => layer.toBlob(done));
+    const regions = [...p.regions].map(([id, look]) => [id, { ...look }]);
+    const [paint, decor] = await Promise.all([p.painted ? blob(p.paint) : null, p.decorated ? blob(p.decor) : null]);
+    return { regions, paint, decor, lowRes: p.lowRes };
+  }
+
+  // Clean paper again. One step back brings everything home.
+  wash() {
+    const p = this.#page;
+    if (!p || this.#stroke || this.blank) return false;
+    const regions = [...p.regions];
+    p.tiles.begin();
+    p.tiles.touch('paint', 0, 0, p.w, p.h);
+    p.tiles.touch('decor', 0, 0, p.w, p.h);
+    const step = p.tiles.end();
+    const wipe = () => {
+      for (const [id] of regions) this.#colourPart(id, null);
+      p.painted = false;
+    };
+    for (const layer of [p.paint, p.decor]) layer.ctx.clearRect(0, 0, p.w, p.h);
+    wipe();
+    this.#push({ bytes: step.bytes, swap: back => {
+      p.tiles.swap(step);
+      if (back) for (const [id, look] of regions) this.#colourPart(id, look);
+      else wipe();
+    } });
+    return true;
   }
 
   // A slow soft light on one part.
   glow(id) {
-    const { glow, map, parts, w } = this.#page;
+    const { assist: glow, map, parts, w } = this.#page;
     const part = parts.find(p => p.id === id);
     if (!part) return;
     const [x0, y0, x1, y1] = part.box;
@@ -156,7 +221,7 @@ export class Easel {
   demo(hand, done) {
     const p = this.#page;
     this.stopDemo();
-    const part = p.parts.filter(q => q.id !== BACKGROUND && !p.fills.has(q.id)).sort((a, b) => b.area - a.area)[0] ?? p.parts.at(-1);
+    const part = p.parts.filter(q => q.id !== BACKGROUND && !p.regions.has(q.id)).sort((a, b) => b.area - a.area)[0] ?? p.parts.at(-1);
     if (!part) return;
     const [x0, y0, x1, y1] = part.box;
     const gap = 34 * p.k;
@@ -169,10 +234,10 @@ export class Easel {
       if (to >= 0) points.push(...(row % 2 ? [[to, y], [from, y]] : [[from, y], [to, y]]));
     }
     this.#useClip(new Set([part.id]));
-    const g = p.glow.ctx;
+    const g = p.assist.ctx;
     g.clearRect(0, 0, p.w, p.h);
     p.raw.ctx.clearRect(0, 0, p.w, p.h);
-    p.glow.classList.add('show');
+    p.assist.classList.add('show');
     this.#box.append(hand);
     const length = points.slice(1).reduce((n, q, i) => n + Math.hypot(q[0] - points[i][0], q[1] - points[i][1]), 0);
     const speed = Math.max(0.35 * p.k, length / 12000);
@@ -210,7 +275,7 @@ export class Easel {
     if (!this.#demo) return;
     cancelAnimationFrame(this.#demo);
     this.#demo = 0;
-    this.#page.glow.classList.remove('show');
+    this.#page.assist.classList.remove('show');
     this.#page.raw.ctx.clearRect(0, 0, this.#page.w, this.#page.h);
     this.#box.querySelector('.ghost')?.remove();
   }
@@ -223,12 +288,12 @@ export class Easel {
     return nearest(p.map, p.w, p.h, x, y, p.reach) || BACKGROUND;
   }
 
-  fillPart(id, hex) {
-    const p = this.#page;
-    const old = p.fills.get(id) ?? null;
-    if (old === hex) return false;
-    this.#colourPart(id, hex);
-    this.#push({ bytes: 32, swap: back => this.#colourPart(id, back ? old : hex) });
+  fillPart(id, colour) {
+    const old = this.#page.regions.get(id) ?? null;
+    if ((old?.colour ?? null) === colour) return false;
+    const look = colour && { colour, tool: 'fill', patternId: null };
+    this.#colourPart(id, look);
+    this.#push({ bytes: 32, swap: back => this.#colourPart(id, back ? old : look) });
     return true;
   }
 
@@ -241,14 +306,14 @@ export class Easel {
 
   #push(step) { this.#history.push(step); this.#on.change('paint'); }
 
-  #colourPart(id, hex) {
+  #colourPart(id, look) {
     const p = this.#page;
     const part = p.parts.find(q => q.id === id);
-    const word = hex ? rgba(hex) : 0;
+    const dot = painter(look?.colour, part.box, p.k, seeded(id));
     const [x0, y0, x1, y1] = part.box;
-    for (let y = y0; y <= y1; y++) for (let i = y * p.w + x0, end = y * p.w + x1; i <= end; i++) if (p.map[i] === id) p.words[i] = word;
+    for (let y = y0; y <= y1; y++) for (let x = x0, i = y * p.w + x0; x <= x1; x++, i++) if (p.map[i] === id) p.words[i] = dot(x, y);
     p.under.ctx.putImageData(p.pixels, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    if (hex) p.fills.set(id, hex); else p.fills.delete(id);
+    if (look) p.regions.set(id, look); else p.regions.delete(id);
   }
 
   // Paints the clip layer with the parts in the set, a little fatter so colour tucks under the lines.
@@ -291,7 +356,7 @@ export class Easel {
     const x = u * p.w;
     const y = v * p.h;
     // A dry rub on a filled part takes the fill off, so the eraser always does something.
-    if (wiping && !this.#wet(x, y) && p.fills.has(id)) { this.fillPart(id, null); this.#on.fill(id, null); return; }
+    if (wiping && !this.#wet(x, y) && p.regions.has(id)) { this.fillPart(id, null); this.#on.fill(id, null); return; }
     this.#pointer = e.pointerId;
     try { this.#box.setPointerCapture(e.pointerId); } catch { /* a made-up pointer has nothing to capture */ }
     this.#begin(id, x, y, e.timeStamp);
@@ -311,16 +376,18 @@ export class Easel {
     const wiping = brush === ERASER;
     const ids = wiping ? null : allowed(this.stage, id, p.near, p.parts.map(q => q.id));
     if (ids) this.#useClip(ids);
-    const stamp = stamper(brush, this.colour, p.k, this.#rng);
     const r = brush.size * p.k * 0.6 + 2;
-    const s = { brush, wiping, ids, dirty: null, all: null, last: [x, y, time], seen: [] };
+    const s = { brush, wiping, ids, dirty: null, all: null, last: [x, y, time], seen: [], stamp: stamper(brush, this.colour, p.k, this.#rng) };
     p.tiles.begin();
-    if (wiping) p.paint.ctx.globalCompositeOperation = 'destination-out';
+    if (wiping) for (const layer of [p.paint, p.decor]) layer.ctx.globalCompositeOperation = 'destination-out';
     s.path = new Path(brush.step * p.k, (px, py, dist, speed) => {
       s.dirty = join(s.dirty, [px - r, py - r, px + r, py + r]);
-      if (wiping) { p.tiles.touch(px - r, py - r, r * 2, r * 2); stamp(p.paint.ctx, px, py, dist, speed); }
-      else stamp(p.raw.ctx, px, py, dist, speed);
-      if (brush.id === 'glitter') s.seen.push([px, py]);
+      if (!wiping) s.stamp(p.raw.ctx, px, py, dist, speed);
+      else for (const layer of p.decorated ? ['paint', 'decor'] : ['paint']) {
+        p.tiles.touch(layer, px - r, py - r, r * 2, r * 2);
+        s.stamp(p[layer].ctx, px, py, dist, speed);
+      }
+      if (!wiping && this.#colour === 'glitter') s.seen.push([px, py]);
     });
     this.#stroke = s;
     this.#box.classList.add('stroking');
@@ -345,7 +412,18 @@ export class Easel {
       s.path.add(x, y, speed);
       this.#on.sound(s.brush, speed);
     }
-    if (!this.#frame) this.#frame = requestAnimationFrame(() => { this.#frame = 0; this.#draw(); });
+    if (!this.#frame) this.#frame = requestAnimationFrame(now => { this.#frame = 0; this.#time(now); this.#draw(); });
+  }
+
+  // Watches how smoothly strokes follow the finger. Half the frames later than 55 a second is too slow.
+  #time(now) {
+    const s = this.#stroke, { pace, lowRes } = this.#page;
+    if (s.frame && now - s.frame < 100) pace.push(now - s.frame);
+    s.frame = now;
+    if (lowRes || pace.length < 240) return;
+    const middle = pace.sort((a, b) => a - b)[120];
+    pace.length = 0;
+    if (middle > 1000 / 55 + 2) this.#on.slow?.();
   }
 
   // Shows the stroke so far, only where it changed.
@@ -387,54 +465,79 @@ export class Easel {
   #commit(s) {
     const p = this.#page;
     const g = p.paint.ctx;
-    if (s.wiping) { g.globalCompositeOperation = 'source-over'; return; }
+    if (s.wiping) { for (const layer of [p.paint, p.decor]) layer.ctx.globalCompositeOperation = 'source-over'; return; }
     const [x, y, w, h] = whole(s.all, p.w, p.h);
     if (w > 0 && h > 0) {
-      if (s.brush.id === 'glitter') this.#sparkle(s);
-      p.tiles.touch(x, y, w, h);
+      const lay = (from, alpha, how = 'source-over') => {
+        g.globalAlpha = alpha;
+        g.globalCompositeOperation = how;
+        g.drawImage(from, x, y, w, h, x, y, w, h);
+      };
+      p.tiles.touch('paint', x, y, w, h);
+      if (s.seen.length || p.decorated) this.#decorate(s, x, y, w, h);
       g.save();
-      g.beginPath(); g.rect(x, y, w, h); g.clip();
-      g.globalAlpha = s.brush.alpha;
       if (s.brush.wet && 'filter' in g) {
-        this.#edge(g, x, y, w, h);
-        g.filter = `blur(${2 * p.k}px)`;
-      }
-      g.drawImage(p.fx, x, y, w, h, x, y, w, h);
+        this.#soften(s, [x, y, w, h], 3, true);
+        lay(p.raw, 0.12);
+        this.#soften(s, [x, y, w, h], 2);
+        lay(p.raw, s.brush.alpha);
+        lay(p.raw, 0.15, 'multiply');
+      } else lay(p.fx, s.brush.alpha);
       g.restore();
     }
     p.raw.ctx.clearRect(0, 0, p.w, p.h);
     p.fx.ctx.clearRect(0, 0, p.w, p.h);
   }
 
-  // Watercolour dries a little darker just past its edge.
-  #edge(g, x, y, w, h) {
-    const { raw, fx, k } = this.#page;
+  // Wet colour: a soft copy of the stroke in `raw`, or only the ring where it
+  // dries darker. Either way it stops at the lines the stroke stops at.
+  #soften({ ids }, [x, y, w, h], blur, ring = false) {
+    const { raw, fx, clip, k } = this.#page;
     const r = raw.ctx;
+    const from = layer => r.drawImage(layer, x, y, w, h, x, y, w, h);
     r.save();
+    r.beginPath(); r.rect(x, y, w, h); r.clip();
     r.clearRect(x, y, w, h);
-    r.filter = `blur(${3 * k}px)`;
-    r.drawImage(fx, x, y, w, h, x, y, w, h);
+    r.filter = `blur(${blur * k}px)`;
+    from(fx);
     r.filter = 'none';
-    r.globalCompositeOperation = 'destination-out';
-    r.drawImage(fx, x, y, w, h, x, y, w, h);
+    if (ring) { r.globalCompositeOperation = 'destination-out'; from(fx); }
+    if (ids) { r.globalCompositeOperation = 'destination-in'; from(clip); }
     r.restore();
-    g.globalAlpha = 0.12;
-    g.drawImage(raw, x, y, w, h, x, y, w, h);
-    g.globalAlpha = 1;
   }
 
-  #sparkle(s) {
-    const { fx, k } = this.#page;
-    const g = fx.ctx;
-    const n = Math.min(30, 8 + Math.floor(s.seen.length / 12));
+  // Colour laid over old sparkles hides them; gold brings its own.
+  #decorate(s, x, y, w, h) {
+    const p = this.#page;
+    const g = p.decor.ctx;
+    p.tiles.touch('decor', x, y, w, h);
     g.save();
-    g.globalCompositeOperation = 'source-atop';
+    g.beginPath(); g.rect(x, y, w, h); g.clip();
+    g.globalCompositeOperation = 'destination-out';
+    g.globalAlpha = s.brush.alpha;
+    g.drawImage(p.fx, x, y, w, h, x, y, w, h);
+    g.restore();
+    if (!s.seen.length) return;
+    // Stars are cut to the stroke in `raw`, which the commit clears afterwards.
+    const r = p.raw.ctx;
+    r.save();
+    r.clearRect(0, 0, p.w, p.h);
+    this.#sparkle(s, r);
+    r.globalCompositeOperation = 'destination-in';
+    r.drawImage(p.fx, 0, 0);
+    r.restore();
+    g.drawImage(p.raw, x, y, w, h, x, y, w, h);
+    p.decorated = true;
+  }
+
+  #sparkle(s, g) {
+    const { k } = this.#page;
+    const n = Math.min(30, 8 + Math.floor(s.seen.length / 12));
     for (let i = 0; i < n; i++) {
       const [x, y] = s.seen[Math.floor(this.#rng() * s.seen.length)];
       g.fillStyle = i % 3 ? '#ffffff' : '#fff0a8';
       star(g, x + (this.#rng() - 0.5) * 26 * k, y + (this.#rng() - 0.5) * 26 * k, (5 + this.#rng() * 6) * k, this.#rng());
     }
-    g.restore();
   }
 }
 

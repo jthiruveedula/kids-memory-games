@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
-import { History, TILE, Tiles, pacer } from '../coloring/js/undo.js';
+import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
 import { SETS, blankId, fresh, shelfOrder, todaysPage } from '../coloring/js/catalog.js';
 import { KINDS, readId } from '../coloring/js/draw.js';
@@ -99,11 +99,11 @@ test('thirty strokes undo back to clean paper, and redo again', () => {
       for (let r = y; r < Math.min(h, y + b); r++) px.fill(0, (r * w + x) * 4, (r * w + Math.min(w, x + a)) * 4);
     },
   };
-  const tiles = new Tiles(ctx, w, h), past = new History(), rng = seeded(7);
+  const tiles = new Tiles({ paint: ctx }, w, h), past = new History(), rng = seeded(7);
   for (let i = 0; i < 30; i++) {
     const x = Math.floor(rng() * (w - 40)), y = Math.floor(rng() * (h - 40));
     tiles.begin();
-    tiles.touch(x, y, 40, 40);
+    tiles.touch('paint', x, y, 40, 40);
     for (let r = y; r < y + 40; r++) px.fill(i + 1, (r * w + x) * 4, (r * w + x + 40) * 4);
     const step = tiles.end();
     assert.ok(step.tiles.length <= 4 && step.tiles.every(t => t.x % TILE === 0));
@@ -116,6 +116,38 @@ test('thirty strokes undo back to clean paper, and redo again', () => {
   assert.ok(px.every(v => v === 0), 'the paper is clean');
   while (past.redo());
   assert.deepEqual(px, done);
+});
+
+test('squares are kept per layer, and one step covers both', () => {
+  const layer = fill => {
+    let word = fill;
+    return {
+      getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(new Uint32Array(width * height).fill(word).buffer), width, height }),
+      putImageData: ({ data }) => { word = new Uint32Array(data.buffer)[0]; },
+      clearRect: () => { word = 0; },
+      get word() { return word; },
+      set word(v) { word = v; },
+    };
+  };
+  const paint = layer(5), decor = layer(0), tiles = new Tiles({ paint, decor }, 100, 100);
+  tiles.begin();
+  tiles.touch('paint', 0, 0, 10, 10);
+  tiles.touch('decor', 0, 0, 10, 10);
+  tiles.touch('decor', 2, 2, 10, 10);
+  paint.word = 8; decor.word = 9;
+  const step = tiles.end();
+  assert.equal(step.tiles.length, 2);
+  assert.ok(step.bytes < 200, 'flat squares pack small');
+  tiles.swap(step);
+  assert.deepEqual([paint.word, decor.word], [5, 0]);
+  tiles.swap(step);
+  assert.deepEqual([paint.word, decor.word], [8, 9]);
+});
+
+test('packing a square loses nothing, and busy squares are left alone', () => {
+  const words = Uint32Array.from([7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 4294967295, 4294967295]);
+  assert.deepEqual(unpack(pack(words), new Uint32Array(12)), words);
+  assert.equal(pack(Uint32Array.from({ length: 40 }, (_, i) => i)), null);
 });
 
 test('a panicky run of undo taps is slowed down', () => {
