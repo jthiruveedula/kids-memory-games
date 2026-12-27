@@ -2,7 +2,7 @@
 import { button, h, pic } from '../../js/engine/dom.js';
 import { one } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
-import { fresh, SETS, shelfOrder, todaysPage } from './catalog.js';
+import { fresh, SETS, shelfOrder, todaysPage, wanted } from './catalog.js';
 import { icon } from './icons.js';
 import { card, house } from './parts.js';
 
@@ -36,7 +36,7 @@ export function pick(app, scope) {
     fill();
   }, art);
   const stocked = SETS.filter(s => starters.some(p => p.set === s.id) || fresh(1, band, { set: s.id, spooky, n: 1 }).length);
-  tabs.append(tab(null, 'Everything', icon('pages')), ...stocked.map(s => tab(s.id, s.say, pic(s.art))));
+  tabs.append(tab(null, 'Everything', icon('pages')), ...stocked.map(s => tab(s.id, s.say, s.icon ? icon(s.icon) : pic(s.art))));
 
   const today = meta(todaysPage(dayOf(), band, starters, spooky));
   const surprise = button(scope, { class: 'card surprise', 'aria-label': 'Surprise me!' }, () => {
@@ -55,7 +55,7 @@ export function pick(app, scope) {
   return {
     el, title: 'Pick a page',
     async ready() {
-      const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)]).filter(([, p]) => p).slice(0, 6);
+      const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)]).filter(([, p]) => p && wanted(p, spooky)).slice(0, 6);
       if (!mine.length) return;
       going.append(h('h2', {}, 'Keep going'), h('div', { class: 'shelf' }, mine.map(([w, p]) => card(app, scope, p, { thumb: w.thumb }))));
       going.hidden = false;

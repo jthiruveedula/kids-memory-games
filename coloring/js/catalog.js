@@ -1,6 +1,6 @@
 // Which pages there are, and which one to offer. Starter pages are pictures;
 // drawn pages are made from a seed, so there is always another one.
-import { mix } from '../../js/today.js';
+import { dayOf, mix } from '../../js/today.js';
 import { seeded, shuffle, one } from '../../js/engine/random.js';
 import { STEP } from './mask.js';
 import { DRAWN_VERSION, KINDS, blankPaper, build, drawnId, drawnPage, readId } from './draw.js';
@@ -12,25 +12,47 @@ export const SETS = [
   { id: 'scenes', say: 'Places', art: 'house' },
   { id: 'shapes', say: 'Shapes', art: 'star' },
   { id: 'sea', say: 'The sea', art: 'fish' },
+  { id: 'party', say: 'Party pages', icon: 'party' },
 ];
 const DOTS = ['sun', 'fish', 'circle'];
 const base36 = n => (n >>> 0).toString(36);
 
-const kinds = spooky => KINDS.filter(k => spooky || !k.spooky);
+const plain = KINDS.filter(k => !k.spooky);
+const halloween = KINDS.filter(k => k.spooky);
+
+/** Days from Halloween in the same year: -7 is a week before. */
+function fromHalloween(day) {
+  const year = new Date(day * 86400000).getUTCFullYear();
+  return day - Date.UTC(year, 9, 31) / 86400000;
+}
+// From a week before to two weeks after, one more page joins the shelf each day.
+// Outside that they stay on their own shelf, for a child who goes looking.
+function seasonal(day) {
+  const off = fromHalloween(day);
+  return off < -7 || off > 14 ? [] : halloween.slice(0, off + 8);
+}
+// Three days at most, so a festival never takes over the daily page.
+const FESTIVE_DAYS = [-4, -2, 0];
+
+/** Whether this family wants to see the page at all. */
+export const wanted = (page, spooky) => spooky || !page.spooky;
 const suits = (page, band) => band !== 'A' || page.tier === 1;
 
 /** The same page all day long, and a different one tomorrow. */
 export function todaysPage(day, band, starters = [], spooky = true) {
   const seed = mix(day, band !== 'A' ? 77 : 76);
   const rng = seeded(seed);
+  const festive = spooky ? halloween[FESTIVE_DAYS.indexOf(fromHalloween(day))] : null;
+  if (festive) return drawnId(festive.id, seed, band !== 'B');
   const own = starters.filter(p => suits(p, band));
   if (own.length && rng() < 1 / 3) return one(rng, own).id;
-  return drawnId(one(rng, kinds(spooky)).id, seed, band !== 'B');
+  return drawnId(one(rng, plain).id, seed, band !== 'B');
 }
 
-/** n newly drawn pages, each a different kind. `set` keeps to one shelf. */
-export function fresh(seed, band, { n = 6, spooky = true, set } = {}) {
-  const shelf = kinds(spooky).filter(k => !set || k.set === set);
+/** n newly drawn pages, each a different kind. `set` keeps to one shelf, which holds its festival pages all year. */
+export function fresh(seed, band, { n = 6, spooky = true, set, day = dayOf() } = {}) {
+  const extra = !spooky ? [] : set ? halloween : seasonal(day);
+  const shelf = [...plain, ...extra].filter(k => !set || k.set === set);
   const rng = seeded(seed);
   const out = [];
   while (shelf.length && out.length < n) {

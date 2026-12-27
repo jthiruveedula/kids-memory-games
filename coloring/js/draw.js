@@ -112,6 +112,28 @@ const M = {
     for (const d of [-1, 1]) dot(g, d * s * 0.17, -s * 0.12, s * 0.07);
     line(g, p => p.arc(0, s * 0.05, s * 0.2, 0.3, Math.PI - 0.3));
   },
+  ghost(g, s) {
+    for (const d of [-1, 1]) round(g, d * s * 0.68, s * 0.16, s * 0.26, s * 0.17, d * -0.5);
+    shape(g, p => {
+      p.moveTo(-s * 0.62, s * 0.78); p.lineTo(-s * 0.62, -s * 0.28); p.bezierCurveTo(-s * 0.62, -s * 1.16, s * 0.62, -s * 1.16, s * 0.62, -s * 0.28); p.lineTo(s * 0.62, s * 0.78);
+      for (const x of [0.62, 0.2067, -0.2067]) p.quadraticCurveTo((x - 0.2067) * s, s * 1.14, (x - 0.4133) * s, s * 0.78);
+    });
+    at(g, 0, s * 0.36, s, 0, () => heart(g, s * 0.22));
+    face(g, 0, -s * 0.3, s * 0.68);
+  },
+  bat(g, s) {
+    for (const d of [-1, 1]) {
+      shape(g, p => {
+        p.moveTo(d * s * 0.2, -s * 0.22); p.quadraticCurveTo(d * s * 0.6, -s * 0.82, d * s * 1.12, -s * 0.5); p.quadraticCurveTo(d * s * 1.22, -s * 0.02, d * s * 1.1, s * 0.38);
+        p.quadraticCurveTo(d * s * 0.9, s * 0.08, d * s * 0.7, s * 0.42); p.quadraticCurveTo(d * s * 0.5, s * 0.14, d * s * 0.2, s * 0.4);
+      });
+      shape(g, p => { p.moveTo(d * s * 0.08, -s * 0.44); p.quadraticCurveTo(d * s * 0.3, -s * 0.98, d * s * 0.44, -s * 0.86); p.quadraticCurveTo(d * s * 0.52, -s * 0.6, d * s * 0.4, -s * 0.2); });
+      round(g, d * s * 0.16, s * 0.64, s * 0.13, s * 0.1);
+    }
+    round(g, 0, 0, s * 0.5, s * 0.62);
+    round(g, 0, s * 0.32, s * 0.26, s * 0.22);
+    face(g, 0, -s * 0.16, s * 0.6);
+  },
   house(g, s, rng) {
     box(g, -s * 0.7, -s * 0.2, s * 1.4, s * 1.2, 6);
     if (rng() < 0.6) shape(g, p => { p.moveTo(-s * 0.9, -s * 0.2); p.lineTo(0, -s); p.lineTo(s * 0.9, -s * 0.2); });
@@ -205,9 +227,19 @@ export const KINDS = [
   { id: 'night', title: 'Sleepy Sky', say: 'Moon and stars!', set: 'nature', draw(g, rng, big) {
     put(g, 'moon', 600, 400, mix2(big, 310, 230), rng, 0.1); for (const [x, y] of shuffle(rng, [[160, 170], [1040, 170], [150, 520], [1050, 520]])) put(g, 'star', x, y, mix2(big, 110, 100), rng, 0.2);
     if (!big) for (const [x, y] of [[360, 90], [840, 90]]) put(g, 'plainStar', x, y, 60, rng); put(g, 'cloud', 330, 780, 130, rng, 0); put(g, 'cloud', 880, 790, 130, rng, 0); } },
-  { id: 'pumpkins', title: 'Friendly Pumpkins', say: 'Friendly pumpkins!', set: 'scenes', spooky: true, draw(g, rng, big) {
+  // Halloween, in the order the pages arrive. Everyone on them is smiling.
+  { id: 'pumpkins', title: 'Friendly Pumpkins', say: 'Friendly pumpkins!', set: 'party', spooky: true, draw(g, rng, big) {
     put(g, 'moon', 180, 170, 120, rng); across(g, 'plainStar', 3, 120, 60, rng, { from: 380, to: W - 60 }); hill(g, 800, 20);
-    if (big) put(g, 'pumpkin', 620, 540, 330, rng, 0.03); else across(g, 'pumpkin', 3, 560, 220, rng, { tilt: 0.05 }); } },
+    if (big) put(g, 'pumpkin', 620, 540, 330, rng, 0.03); else across(g, 'pumpkin', 2, 540, 300, rng, { tilt: 0.05 }); } },
+  { id: 'ghosts', title: 'Smiling Ghosts', say: 'A smiling ghost!', set: 'party', spooky: true, draw(g, rng, big) {
+    if (big) { put(g, 'ghost', 600, 460, 380, rng, 0.05); for (const x of [150, 1050]) { put(g, 'star', x, 220, 120, rng); put(g, 'heart', x, 650, 120, rng); } }
+    else { for (const x of [305, 895]) put(g, 'ghost', x, 360, 300, rng, 0.06); across(g, 'plainStar', 4, 800, 85, rng); } } },
+  { id: 'bats', title: 'Little Bats', say: 'Little bats!', set: 'party', spooky: true, draw(g, rng, big) {
+    if (big) { put(g, 'bat', 600, 450, 420, rng, 0.05); for (const [x, y] of [[130, 130], [1070, 130], [150, 780], [1050, 780]]) put(g, 'plainStar', x, y, 100, rng); }
+    else { put(g, 'moon', 900, 190, 140, rng); for (const [x, y] of [[320, 250], [880, 630]]) put(g, 'bat', x, y, 255, rng); for (const [x, y] of [[180, 700], [440, 760]]) put(g, 'star', x, y, 115, rng); } } },
+  { id: 'dressup', title: 'Halloween Friends', say: 'A Halloween party!', set: 'party', spooky: true, draw(g, rng, big) {
+    if (big) { hill(g, 790, 20); put(g, 'ghost', 340, 420, 330, rng, 0.05); put(g, 'pumpkin', 850, 570, 270, rng, 0.04); put(g, 'star', 880, 160, 120, rng); }
+    else { put(g, 'moon', 150, 160, 110, rng); put(g, 'star', 1050, 160, 105, rng); hill(g, 790, 20); for (const [name, x] of shuffle(rng, ['ghost', 'pumpkin']).map((n, i) => [n, 320 + i * 560])) put(g, name, x, 560, 280, rng, 0.05); } } },
 ];
 const BY = new Map(KINDS.map(k => [k.id, k]));
 

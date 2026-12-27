@@ -6,8 +6,8 @@ import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
-import { SETS, blankId, fresh, shelfOrder, todaysPage } from '../coloring/js/catalog.js';
-import { KINDS, readId } from '../coloring/js/draw.js';
+import { SETS, blankId, fresh, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
+import { KINDS, drawnId, readId, sketch } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
 import { Prefs } from '../coloring/js/prefs.js';
@@ -199,12 +199,27 @@ test("today's page holds all day, changes daily, and suits the child", () => {
   }
 });
 
+test('every kind of page can be drawn, for either hand', () => {
+  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  for (const { id } of KINDS) for (const big of [true, false]) for (let seed = 1; seed <= 12; seed++) sketch(pen, drawnId(id, seed, big), 1);
+});
+
 test('a family can leave Halloween out', () => {
   const spooky = id => !!readId(id)?.kind.spooky;
   const seeds = Array.from({ length: 300 }, (_, i) => i + 1);
-  assert.ok(seeds.some(s => fresh(s, 'A').some(spooky)), 'it is there by default');
-  assert.ok(!seeds.some(s => fresh(s, 'A', { spooky: false }).some(spooky)));
-  assert.ok(!seeds.some(s => spooky(todaysPage(s, 'A', pages, false))));
+  const eve = Date.UTC(2026, 9, 31) / 86400000;
+  const kindsOn = (day, more) => new Set(seeds.flatMap(s => fresh(s, 'A', { day, ...more })).filter(spooky).map(id => readId(id).kind.id));
+  assert.deepEqual([-8, -7, -6, -4, 14, 15].map(off => kindsOn(eve + off).size), [0, 1, 2, 4, 4, 0], 'one more each day, then gone again');
+  assert.equal(kindsOn(eve, { spooky: false }).size, 0);
+  assert.equal(kindsOn(eve + 200, { set: 'party' }).size, 4, 'its own shelf stays all year');
+  assert.deepEqual(fresh(1, 'A', { day: eve, set: 'party', spooky: false }), [], 'and leaves with the rest');
+  const year = Array.from({ length: 365 }, (_, i) => eve - 180 + i);
+  for (const band of ['A', 'B']) {
+    assert.deepEqual(year.filter(d => spooky(todaysPage(d, band, pages))).map(d => d - eve), [-4, -2, 0]);
+    assert.ok(!year.some(d => spooky(todaysPage(d, band, pages, false))));
+  }
+  const page = { spooky: true };
+  assert.ok(wanted(page, true) && !wanted(page, false) && wanted({}, false));
 });
 
 test('the shelf keeps every starter and leads with simple ones for the youngest', () => {
