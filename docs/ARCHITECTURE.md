@@ -145,6 +145,18 @@ Rounds never run out and there is no results screen. The dots show the current s
 stops only at the end of a story stop, or when the sitting is used up. A sitting is six games (`USUAL` in
 `js/rest.js`) until a grown-up picks another length or no limit.
 
+## Colouring: `coloring/`
+Its own page with its own router (`coloring/js/app.js`) and the shared engine. `docs/COLORING-PROMPTS.md` holds the prompts for the pictures.
+- Bands: `prefs.band` is A (2 to 3), B (4 to 6) or C (7 and up), and limits the tools to 4, 6 and 8. `prefs.studio` is a grown-up's
+  switch for a quiet screen; `prefs.kit` is what the page reads, and Studio always gives the full set.
+- Drawn pages come from a seed: `pen.js` (the pen and paper size), `cuttings.js` (shared outlines), `food.js`, `plates.js`. Every shape is
+  a closed outline, so a fill never leaks.
+- Paint: `brushes.js` and `stamps.js` give sizes for a page 1200 wide and scale them to the real canvas. The canvas size is
+  chosen when a page opens and does not change while it is open. `paint.js` keeps paint inside the part where the finger came down.
+- `view.js` is the closer look: numbers only. A pinch or a zoom never leaves a mark.
+- `print.js` prints one sheet, and asks the grown-ups' sum first.
+- Nothing is scored, timed or corrected, and no picture leaves the device.
+
 ## Level and practice rules: `js/engine/keeper.js`
 - `SPAN` gives each age its range of rounds. Only the age decides, never how well a child does, and every kind of round in the
   range keeps coming back.

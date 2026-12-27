@@ -67,6 +67,7 @@ export function grownups(app, scope, host) {
     let vibration = buzzRow();
     return [
       tools,
+      choice('Studio', 'A quiet screen with every tool, a closer look and finer pages. No voice, no whale.', prefs.studio, onOff, v => prefs.set('studio', v)),
       choice('Help staying inside the lines', 'Growing help lets go a little after every eight framed pictures. With simple tools it stays on.', prefs.help, [['grow', 'Growing'], ['on', 'Always'], ['off', 'Never']], v => prefs.set('help', v)),
       prefs.done ? h('section', {}, button(sc, { class: 'btn quiet' }, b => { prefs.set('done', 0); b.disabled = true; }, 'Start growing help again')) : null,
       choice('Show me hand', 'A hand that shows how to colour, only when asked.', prefs.hand, onOff, v => prefs.set('hand', v)),

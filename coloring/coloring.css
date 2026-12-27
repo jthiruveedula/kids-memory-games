@@ -50,7 +50,7 @@
 @media (min-width: 600px) {
   .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-  .shelf.two { max-width: 640px; margin-inline: auto; }
+  .shelf.two { max-width: 640px; }
 }
 
 /* Painting */
@@ -64,7 +64,7 @@
 .paper { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-m); background: var(--c-paper); box-shadow: 0 2px 0 var(--c-line); }
 /* A little tooth in the paper, seen through the paint. It never moves and never reaches a saved picture. */
 .paper::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .06; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 -1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"); }
-.easel { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
+.easel { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
 .easel > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .easel > .glow { opacity: 0; transition: opacity var(--d-slow) var(--ease-in-out); }
 .easel > .glow.on, .easel > .glow.show { opacity: .7; }
@@ -72,6 +72,15 @@
 .ghost { position: absolute; left: 0; top: 0; z-index: 2; width: 72px; height: 72px; pointer-events: none; }
 /* Opens at the foot of the room, so on a tall screen it uses the space under the paper. */
 .over { position: absolute; inset: auto 0 0; place-self: end stretch; border-radius: var(--r-m); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); max-height: 100%; padding: var(--s-2); overflow-y: auto; overscroll-behavior: contain; background: var(--c-paper-2); border-top: 3px solid var(--c-line); }
+/* A brush shows its own mark in the colour in hand; a size shows its own dot. */
+.over .tool[data-brush] { flex: 1 1 100px; width: auto; max-width: 152px; overflow: hidden; }
+.over .tool[data-brush] > canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.over .sizes { display: flex; gap: var(--s-2); }
+.over .split { flex-basis: 100%; height: 0; }
+.nib { display: block; border-radius: var(--r-pill); background: currentColor; }
+.nib.n0 { width: 9px; height: 9px; }
+.nib.n1 { width: 18px; height: 18px; }
+.nib.n2 { width: 34px; height: 34px; }
 .dock { flex: none; display: grid; justify-items: center; gap: var(--gap); }
 .tools { display: flex; align-items: center; justify-content: center; gap: var(--gap); }
 .tool.more[aria-expanded="true"], .tool.mixer[aria-expanded="true"] { background: var(--c-paper-2); }
@@ -219,4 +228,42 @@ html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap);
 @media (orientation: landscape) and (max-height: 420px) {
   html.baby .painting .redo { display: none; }
   html.baby .painting .bar { gap: 4px; }
+}
+/* Five tools for the oldest: a phone on its side is a little short for them at full height. */
+@media (orientation: landscape) and (max-height: 420px) {
+  .painting { grid-template-rows: minmax(0, 1fr); }
+  html .painting.band-c .tools .big { --big: calc((100dvh - 48px) / 5); min-height: 0; }
+}
+
+/* Under the paper: a closer look, and the other way to draw the page */
+.mid { flex: 1; align-self: stretch; width: 100%; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--gap); }
+.under { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-1); }
+.under[hidden], .small[hidden] { display: none; }
+.small { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); min-width: 48px; height: 48px; padding: 0 var(--s-1); border: 0; border-bottom: 3px solid var(--c-line); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font: inherit; font-size: var(--t-s); font-weight: 700; white-space: nowrap; }
+.small > .pic { width: 28px; height: 28px; }
+.small.worded { padding-inline: var(--s-2); }
+.small.asleep { opacity: .55; }
+.small:active { translate: 0 1px; }
+/* A short wide screen has no height to spare, so they stand beside the paper. */
+@media (orientation: landscape) and (max-height: 519px) {
+  .mid { flex-direction: row; height: 100%; }
+  .under { flex-flow: column wrap; max-height: 100%; }
+  .small.worded { padding-inline: var(--s-1); }
+  .small.worded > span { display: none; }
+}
+
+/* Studio: the same tools, quieter */
+.studio .big, .studio .small { border-bottom-width: 1px; box-shadow: none; }
+.studio .big[aria-pressed="true"] { border-color: var(--c-ink); box-shadow: inset 0 0 0 3px var(--c-ink); translate: none; }
+.studio.tucked > .bar, .studio.tucked > .dock { display: none; }
+.studio.tucked { grid-template-columns: minmax(0, 1fr); }
+
+/* Printing: the picture and nothing else, on one sheet */
+.print-page { display: none; }
+@media print {
+  @page { margin: 12mm; }
+  html, body { height: auto; min-height: 0; overflow: visible; background: none; }
+  body > :not(.print-page) { display: none !important; }
+  .print-page { display: block; }
+  .print-page canvas { display: block; width: 100%; height: auto; max-height: 180mm; object-fit: contain; break-inside: avoid; }
 }

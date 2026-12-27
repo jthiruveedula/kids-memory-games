@@ -2,16 +2,11 @@
 // is a closed outline filled with paper first, so overlaps never leave loose ends.
 import { seeded, int, one, shuffle } from '../../js/engine/random.js';
 import { findParts } from './mask.js';
+import { FOOD } from './food.js';
+import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, placer, round, shape } from './pen.js';
 
-export const W = 1200, H = 900;
+export { H, W };
 export const DRAWN_VERSION = 1; // raise it when a drawing below changes: old half-done pages start fresh
-const INK = '#2b2118', WHITE = '#ffffff', TAU = Math.PI * 2;
-
-const shape = (g, path, fill = WHITE) => { g.beginPath(); path(g); g.closePath(); g.fillStyle = fill; g.fill(); g.stroke(); };
-const line = (g, path) => { g.beginPath(); path(g); g.stroke(); };
-const round = (g, x, y, rx, ry = rx, turn = 0) => shape(g, p => p.ellipse(x, y, rx, ry, turn, 0, TAU));
-const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = INK; g.fill(); };
-const at = (g, x, y, s, turn, fn) => { g.save(); g.translate(x, y); g.rotate(turn); fn(s); g.restore(); };
 
 function face(g, x, y, s) {
   dot(g, x - s * 0.32, y - s * 0.08, s * 0.1); dot(g, x + s * 0.32, y - s * 0.08, s * 0.1);
@@ -24,10 +19,6 @@ const heart = (g, s) => shape(g, p => {
   p.moveTo(0, s * 0.9);
   p.bezierCurveTo(-s * 1.5, -s * 0.1, -s * 0.7, -s * 1.2, 0, -s * 0.45);
   p.bezierCurveTo(s * 0.7, -s * 1.2, s * 1.5, -s * 0.1, 0, s * 0.9);
-});
-const box = (g, x, y, w, h, r = 14) => shape(g, p => {
-  p.moveTo(x + r, y); p.lineTo(x + w - r, y); p.quadraticCurveTo(x + w, y, x + w, y + r); p.lineTo(x + w, y + h - r); p.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  p.lineTo(x + r, y + h); p.quadraticCurveTo(x, y + h, x, y + h - r); p.lineTo(x, y + r); p.quadraticCurveTo(x, y, x + r, y);
 });
 
 // Motifs: drawn around 0,0, about `s` from middle to edge.
@@ -171,15 +162,7 @@ const M = {
   },
 };
 
-const put = (g, name, x, y, s, rng, tilt = 0.12) => at(g, x, y, s, (rng() - 0.5) * 2 * tilt, () => M[name](g, s, rng));
-// n things across, big enough to fill the row, each nudged a little.
-function across(g, names, n, y, s, rng, { from = 60, to = W - 60, tilt } = {}) {
-  const step = (to - from) / n;
-  const size = Math.min(s, step * 0.46);
-  for (let i = 0; i < n; i++) put(g, typeof names === 'string' ? names : one(rng, names), from + step * (i + 0.5), y + (rng() - 0.5) * size * 0.3, size * (0.9 + rng() * 0.1), rng, tilt);
-}
-// The ground stops short of the paper's edge: a shape that ran off it would count as paper.
-const hill = (g, y, bend) => shape(g, p => { p.moveTo(24, y + bend); p.quadraticCurveTo(W / 2, y - bend, W - 24, y + bend); p.lineTo(W - 24, H - 24); p.lineTo(24, H - 24); });
+const { put, across } = placer(M);
 const stems = (g, n, y, rng) => { const step = (W - 120) / n; for (let i = 0; i < n; i++) { const x = 60 + step * (i + 0.5); box(g, x - 20, y, 40, H - y - 70, 4); round(g, x + 74, y + 215 + rng() * 40, 60, 32, -0.5); } };
 const mix2 = (big, few, many) => big ? few : many;
 
@@ -240,29 +223,61 @@ export const KINDS = [
   { id: 'dressup', title: 'Halloween Friends', say: 'A Halloween party!', set: 'party', spooky: true, draw(g, rng, big) {
     if (big) { hill(g, 790, 20); put(g, 'ghost', 340, 420, 330, rng, 0.05); put(g, 'pumpkin', 850, 570, 270, rng, 0.04); put(g, 'star', 880, 160, 120, rng); }
     else { put(g, 'moon', 150, 160, 110, rng); put(g, 'star', 1050, 160, 105, rng); hill(g, 790, 20); for (const [name, x] of shuffle(rng, ['ghost', 'pumpkin']).map((n, i) => [n, 320 + i * 560])) put(g, name, x, 560, 280, rng, 0.05); } } },
+  ...FOOD,
 ];
 const BY = new Map(KINDS.map(k => [k.id, k]));
 
-export const drawnId = (kind, seed, big) => `made-${kind}-${big ? 'a' : 'b'}-${(seed >>> 0).toString(36)}`;
+// a: few large places, b: more of them, c: a garden plate at its finest.
+export const drawnId = (kind, seed, big, fine = false) => `made-${kind}-${big ? 'a' : fine ? 'c' : 'b'}-${(seed >>> 0).toString(36)}`;
 export function readId(id) {
-  const m = /^made-([a-z]+)-([ab])-([0-9a-z]{1,7})$/.exec(id);
+  const m = /^made-([a-z]+)-([abc])-([0-9a-z]{1,7})$/.exec(id);
   const kind = m && BY.get(m[1]);
-  return kind ? { kind, big: m[2] === 'a', seed: parseInt(m[3], 36) >>> 0 } : null;
+  if (!kind || (m[2] === 'c' && !kind.plate) || (m[2] === 'a' && kind.from)) return null;
+  return { kind, big: m[2] === 'a', fine: m[2] === 'c', seed: parseInt(m[3], 36) >>> 0 };
 }
 export function drawnPage(id) {
   const r = readId(id);
-  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION, drawn: true, spooky: r.kind.spooky };
+  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION, drawn: true, spooky: r.kind.spooky, from: r.kind.from, swap: swapOf(id) };
+}
+/** The page on the other side of the swap button: whole or cut open, larger or finer. */
+export function swapOf(id) {
+  const r = readId(id);
+  if (!r || r.big) return null;
+  if (r.kind.plate) return { id: drawnId(r.kind.id, r.seed, false, !r.fine), say: r.fine ? 'Larger shapes' : 'Finer shapes' };
+  const cut = r.kind.id.endsWith('cut'), other = cut ? r.kind.id.slice(0, -3) : `${r.kind.id}cut`;
+  return BY.has(other) ? { id: drawnId(other, r.seed, false), say: cut ? 'See it whole' : 'Look inside' } : null;
 }
 
 // Just the picture, for a small preview: `g` is a 2D context, k its size against W.
 export function sketch(g, id, k = 1) {
-  const { kind, big, seed } = readId(id);
+  const { kind, big, fine, seed } = readId(id);
   g.save();
   g.scale(k, k);
   g.fillStyle = WHITE; g.fillRect(0, 0, W, H);
-  g.strokeStyle = INK; g.lineWidth = big ? 11 : 9; g.lineJoin = g.lineCap = 'round';
-  kind.draw(g, seeded(seed), big);
+  g.strokeStyle = INK; g.lineWidth = big ? 11 : fine ? 5 : kind.plate ? 7 : 9; g.lineJoin = g.lineCap = 'round';
+  kind.draw(g, seeded(seed), big, fine);
   g.restore();
+}
+
+// Turns black on white into ink on clear paper, and answers with where the ink is.
+function inkOnly(px) {
+  const d = px.data, ink = new Uint8Array(px.width * px.height);
+  for (let i = 0, j = 0; i < ink.length; i++, j += 4) {
+    const dark = Math.max(0, Math.min(255, (255 - d[j]) * 255 / 212));
+    ink[i] = dark > 110 ? 1 : 0;
+    d[j] = 43; d[j + 1] = 33; d[j + 2] = 24; d[j + 3] = dark;
+  }
+  return ink;
+}
+// The same lines drawn again for a wider page, so they stay sharp. The map of places never changes.
+function sharp(id, width) {
+  const c = document.createElement('canvas');
+  c.width = width; c.height = Math.round(width * H / W);
+  const g = c.getContext('2d', { willReadFrequently: true });
+  sketch(g, id, width / W);
+  const px = g.getImageData(0, 0, c.width, c.height);
+  inkOnly(px); g.putImageData(px, 0, 0);
+  return c;
 }
 
 // The full page: ink on clear paper plus the map of places.
@@ -271,27 +286,27 @@ export function build(id) {
   c.width = W; c.height = H;
   const g = c.getContext('2d', { willReadFrequently: true });
   sketch(g, id);
-  const px = g.getImageData(0, 0, W, H), d = px.data, ink = new Uint8Array(W * H);
-  for (let i = 0, j = 0; i < ink.length; i++, j += 4) {
-    const dark = Math.max(0, Math.min(255, (255 - d[j]) * 255 / 212));
-    ink[i] = dark > 110 ? 1 : 0;
-    d[j] = 43; d[j + 1] = 33; d[j + 2] = 24; d[j + 3] = dark;
-  }
+  const px = g.getImageData(0, 0, W, H), ink = inkOnly(px);
   g.putImageData(px, 0, 0);
   const { map } = findParts(ink, W, H, { smallest: 0.0015 });
-  return { w: W, h: H, map, lines: c };
+  return { w: W, h: H, map, lines: c, hd: width => sharp(id, width) };
 }
 
 // A page with nothing on it but a faint starter shape made of dots.
 export function blankPaper(shapeId = 'none') {
+  const paper = width => dotted(shapeId, width);
+  return { w: W, h: H, map: new Uint8Array(W * H).fill(1), lines: paper(W), hd: paper };
+}
+function dotted(shapeId, width) {
   const c = document.createElement('canvas');
-  c.width = W; c.height = H;
+  c.width = width; c.height = Math.round(width * H / W);
   const g = c.getContext('2d');
+  g.scale(width / W, width / W);
   g.globalAlpha = 0.2; g.strokeStyle = INK; g.lineWidth = 12; g.lineCap = 'round'; g.setLineDash([2, 34]);
   g.beginPath();
   if (shapeId === 'circle') g.arc(W / 2, H / 2, 310, 0, TAU);
   if (shapeId === 'sun') { g.arc(W / 2, H / 2, 200, 0, TAU); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; g.moveTo(W / 2 + Math.cos(a) * 260, H / 2 + Math.sin(a) * 260); g.lineTo(W / 2 + Math.cos(a) * 370, H / 2 + Math.sin(a) * 370); } }
   if (shapeId === 'fish') { g.ellipse(W / 2 - 60, H / 2, 310, 200, 0, 0, TAU); g.moveTo(W / 2 + 240, H / 2); g.lineTo(W / 2 + 430, H / 2 - 150); g.lineTo(W / 2 + 430, H / 2 + 150); g.closePath(); }
   g.stroke();
-  return { w: W, h: H, map: new Uint8Array(W * H).fill(1), lines: c };
+  return c;
 }

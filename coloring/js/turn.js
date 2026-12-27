@@ -42,7 +42,7 @@ export const turnCard = (app, scope, model) => button(scope, { class: 'card turn
 }, portrait(app, model), h('span', { class: 'card-name', 'aria-hidden': 'true' }, model.name));
 
 export function turn(app, scope, model) {
-  const { audio } = app, { band } = app.prefs, little = band === 'A';
+  const { audio } = app, { kit: band } = app.prefs, little = band === 'A';
   const say = text => app.say(text), noticer = new Noticer(say);
   let coat = load(app, model), at = VIEWS.indexOf('hero'), box = mix(app.seed, 7) % BOXES.length, held = null;
   const past = [];

@@ -9,7 +9,7 @@ import { card, house } from './parts.js';
 import { turnCard } from './turn.js';
 
 export function pick(app, scope) {
-  const { band, spooky } = app.prefs;
+  const { kit: band, spooky } = app.prefs;
   const starters = app.catalog.starters.filter(p => allowed(p, app.prefs));
   let set = null;
   let roll = app.seed;
@@ -19,7 +19,7 @@ export function pick(app, scope) {
     button(scope, { class: 'big', 'aria-label': 'Draw me some more new pages' }, () => { app.audio.tap(); app.say('New ones!'); app.seed = roll = mix(roll, 1); fill(); }, icon('dice'))), made);
   const kept = h('div', { class: 'shelf' });
   const keptBox = h('section', {}, h('h2', {}, 'Favourite pages'), kept);
-  const newIds = () => fresh(roll, band, { spooky, set, n: set ? 3 : 6 });
+  const newIds = () => fresh(roll, band, { spooky, set, n: set && band !== 'C' ? 3 : 6 });
   const meta = id => app.catalog.page(id);
 
   function fill() {

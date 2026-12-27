@@ -31,7 +31,7 @@ export function hello(app, scope) {
         const page = app.catalog.page(last.pageId);
         first.replaceChildren(card(app, scope, { ...page, say: welcomeBack(page.title) }, { thumb: last.thumb, words: 'Keep going' }));
       } else {
-        const today = app.catalog.page(todaysPage(dayOf(), app.prefs.band, app.catalog.starters, app.prefs.spooky));
+        const today = app.catalog.page(todaysPage(dayOf(), app.prefs.kit, app.catalog.starters, app.prefs.spooky));
         first.replaceChildren(card(app, scope, today, { words: "Today's page" }));
       }
     },

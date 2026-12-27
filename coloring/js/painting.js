@@ -1,15 +1,19 @@
 // The painting screen: paper, paints, brushes, the mixing tray and the frame at the end.
-import { button, h, pic } from '../../js/engine/dom.js';
+import { button, draw, h, pic } from '../../js/engine/dom.js';
 import { one, seeded } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
-import { BRUSHES, ERASER, FIRST, MORE } from './brushes.js';
+import { BRUSHES, ERASER, FIRST, MORE, SIZES, sample } from './brushes.js';
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
+import { swapOf } from './draw.js';
 import { Easel } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { house, sheet } from './parts.js';
+import { printSheet } from './print.js';
+import { EASY, STAMPS, face } from './stamps.js';
 import { whoFirst } from './hello.js';
 import { pacer } from './undo.js';
+import { WHOLE, closer, farther, shift } from './view.js';
 import { FrameAsk, LINES, Noticer } from './voice.js';
 
 const CALM = 6000;        // quiet sea before the next choice appears
@@ -19,7 +23,9 @@ const WHITE = paint('white', '#ffffff');
 
 export function painting(app, scope, page) {
   const { prefs, audio, gallery } = app;
-  const big = prefs.band !== 'A';
+  const studio = prefs.studio;            // a quiet screen with everything on it, chosen by a grown-up
+  const band = prefs.kit;
+  const big = band !== 'A';
   const rng = Math.random;
   const words = [...page.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   let boxAt = Math.floor(seeded(mix(dayOf(), words))() * BOXES.length);
@@ -27,12 +33,12 @@ export function painting(app, scope, page) {
   let real = held;          // the last colour that can go in the mixing tray
   const shelves = families(new Date(), { spooky: prefs.spooky });
   let family = shelves.find(f => f.id === app.family) ?? shelves[0];
-  let brush = BRUSHES[FIRST[prefs.band][0]];
+  let brush = BRUSHES[FIRST[band][0]];
   let ready = false, dirty = false, framedSame = false, talked = 0, last = performance.now(), glowed = 0, sounded = 0, saveTimer = null;
   let ask = null;
-  const say = text => { talked = performance.now(); app.say(text); };
+  const say = text => { talked = performance.now(); if (!studio) app.say(text); };
   const noticer = new Noticer(text => { if (performance.now() - talked > 3000) say(text); }, rng);
-  const frameAsk = new FrameAsk(prefs.band, performance.now());
+  const frameAsk = new FrameAsk(band, performance.now());
 
   // Paper
   const box = h('div', { class: 'easel', role: 'img', 'aria-label': page.alt ?? page.title });
@@ -42,7 +48,7 @@ export function painting(app, scope, page) {
   const easel = new Easel(box, {
     touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; if (stale) fillChips(); },
     start() { stir(); },
-    slow() { app.light = true; },     // the next page opens on lighter paper
+    slow() { app.level = Math.min(2, Math.max(app.level ?? 0, easel.tier) + 1); },   // the next page opens on lighter paper
     end() { noticer.did('stroke'); },
     fill(id, hex) { if (hex) { audio.tone(420, .16, { slide: .6, gain: .12 }); noticer.did('fill'); } else if (hex === null) audio.soft(); },
     change() { dirty = true; framedSame = false; stir(); buttons(); saveSoon(); },
@@ -52,9 +58,15 @@ export function painting(app, scope, page) {
       sounded = now;
       audio.tone((b.note ?? 240) * (1 + Math.min(.2, speed * .05)), .09, { type: 'sine', gain: .035 });
     },
+    stamp() { audio.tone(300, .12, { slide: .7, gain: .1 }); },
+    view() { lookView(); },
   }, rng);
   easel.stage = prefs.stage;
-  easel.light = Boolean(app.light);
+  easel.level = app.level ?? 0;
+  easel.nib = { A: 56, B: 32 }[band] ?? 0;
+  if (big) easel.thick = { brush: SIZES[prefs.widths.brush], rub: SIZES[prefs.widths.rub] };
+  easel.zooms = band === 'C';
+  if (!big) { easel.reach = 24; easel.size = 170; }   // small hands land a little to one side
 
   function stir() { last = performance.now(); }
 
@@ -62,7 +74,7 @@ export function painting(app, scope, page) {
   const may = pacer();
   const back = button(scope, { class: 'big undo', 'aria-label': 'Go back one step' }, () => { stir(); if (may(performance.now()) && easel.canUndo) { easel.undo(); audio.soft(); noticer.undid(); } }, icon('back'));
   const forth = button(scope, { class: 'big redo', 'aria-label': 'Put it back' }, () => { stir(); if (easel.canRedo) { easel.redo(); audio.tap(); } }, icon('forth'));
-  const hand = button(scope, { class: 'big hand', 'aria-label': 'Show me how', hidden: !prefs.hand }, () => showMe(), icon('hand'));
+  const hand = button(scope, { class: 'big hand', 'aria-label': 'Show me how', hidden: !prefs.hand || studio }, () => showMe(), icon('hand'));
   const done = button(scope, { class: 'big done', 'aria-label': 'Finished' }, () => finish(), pic('check'));
   // Never disabled for real: a small finger on a sleeping button should not fall through to nothing.
   function buttons() {
@@ -73,7 +85,7 @@ export function painting(app, scope, page) {
   // Tools
   const tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Tools' });
   const toolButtons = new Map();
-  const isOn = id => (easel.mode === 'fill' && easel.brush !== 'eraser' ? 'bucket' : easel.brush === 'eraser' ? 'eraser' : brush.id) === id;
+  const isOn = id => (easel.mode === 'stamp' ? 'stamp' : easel.mode === 'fill' && easel.brush !== 'eraser' ? 'bucket' : easel.brush === 'eraser' ? 'eraser' : brush.id) === id;
   const tool = (id, name, act) => { const b = button(scope, { class: 'big tool', 'aria-label': name, 'aria-pressed': 'false', 'data-tool': id }, act, icon(id)); toolButtons.set(id, b); return b; };
   function take(id) {
     stir();
@@ -85,26 +97,29 @@ export function painting(app, scope, page) {
     closeTray();
     lookTools();
   }
-  const brushButton = id => tool(id, BRUSHES[id].say, () => {
-    // On a narrow screen the brushes share one place, so a second touch changes brush.
-    if (isOn(id) && narrow()) { if (big) return openBrushes(); const other = FIRST.A.find(x => x !== id); return take(other); }
-    take(id);
-  });
-  const narrow = () => window.matchMedia('(max-width: 359px)').matches;
-  const slot = big ? button(scope, { class: 'big tool', 'aria-pressed': 'false' }, () => (isOn(brush.id) && narrow() ? openBrushes() : take(brush.id))) : null;
-  const more = big ? button(scope, { class: 'big tool more', 'aria-label': 'More brushes', 'aria-expanded': 'false' }, () => openBrushes(), icon('more')) : null;
+  function takeStamp(id) {
+    stir(); easel.mode = 'stamp'; easel.brush = brush; easel.stamp = id;
+    audio.tap(); say(`${STAMPS[id].name}!`); closeTray(); lookTools();
+  }
+  const stampFace = id => draw(face(id, tint(held)), 'ico');
+  // The simplest tools have one stamp button. Touching it again brings the next stamp.
+  const nextStamp = () => takeStamp(isOn('stamp') ? EASY[(EASY.indexOf(easel.stamp) + 1) % EASY.length] : easel.stamp);
+  const slot = big ? button(scope, { class: 'big tool', 'aria-pressed': 'false', 'aria-expanded': 'false' }, (from, event) => (isOn('stamp') || isOn(brush.id) ? openBrushes(from, event) : take(brush.id))) : null;
+  const more = big ? button(scope, { class: 'big tool more', 'aria-label': 'More brushes', 'aria-expanded': 'false' }, openBrushes, icon('more')) : null;
   const mixer = button(scope, { class: 'big tool mixer', 'aria-label': 'Mix two colours', 'aria-expanded': 'false' }, () => openMixer(), icon('mixer'));
-  tools.append(tool('bucket', 'Fill', () => take('bucket')), ...(big ? [slot, more] : FIRST.A.map(brushButton)), tool('eraser', ERASER.say, () => take('eraser')), ...(big ? [mixer] : [])); // mixing starts with the 4 to 6 tools
+  tools.append(tool('bucket', 'Fill', () => take('bucket')), ...(big ? [slot, more] : [tool(brush.id, brush.say, () => take(brush.id)), tool('stamp', 'Stamp', nextStamp)]), tool('eraser', ERASER.say, (from, event) => (big && !tray && isOn('eraser') ? openStrip('rub', from, event) : take('eraser'))), ...(big ? [mixer] : [])); // mixing starts with the 4 to 6 tools
+  if (big) toolButtons.get('eraser').setAttribute('aria-expanded', 'false');
   function lookTools() {
-    if (slot) { slot.replaceChildren(icon(brush.id)); slot.setAttribute('aria-label', brush.say); slot.setAttribute('aria-pressed', String(isOn(brush.id))); }
+    const stamping = isOn('stamp');
+    if (slot) { slot.replaceChildren(stamping ? stampFace(easel.stamp) : icon(brush.id)); slot.setAttribute('aria-label', stamping ? STAMPS[easel.stamp].name : brush.say); slot.setAttribute('aria-pressed', String(stamping || isOn(brush.id))); }
     for (const [id, b] of toolButtons) {
       b.setAttribute('aria-pressed', String(isOn(id)));
-      if (FIRST.A.includes(id)) b.classList.toggle('spare', id !== brush.id);
+      if (id === 'stamp') { b.replaceChildren(stampFace(easel.stamp)); b.setAttribute('aria-label', `Stamp: ${STAMPS[easel.stamp].name}`); }
     }
   }
 
   // Paints
-  const chips = h('div', { class: `chips ${big ? 'many' : ''} ${prefs.band === 'C' ? 'wide' : ''}`, role: 'group', 'aria-label': 'Colours' });
+  const chips = h('div', { class: `chips ${big ? 'many' : ''} ${band === 'C' ? 'wide' : ''}`, role: 'group', 'aria-label': 'Colours' });
   const chipFor = (p, extra = '') => button(scope, { class: `chip ${extra}`, style: { '--paint': look(p) }, 'aria-label': p.name, 'data-hex': p.hex, 'aria-pressed': String(p.hex === held.hex) }, () => {
     stir(); audio.tap();
     if (tray && !isMagic(p)) return pour(p);
@@ -118,7 +133,7 @@ export function painting(app, scope, page) {
   const tab = big ? button(scope, { class: 'family', 'aria-expanded': 'false' }, () => openFamilies()) : null;
   function fillChips() {
     stale = false;
-    const on = palette({ band: prefs.band, family: family.id, box: boxAt, party: family.party, pinned: prefs.pinned, recents: prefs.recents });
+    const on = palette({ band, family: family.id, box: boxAt, party: family.party, pinned: prefs.pinned, recents: prefs.recents });
     shown.clear();
     for (const p of [...on.family, ...on.magic, ...on.mine]) shown.set(p.hex, p);
     const group = (name, paints, extra) => (paints.length ? h('div', { class: `paints ${name}` }, ...paints.map(p => chipFor(p, extra?.(p)))) : null);
@@ -136,7 +151,7 @@ export function painting(app, scope, page) {
     stir(); audio.tap(); family = f; app.family = f.id; say(`${f.name} colours!`);
     closeTray(); fillChips(); chips.scrollTo(0, 0); tab.focus({ preventScroll: true });
   }
-  if (prefs.band === 'C') {
+  if (band === 'C') {
     let timer = null, pinnedNow = false;
     const drop = () => clearTimeout(timer);
     scope.add(drop);
@@ -156,11 +171,12 @@ export function painting(app, scope, page) {
     el.style.setProperty('--held', tint(p));
     el.style.setProperty('--held-look', look(p));
     for (const c of el.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c.dataset.hex === p.hex));
+    for (const b of over.querySelectorAll('[data-brush]')) b.replaceChildren(sample(b.dataset.brush, p.hex));
   }
 
   // Mixing tray and the strip over the paper
   let tray = null;     // { a, b, arm, out }
-  let strip = null;    // 'brushes' | 'mix' | 'wheel' | 'families'
+  let strip = null;    // 'brushes' | 'stamps' | 'mix' | 'wheel' | 'families'
   let ring = 1;
   const wells = { a: well('a', 'First colour'), b: well('b', 'Second colour'), out: button(scope, { class: 'big well out', 'aria-label': 'New colour' }, () => { if (tray?.out) { audio.good(); closeTray(); } else say(LINES.change ?? 'Pick two colours!'); }) };
   const shut = button(scope, { class: 'big tool', 'aria-label': 'Put the mixing tray away' }, () => { audio.tap(); closeTray(); }, pic('back'));
@@ -199,17 +215,42 @@ export function painting(app, scope, page) {
   }
   function closeTray() {
     if (tray) { tray = null; tools.hidden = false; mixRow.hidden = true; mixer.setAttribute('aria-expanded', 'false'); if (easel.brush === 'eraser') take(big ? brush.id : 'bucket'); }
-    if (strip) { strip = null; over.hidden = true; over.replaceChildren(); more?.setAttribute('aria-expanded', 'false'); tab?.setAttribute('aria-expanded', 'false'); }
+    if (strip) { if (over.contains(document.activeElement)) opener?.focus(); strip = null; over.hidden = true; over.replaceChildren(); opener = null; tab?.setAttribute('aria-expanded', 'false'); for (const b of [slot, more, toolButtons.get('eraser')]) if (b?.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
   }
-  function openBrushes() {
-    if (strip === 'brushes') return closeTray();
-    closeTray(); stir(); audio.tap(); showStrip('brushes'); more.setAttribute('aria-expanded', 'true');
+  // Opens a strip from a tool button. Opened by keyboard, it takes the focus with it, and Escape gives it back.
+  let opener = null;
+  function openStrip(kind, from, event) {
+    if (strip === kind) return closeTray();
+    closeTray(); stir(); audio.tap(); showStrip(kind);
+    opener = from;
+    from.setAttribute('aria-expanded', 'true');
+    if (event?.detail === 0) over.querySelector('button')?.focus();
   }
+  function openBrushes(from, event) {
+    openStrip('brushes', from, event);
+  }
+  scope.on(document, 'keydown', event => {
+    if (event.key !== 'Escape' || !opener || el.querySelector('.veil')) return;
+    const from = opener;
+    closeTray(); from.focus();
+  });
+  // Three dots, three thicknesses. A choice puts its tool in the hand.
+  const lineSizes = kind => h('div', { class: 'sizes', role: 'group', 'aria-label': 'Line size' }, ...['Thin line', 'Middle line', 'Thick line'].map((name, i) =>
+    button(scope, { class: 'big tool', 'aria-label': name, 'aria-pressed': String(prefs.widths[kind] === i) }, () => {
+      prefs.setWidth(kind, i); easel.thick[kind] = SIZES[i];
+      take(kind === 'rub' ? 'eraser' : brush.id); say(name);
+    }, h('span', { class: `nib n${i}`, 'aria-hidden': 'true' }))));
   function showStrip(kind) {
     strip = kind;
     const kids = kind === 'brushes'
-      ? [...FIRST.B, ...MORE].filter((id, i, all) => all.indexOf(id) === i).map(id => button(scope, { class: 'big tool', 'aria-label': BRUSHES[id].say, 'aria-pressed': String(isOn(id)) }, () => take(id), icon(id)))
-        .concat(button(scope, { class: 'big tool', 'aria-label': 'Wash the page' }, () => askWash(), icon('wash')))
+      ? [...FIRST.B, ...MORE].filter((id, i, all) => all.indexOf(id) === i).map(id => button(scope, { class: 'big tool', 'aria-label': BRUSHES[id].say, 'aria-pressed': String(isOn(id)), 'data-brush': id }, () => take(id), sample(id, held.hex)))
+        .concat(lineSizes('brush'), h('span', { class: 'split', 'aria-hidden': 'true' }),
+          button(scope, { class: 'big tool', 'aria-label': 'Wash the page' }, () => askWash(), icon('wash')),
+          button(scope, { class: 'big tool', 'aria-label': 'Stamps' }, () => { audio.tap(); showStrip('stamps'); }, icon('stamp')),
+          button(scope, { class: 'big tool', 'aria-label': 'Print' }, () => askPrint(), icon('print')))
+      : kind === 'rub' ? [lineSizes('rub')]
+      : kind === 'stamps'
+        ? Object.keys(STAMPS).map(id => button(scope, { class: 'big tool', 'aria-label': STAMPS[id].name, 'aria-pressed': String(isOn('stamp') && easel.stamp === id) }, () => takeStamp(id), stampFace(id)))
       : kind === 'families'
         ? shelves.map(f => button(scope, { class: 'big fam', 'aria-label': `${f.name} colours`, 'aria-pressed': String(f.id === family.id) }, () => openFamily(f), icon(f.icon),
           h('span', { class: 'taste', 'aria-hidden': 'true' }, ...palette({ band: 'B', family: f.id, box: boxAt, party: f.party }).family.slice(0, 4).map(p => h('i', { style: { '--paint': p.hex } })))))
@@ -224,9 +265,31 @@ export function painting(app, scope, page) {
     over.hidden = false;
   }
 
+  // Under the paper: the other way to draw this page, and a closer look at it
+  const small = (name, label, act, text) => button(scope, { class: `small ${text ? 'worded' : ''}`, 'aria-label': label }, () => { stir(); closeTray(); audio.tap(); act(); }, icon(name), text ? h('span', {}, text) : null);
+  const other = big ? swapOf(page.id) : null;
+  const go = next => easel.look(next(easel.view));
+  const zoom = band === 'C' ? { out: small('minus', 'Smaller', () => go(farther)), in: small('plus', 'Closer', () => go(closer)) } : null;
+  const moves = zoom ? [small('left', 'Look left', () => go(v => shift(v, .3, 0))), small('up', 'Look up', () => go(v => shift(v, 0, .3))), small('down', 'Look down', () => go(v => shift(v, 0, -.3))), small('right', 'Look right', () => go(v => shift(v, -.3, 0)))] : [];
+  const tuck = studio ? small('tuck', 'Hide the tools', () => { const on = el.classList.toggle('tucked'); tuck.setAttribute('aria-label', on ? 'Bring the tools back' : 'Hide the tools'); }) : null;
+  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, zoom?.out, zoom?.in, ...moves, tuck].filter(Boolean));
+  under.hidden = !under.children.length;
+  function lookView() {
+    if (!zoom) return;
+    const near = easel.view.z > 1;
+    for (const b of moves) b.hidden = !near;
+    zoom.out.classList.toggle('asleep', !near); zoom.out.setAttribute('aria-disabled', String(!near));
+  }
+
+  // Printing is a grown-up's job: it leaves the app for the printer.
+  function askPrint() {
+    stir(); audio.tap(); closeTray();
+    if (ready && !easel.busy) printSheet(scope, el, clean => easel.picture(2000, clean), stir);
+  }
+
   // Show me
   const ghost = h('span', { class: 'ghost', 'aria-hidden': 'true' }, icon('hand'));
-  function showMe() { if (!ready) return; stir(); idleHand.hidden = true; closeTray(); audio.tap(); easel.demo(ghost, stir); }
+  function showMe() { if (!ready) return; stir(); idleHand.hidden = true; closeTray(); audio.tap(); easel.look(WHOLE); easel.demo(ghost, stir); }
 
   // Keeping the picture safe
   let saving = Promise.resolve();
@@ -257,7 +320,7 @@ export function painting(app, scope, page) {
     stir(); audio.tap(); closeTray();
     if (!ready || easel.busy) return;
     if (easel.blank) { say('The page is all clean!'); return; }
-    say(LINES.wash);
+    easel.look(WHOLE); say(LINES.wash);
     sheet(scope, el, 'Wash the page?', (sc, close) => [h('div', { class: 'framed' }, easel.picture(480)), h('div', { class: 'after' },
       button(sc, { class: 'card' }, () => { audio.tap(); close(); wash(); }, icon('wash', 'thumb'), h('span', { class: 'card-name' }, 'Wash it')),
       button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { leave: stir });
@@ -268,11 +331,11 @@ export function painting(app, scope, page) {
     washing = true;
     try {
       if (!framedSame) {
-        const kept = await hang(easel.picture(1200));
+        const kept = await hang(easel.picture(Math.min(2048, easel.pageWidth)));
         if (!await gallery.has(kept.id)) throw new Error('the picture did not reach the wall');
       }
       if (easel.wash()) { audio.splash(); say(LINES.washed); }
-    } catch (error) { console.warn('Kept the page as it is', error); say(LINES.kept); }
+    } catch (error) { console.warn('Kept the page as it is', error); app.say(LINES.kept); }
     washing = false;
   }
 
@@ -282,7 +345,7 @@ export function painting(app, scope, page) {
     if (!ready) return;
     if (easel.blank) { audio.tap(); app.go('pick'); return; }
     if (easel.busy) return;
-    const shot = easel.picture(1200);
+    const shot = easel.picture(Math.min(2048, easel.pageWidth));
     let kept = true;
     if (!framedSame) {
       try {
@@ -296,12 +359,14 @@ export function painting(app, scope, page) {
     if (el.isConnected) frameUp(shot, kept);
   }
   function frameUp(shot, kept) {
-    audio.win(); say(LINES.framed);
-    const next = h('div', { class: 'after', hidden: true });
+    if (!studio) audio.win();
+    say(LINES.framed);
+    const next = h('div', { class: 'after', hidden: !studio });
     sheet(scope, el, 'Your picture is in a frame', (sc, close) => {
       next.append(
         button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')),
         button(sc, { class: 'card' }, () => { audio.tap(); close(); app.go(kept ? 'gallery' : 'pick'); }, icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
+      if (studio) return [h('div', { class: 'framed' }, shot), h('div', { class: 'foot' }, next)];
       const whale = h('div', { class: 'swim' }, pic('whale'));
       sc.after(CALM, () => { whale.remove(); next.hidden = false; say(LINES.calm); });
       return [h('div', { class: 'framed' }, shot), h('div', { class: 'foot' }, whale, next)];
@@ -310,7 +375,7 @@ export function painting(app, scope, page) {
 
   // Quiet company while painting
   every(scope, 2000, () => {
-    if (!ready || document.hidden || easel.busy || el.querySelector('.veil')) return;
+    if (studio || !ready || document.hidden || easel.busy || el.querySelector('.veil')) return;
     const now = performance.now(), idle = now - last;
     if (idle > 8000 && prefs.hand && !strip && !page.blank) idleHand.hidden = false;
     if (idle > 6000 && now - glowed > 20000 && !page.blank && !strip) {
@@ -326,21 +391,21 @@ export function painting(app, scope, page) {
       button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { leave: stir });
   }
 
-  const el = h('main', { class: `screen painting band-${prefs.band.toLowerCase()}` },
+  const el = h('main', { class: `screen painting band-${band.toLowerCase()}${studio ? ' studio' : ''}` },
     h('h1', { class: 'sr-only', tabindex: '-1' }, page.title),
     h('nav', { class: 'bar', 'aria-label': 'Picture' }, house('#', 'Back'), back, forth, hand, done),
-    h('div', { class: 'room' }, paper, over),
+    h('div', { class: 'mid' }, h('div', { class: 'room' }, paper, over), under),
     h('div', { class: 'dock' }, tools, mixRow, chips));
-  fillChips(); hold(held); lookTools(); buttons();
+  fillChips(); hold(held); lookTools(); lookView(); buttons();
 
   return {
     el, title: page.title,
     async ready() {
       let art;
-      try { art = await app.catalog.art(page, prefs.band); } catch (error) {
+      try { art = await app.catalog.art(page, band); } catch (error) {
         console.warn(error);
         paper.removeAttribute('aria-busy');
-        say('This page is still at sea. Let us pick another!');
+        app.say('This page is still at sea. Let us pick another!');
         paper.replaceChildren(h('div', { class: 'lost' }, pic('boat'), h('p', {}, 'This page needs the internet the first time.'),
           button(scope, { class: 'btn' }, () => app.go('pick'), 'Pick another page')));
         return;
