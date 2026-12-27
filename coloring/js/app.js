@@ -6,7 +6,7 @@ import { isBaby } from '../../js/engine/keeper.js';
 import { freshSeed } from '../../js/today.js';
 import { h } from '../../js/engine/dom.js';
 import { Catalog } from './catalog.js';
-import { Gallery } from './gallery.js';
+import { Gallery, GUEST, settle } from './gallery.js';
 import { Prefs } from './prefs.js';
 import { hello } from './hello.js';
 import { pick } from './pick.js';
@@ -28,19 +28,27 @@ const app = {
   go(where) { if (location.hash.slice(1) === where) show(); else location.hash = where; },
   say(text) { if (text) app.audio.say(text); },
   /** Settings and saved colours belong to whoever is painting. */
+  met: null,
   meet() {
     const p = store.profile;
-    app.who = p?.id ?? 'me';
+    app.who = p?.id ?? GUEST;
     app.prefs = new Prefs(disk, app.who, !p || isBaby(store.state.size));
+    // Saved colours follow in a moment. Without storage there simply are none.
+    app.met = Promise.all([
+      app.prefs.load(app.gallery),
+      app.gallery.meet({ id: app.who, name: p?.name ?? '', avatarId: p?.avatar ?? null, bandOverride: app.prefs.band }),
+    ]).catch(error => console.warn(error));
   },
 };
 app.meet();
+settle();
 
 let screen = null;
 let queue = app.catalog.open();
 
 async function change() {
   const where = location.hash.slice(1);
+  await app.met;
   const old = screen;
   screen = null;
   if (old) { app.audio.hush(); await old.close?.(); old.scope.dispose(); }

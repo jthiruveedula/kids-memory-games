@@ -57,21 +57,40 @@
 .painting .big.done { width: 72px; height: 72px; background: var(--c-action); }
 .bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
 .bar .hand { display: none; }
-.room { flex: 1; align-self: stretch; width: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; }
+.room { flex: 1; align-self: stretch; width: 100%; min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; position: relative; }
 .paper { position: relative; width: min(100cqw, 133.333cqh); aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-m); background: var(--c-paper); box-shadow: 0 2px 0 var(--c-line); }
+/* A little tooth in the paper, seen through the paint. It never moves and never reaches a saved picture. */
+.paper::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .06; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 -1'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"); }
 .easel { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; }
 .easel > * { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .easel > .glow { opacity: 0; transition: opacity var(--d-slow) var(--ease-in-out); }
 .easel > .glow.on, .easel > .glow.show { opacity: .7; }
 .paper .idle-hand { position: absolute; right: var(--s-2); bottom: var(--s-2); }
 .ghost { position: absolute; left: 0; top: 0; z-index: 2; width: 72px; height: 72px; pointer-events: none; }
-.over { position: absolute; inset: auto 0 0; z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); max-height: 100%; padding: var(--s-2); overflow-y: auto; overscroll-behavior: contain; background: var(--c-paper-2); border-top: 3px solid var(--c-line); }
+/* Opens at the foot of the room, so on a tall screen it uses the space under the paper. */
+.over { position: absolute; inset: auto 0 0; place-self: end stretch; border-radius: var(--r-m); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); max-height: 100%; padding: var(--s-2); overflow-y: auto; overscroll-behavior: contain; background: var(--c-paper-2); border-top: 3px solid var(--c-line); }
 .dock { flex: none; display: grid; justify-items: center; gap: var(--gap); }
 .tools { display: flex; align-items: center; justify-content: center; gap: var(--gap); }
 .tool.more[aria-expanded="true"], .tool.mixer[aria-expanded="true"] { background: var(--c-paper-2); }
 .chips { display: grid; grid-template-columns: repeat(4, 64px); gap: var(--gap); }
 .chip { width: 64px; height: 64px; padding: 0; border: 4px solid var(--c-paper); border-radius: var(--r-l); background: var(--paint); box-shadow: 0 0 0 2px var(--c-ink-soft); transition: translate var(--d-fast) var(--ease-out); }
 .chip.round, .chip.mine { border-radius: var(--r-pill); }
+.chip.pinned { border-color: var(--c-ink); }
+.painting .tool[aria-pressed="true"] .pic { color: var(--held); }
+/* Every colour of the open family stays out; only the strip itself scrolls. */
+.chips.many { display: flex; gap: var(--gap); max-width: 100%; padding: 4px; overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; touch-action: pan-x; }
+.chips.many::-webkit-scrollbar { display: none; }
+.paints { flex: none; display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 64px); gap: var(--gap); }
+.family { position: sticky; left: 0; z-index: 1; flex: none; display: grid; align-content: space-evenly; justify-items: center; width: 72px; padding: 4px; border: 0; border-radius: var(--r-l); background: var(--c-paper); box-shadow: 0 0 0 2px var(--c-ink-soft), 6px 0 10px -4px var(--c-ink-soft); }
+.family .pic { width: 40px; height: 40px; }
+.family .now { width: 56px; height: 56px; border: 4px solid var(--c-paper); border-radius: var(--r-pill); background: var(--held-look); box-shadow: 0 0 0 3px var(--c-ink); }
+.family[aria-expanded="true"] { background: var(--c-paper-2); }
+.divide { flex: none; align-self: center; width: 20px; height: 20px; }
+.divide .pic { display: block; width: 20px; height: 20px; }
+.fam { display: grid; justify-items: center; align-content: center; gap: 4px; }
+.fam .pic { width: 34px; height: 34px; }
+.taste { display: flex; }
+.taste i { width: 12px; height: 12px; border-radius: var(--r-pill); background: var(--paint); box-shadow: 0 0 0 1px var(--c-ink-soft); }
 .chip[aria-pressed="true"] { box-shadow: 0 0 0 4px var(--c-ink); }
 .painting .well { border: 4px solid var(--c-paper); border-radius: var(--r-pill); background: var(--paint, transparent); box-shadow: 0 0 0 2px var(--c-ink-soft); }
 .painting .well.empty { border: 4px dashed var(--c-ink-soft); box-shadow: none; }
@@ -87,6 +106,11 @@
   .painting .big.done { width: 88px; height: 88px; }
   .chips { grid-template-columns: repeat(8, 76px); }
   .chips .chip { width: 76px; height: 76px; }
+  .chips.many { flex-wrap: wrap; justify-content: center; overflow: visible; }
+  .chips.many .paints { grid-template-rows: 76px; }
+  .chips.many .own { grid-template-rows: repeat(2, 76px); }
+  .chips.many .mine { order: -1; }
+  .chips.many .mine::after { content: none; }
 }
 @media (orientation: landscape) {
   .painting { --big: min(76px, calc((100dvh - 48px) / 5)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); padding-block: var(--s-2); }
@@ -98,6 +122,16 @@
   .tools { flex-direction: column; }
   .chips { grid-template-columns: repeat(2, var(--big)); }
   .chips .chip { width: var(--big); height: var(--big); }
+  .chips.many { flex-direction: column; align-items: center; max-width: none; max-height: calc(100dvh - 16px); overflow: hidden auto; touch-action: pan-y; }
+  .chips.many .paints { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(2, var(--big)); }
+  .chips.many .mine { order: -1; }
+  .family { order: -2; left: auto; top: 0; grid-auto-flow: column; width: calc(2 * var(--big) + var(--gap)); height: 64px; box-shadow: 0 0 0 2px var(--c-ink-soft), 0 6px 10px -4px var(--c-ink-soft); }
+  .family .now { width: 48px; height: 48px; }
+}
+/* Eighteen paints fit without scrolling once there is room for a third column. */
+@media (min-width: 1000px) and (min-height: 700px) and (orientation: landscape) {
+  .chips.wide .paints { grid-template-columns: repeat(3, var(--big)); }
+  .chips.wide .family { width: calc(3 * var(--big) + 2 * var(--gap)); }
 }
 
 /* Sheets */
@@ -129,6 +163,7 @@
 /* Gallery */
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); align-items: start; gap: var(--s-5); }
 .wall > .lost, .wall > .btn { grid-column: 1 / -1; justify-self: center; }
+.heart[aria-pressed="true"] { color: var(--c-action); }
 .framed-row { width: 100%; padding: 0; border: 0; background: none; color: var(--c-ink); text-align: center; }
 .framed-row .card-name { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
 

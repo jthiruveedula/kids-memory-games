@@ -53,6 +53,8 @@ for (const page of list) {
 
   const facts = {
     id: page.id, title: page.title, set: page.set, tier: page.tier, w, h, packVersion: page.packVersion ?? 1,
+    // Numbers 1 to 199 are drawn parts. 200 to 254 are kept free for things added while playing.
+    maskVersion: 1, symmetric: page.symmetric ?? false, slots: page.slots ?? [],
     regions: describe(map, w, h, ink).map((p) => ({ id: p.id, seed: p.seed, area: +(p.area / (w * h)).toFixed(4), box: p.box })),
   };
   writeFileSync(join(dir, 'page.json'), `${JSON.stringify(facts)}\n`);

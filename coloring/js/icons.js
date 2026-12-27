@@ -7,6 +7,13 @@ const svg = body => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 
 const ICONS = {
   bucket: `<path d="M12 26h36l-5 28H17z" fill="#fffef8" ${INK}/><path d="M14 36h32l-3 18H17z" fill="currentColor" ${INK}/><path d="M14 26a16 16 0 0 1 32 0" fill="none" ${INK}/><path d="M54 34c5 7 5 12 0 12s-5-5 0-12z" fill="currentColor" ${INK}/>`,
+  star: `<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffc81a" ${INK}/>`,
+  wash: `<path d="M8 40a24 17 0 0 0 48 0z" fill="#8fd3f2" ${INK}/><path d="M6 40h52" fill="none" ${INK}/><circle cx="24" cy="26" r="9" fill="#fffef8" ${INK}/><circle cx="41" cy="22" r="6" fill="#fffef8" ${INK}/><circle cx="30" cy="10" r="4" fill="#fffef8" ${INK}/>`,
+  pastel: `<circle cx="32" cy="32" r="12" fill="#ffe08a" ${INK}/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M14 14l5 5M45 45l5 5M50 14l-5 5M19 45l-5 5" fill="none" ${INK}/>`,
+  earth: `<path d="M12 52C8 26 24 10 54 10c0 28-14 44-42 42z" fill="#8fbf5a" ${INK}/><path d="M12 52 38 26" fill="none" ${INK}/>`,
+  night: `<path d="M42 8a25 25 0 1 0 14 34A21 21 0 0 1 42 8z" fill="#ffe08a" ${INK}/>`,
+  party: `<path d="M12 58 24 22l20 20z" fill="#ff8fb1" ${INK}/><path d="M36 26c0-8 6-8 6-16M42 34c8 0 8-6 16-6" fill="none" ${INK}/><circle cx="54" cy="12" r="4" fill="#ffc81a" ${INK}/>`,
+  glow: `<path d="M24 46h16v10H24z" fill="#cfd8e3" ${INK}/><path d="M24 46c0-8-9-10-9-22a17 17 0 0 1 34 0c0 12-9 14-9 22z" fill="#fff0a0" ${INK}/>`,
   crayon: `<path d="M24 24 32 6l8 18z" fill="currentColor" ${INK}/><path d="M20 24h24v34H20z" fill="currentColor" ${INK}/><path d="M20 34h24M20 48h24" fill="none" ${INK}/>`,
   marker: `<path d="M27 16V8l10-3v11z" fill="currentColor" ${INK}/><path d="M22 16h20v12H22z" fill="#fffef8" ${INK}/><path d="M18 28h28v30H18z" fill="currentColor" ${INK}/>`,
   water: `<path d="M29 6h6v26h-6z" fill="#fffef8" ${INK}/><path d="M25 32h14c4 12-2 18-7 26-5-8-11-14-7-26z" fill="currentColor" ${INK}/>`,

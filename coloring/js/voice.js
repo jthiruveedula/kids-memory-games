@@ -17,6 +17,9 @@ export const LINES = {
   change: "You can keep changing it. It's your picture.",
   ask: 'Shall we put it in a frame, or keep painting?',
   framed: 'Your picture is in its frame. It lives in My Pictures now.',
+  wash: 'Wash the page? Your picture goes on your wall first.',
+  washed: 'A clean page! Your picture is in My Pictures.',
+  kept: 'Your picture is staying right here.',
   tired: 'That colour is all mixed up already. Pick a new one!',
   calm: 'Listen to the soft sea. In, and out.',
 };
@@ -61,7 +64,7 @@ export class Noticer {
 // Offers a frame after a good while, at most twice a picture, and never closes anything.
 export class FrameAsk {
   #left = 2; #at;
-  constructor(band, now) { this.#at = now + (band === 'B' ? 8 : 4) * 6e4; }
+  constructor(band, now) { this.#at = now + (band !== 'A' ? 8 : 4) * 6e4; }
   due(now) {
     if (this.#left < 1 || now < this.#at) return false;
     this.#left--;

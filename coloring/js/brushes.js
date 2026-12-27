@@ -7,12 +7,22 @@ export const BRUSHES = {
   water: { id: 'water', say: 'Watercolour', step: 8, size: 76, alpha: 1, note: 523, wet: true },
   pencil: { id: 'pencil', say: 'Pencil', step: 2, size: 6, alpha: 0.85, note: 392 },
   spray: { id: 'spray', say: 'Spray', step: 14, size: 72, alpha: 1, note: 294 },
-  rainbow: { id: 'rainbow', say: 'Rainbow', step: 4, size: 40, alpha: 0.95, note: 587, bright: true },
-  glitter: { id: 'glitter', say: 'Glitter', step: 4, size: 40, alpha: 0.95, note: 659, bright: true },
 };
 export const ERASER = { id: 'eraser', say: 'Eraser', step: 4, size: 60, alpha: 1, note: 247 };
-export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'] };
-export const MORE = ['water', 'pencil', 'spray', 'rainbow', 'glitter'];
+export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'], C: ['crayon', 'marker'] };
+export const MORE = ['water', 'pencil', 'spray'];
+
+// Two colours are not one colour: 'rainbow' turns as the finger travels, 'glitter' is gold with stars, 'glow' is a lamp's light.
+export const GOLD = '#e8b021';
+const TURNS = 24;
+// One step round the rainbow, as '#rrggbb'.
+export function bow(hue) {
+  const part = n => {
+    const t = (n + hue / 30) % 12;
+    return Math.round(255 * (0.56 - 0.37 * Math.max(-1, Math.min(t - 3, 9 - t, 1)))).toString(16).padStart(2, '0');
+  };
+  return `#${part(0)}${part(8)}${part(4)}`;
+}
 
 const TAU = Math.PI * 2;
 const sheet = size => {
@@ -65,8 +75,28 @@ export function star(g, x, y, r, turn = 0) {
   g.fill();
 }
 
+export const GLOW = ['#fff6b8', '#ffd83d'];
+
 // Makes the stamping function for one stroke: stamp(g, x, y, dist, speed).
 export function stamper(brush, colour, k, rng) {
+  if (colour === 'glitter') return stamper(brush, GOLD, k, rng);
+  if (colour === 'glow') {
+    // A soft edge round a pale middle, all inside the brush's own size. Still: nothing blinks.
+    const s = brush.size * k, halo = soft(s, GLOW[1]);
+    return (g, x, y) => {
+      g.globalAlpha = 0.12; g.drawImage(halo, x - s / 2, y - s / 2);
+      g.globalAlpha = 1; g.fillStyle = GLOW[0]; dot(g, x, y, s * 0.28);
+    };
+  }
+  if (colour === 'rainbow') {
+    // Once round every 140 page dots, one ready-made stamp for each turn.
+    const made = [];
+    return (g, x, y, dist, speed) => {
+      const turn = Math.floor(dist / k / 140 * TURNS) % TURNS;
+      made[turn] ??= stamper(brush, bow(turn / TURNS * 360), k, rng);
+      made[turn](g, x, y, dist, speed);
+    };
+  }
   const size = brush.size * k;
   const r = size / 2;
   if (brush.id === 'crayon') {
@@ -101,9 +131,6 @@ export function stamper(brush, colour, k, rng) {
       }
       g.globalAlpha = 1;
     };
-  }
-  if (brush.id === 'rainbow') {
-    return (g, x, y, dist) => { g.fillStyle = `hsl(${(dist / k / 140 * 360) % 360} 85% 55%)`; dot(g, x, y, r); };
   }
   return (g, x, y) => { g.fillStyle = colour; dot(g, x, y, r); };
 }

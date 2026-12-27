@@ -4,11 +4,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
-import { History, TILE, Tiles, pacer } from '../coloring/js/undo.js';
+import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
 import { SETS, blankId, fresh, shelfOrder, todaysPage } from '../coloring/js/catalog.js';
 import { KINDS, readId } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
+import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
+import { Prefs } from '../coloring/js/prefs.js';
+import { EARTH, MAGIC, NIGHT, PASTEL, families, festival, isMagic, tray } from '../coloring/js/palette.js';
 import { seeded } from '../js/engine/random.js';
 
 const root = new URL('../coloring/', import.meta.url);
@@ -99,11 +102,11 @@ test('thirty strokes undo back to clean paper, and redo again', () => {
       for (let r = y; r < Math.min(h, y + b); r++) px.fill(0, (r * w + x) * 4, (r * w + Math.min(w, x + a)) * 4);
     },
   };
-  const tiles = new Tiles(ctx, w, h), past = new History(), rng = seeded(7);
+  const tiles = new Tiles({ paint: ctx }, w, h), past = new History(), rng = seeded(7);
   for (let i = 0; i < 30; i++) {
     const x = Math.floor(rng() * (w - 40)), y = Math.floor(rng() * (h - 40));
     tiles.begin();
-    tiles.touch(x, y, 40, 40);
+    tiles.touch('paint', x, y, 40, 40);
     for (let r = y; r < y + 40; r++) px.fill(i + 1, (r * w + x) * 4, (r * w + x + 40) * 4);
     const step = tiles.end();
     assert.ok(step.tiles.length <= 4 && step.tiles.every(t => t.x % TILE === 0));
@@ -116,6 +119,38 @@ test('thirty strokes undo back to clean paper, and redo again', () => {
   assert.ok(px.every(v => v === 0), 'the paper is clean');
   while (past.redo());
   assert.deepEqual(px, done);
+});
+
+test('squares are kept per layer, and one step covers both', () => {
+  const layer = fill => {
+    let word = fill;
+    return {
+      getImageData: (x, y, width, height) => ({ data: new Uint8ClampedArray(new Uint32Array(width * height).fill(word).buffer), width, height }),
+      putImageData: ({ data }) => { word = new Uint32Array(data.buffer)[0]; },
+      clearRect: () => { word = 0; },
+      get word() { return word; },
+      set word(v) { word = v; },
+    };
+  };
+  const paint = layer(5), decor = layer(0), tiles = new Tiles({ paint, decor }, 100, 100);
+  tiles.begin();
+  tiles.touch('paint', 0, 0, 10, 10);
+  tiles.touch('decor', 0, 0, 10, 10);
+  tiles.touch('decor', 2, 2, 10, 10);
+  paint.word = 8; decor.word = 9;
+  const step = tiles.end();
+  assert.equal(step.tiles.length, 2);
+  assert.ok(step.bytes < 200, 'flat squares pack small');
+  tiles.swap(step);
+  assert.deepEqual([paint.word, decor.word], [5, 0]);
+  tiles.swap(step);
+  assert.deepEqual([paint.word, decor.word], [8, 9]);
+});
+
+test('packing a square loses nothing, and busy squares are left alone', () => {
+  const words = Uint32Array.from([7, 7, 7, 7, 7, 7, 0, 0, 0, 0, 4294967295, 4294967295]);
+  assert.deepEqual(unpack(pack(words), new Uint32Array(12)), words);
+  assert.equal(pack(Uint32Array.from({ length: 40 }, (_, i) => i)), null);
 });
 
 test('a panicky run of undo taps is slowed down', () => {
@@ -159,7 +194,7 @@ test("today's page holds all day, changes daily, and suits the child", () => {
     assert.ok(new Set(days).size > 40, `${new Set(days).size} different days`);
     for (const id of days) {
       const own = pages.find(p => p.id === id);
-      assert.ok(own ? band === 'B' || own.tier === 1 : readId(id).big === (band === 'A'));
+      assert.ok(own ? band !== 'A' || own.tier === 1 : readId(id).big === (band === 'A'));
     }
   }
 });
@@ -205,4 +240,139 @@ test('nothing judges a picture, counts it or locks it', () => {
     words.push(...(f.endsWith('.html') ? [text.replace(/<[^>]+>/g, ' ')] : text.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g) ?? []));
   }
   for (const w of words) assert.doesNotMatch(w, banned);
+});
+
+test('every page says which mask shape it uses and leaves room for later parts', () => {
+  for (const { id } of pages) {
+    const page = json(`pages/${id}/page.json`);
+    assert.equal(page.maskVersion, 1, id);
+    assert.equal(typeof page.symmetric, 'boolean', id);
+    assert.ok(Array.isArray(page.slots), id);
+    assert.ok(page.regions.every(r => r.id >= 1 && r.id <= 199), `${id}: 200 to 254 stay free`);
+  }
+});
+
+test('pictures from the first version keep their owner and their paint', () => {
+  const png = { size: 5 };
+  const now = modern({ who: 'p1', id: 'p1:lion:1', pageId: 'lion', png, isFavorite: true });
+  assert.equal(now.profileId, 'p1');
+  assert.equal(now.who, undefined);
+  assert.equal(now.png, png);
+  assert.equal(now.isFavorite, true);
+  assert.deepEqual([now.slotMap, now.variantSeed], [{}, null]);
+  assert.equal(modern({ id: 'x' }).profileId, 'me', 'no owner means the guest');
+});
+
+test('making room offers the oldest pictures and never a favourite', () => {
+  const pic = (id, created, isFavorite = false) => ({ id, created, isFavorite, png: { size: BUDGET / 2 }, thumb: '' });
+  assert.deepEqual(tooMany([pic('b', 2), pic('a', 1)]), []);
+  assert.deepEqual(tooMany([pic('c', 3), pic('b', 2), pic('a', 1, true)]), ['b']);
+  assert.deepEqual(tooMany([pic('b', 2, true), pic('a', 1, true), pic('c', 3, true)]), []);
+});
+
+function shelf(start = {}) {
+  const mixes = new Map(), colours = new Map(Object.entries(start));
+  return {
+    colours, all: mixes,
+    mixes: async who => [...mixes.values()].filter(m => m.who === who),
+    keepMix: async (who, m) => { mixes.set(`${who}${m.hex}`, { ...m, who }); },
+    dropMix: async (who, hex) => { mixes.delete(`${who}${hex}`); },
+    settings: async who => colours.get(who),
+    set: async (who, v) => { colours.set(who, v); },
+  };
+}
+function disk(start = {}) {
+  const all = new Map(Object.entries(start));
+  return { getItem: k => all.get(k) ?? null, setItem: (k, v) => all.set(k, v) };
+}
+
+test('colours mixed in the first version move house once', async () => {
+  const old = disk({ 'coloring:v1:p1': JSON.stringify({ band: 'B', done: 3, mine: [paint('orange', '#ff8800')] }) });
+  const home = shelf();
+  const prefs = new Prefs(old, 'p1', false);
+  await prefs.load(home);
+  assert.deepEqual(prefs.mine.map(m => m.hex), ['#ff8800']);
+  assert.equal(home.all.size, 1);
+  assert.equal(JSON.parse(old.getItem('coloring:v1:p1')).mine, undefined);
+  assert.equal(JSON.parse(old.getItem('coloring:v1:p1')).done, 3);
+  const later = new Prefs(old, 'p1', false);
+  await later.load(home);
+  assert.equal(later.mine.length, 1);
+  const other = new Prefs(old, 'p2', false);
+  await other.load(home);
+  assert.equal(other.mine.length, 0, 'each child has their own colours');
+});
+
+test('recent colours stop at four and pinned colours at six', async () => {
+  const prefs = new Prefs(disk(), 'p1', false), home = shelf();
+  await prefs.load(home);
+  const some = [1, 2, 3, 4, 5, 6, 7].map(n => paint('red', `#00000${n}`));
+  for (const p of some) { prefs.used(p); prefs.pin(p); }
+  assert.deepEqual(prefs.recents.map(p => p.hex), ['#000007', '#000006', '#000005', '#000004']);
+  assert.equal(prefs.pinned.length, 6);
+  prefs.pin(some[6]);
+  assert.equal(prefs.pinned.length, 5);
+  assert.deepEqual(home.colours.get('p1').recents.length, 4);
+});
+
+const FESTIVE = ['halloween', 'christmas', 'diwali'];
+const everyFamily = band => [
+  ...['rainbow', 'pastel', 'earth', 'night'].map(family => tray({ band, family })),
+  ...FESTIVE.map(party => tray({ band, family: 'party', party })),
+];
+const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+const lightness = hex => {
+  const [r, g, b] = rgb(hex).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return y > 0.008856 ? 116 * Math.cbrt(y) - 16 : 903.3 * y;
+};
+
+test('the tray never holds more paints than a child that age can take in', () => {
+  const lots = Array.from({ length: 10 }, (_, i) => paint(`own ${i}`, `#12${i}4f${i}`));
+  for (const [band, most] of [['A', 8], ['B', 12], ['C', 18]]) {
+    for (const family of ['rainbow', 'pastel', 'earth', 'night']) {
+      const t = tray({ band, family, pinned: lots.slice(0, 6), recents: lots.slice(6) });
+      const all = [...t.family, ...t.magic, ...t.mine];
+      assert.ok(all.length <= most, `${band} ${family}: ${all.length}`);
+      assert.equal(new Set(all.map(p => p.hex)).size, all.length, `${band} ${family} repeats a paint`);
+    }
+  }
+});
+
+test('no paint on the tray is muddy', () => {
+  // Earth is the skin and wood family; black, white, ink and snow are clean on purpose.
+  const plain = /^(black|white|ink|snow|ghost white|brown)$/;
+  const paints = [...PASTEL, ...NIGHT, ...everyFamily('C').flatMap(t => t.family)].filter(p => !EARTH.some(e => e.hex === p.hex));
+  for (const p of paints.filter(p => !plain.test(p.name))) {
+    const [hi, lo] = [Math.max(...rgb(p.hex)), Math.min(...rgb(p.hex))];
+    assert.ok(hi - lo > 0.17, `${p.name} ${p.hex} is greyish`);
+  }
+});
+
+test('neighbouring paints can be told apart without seeing hue', () => {
+  const boxes = BOXES.map((_, box) => tray({ band: 'B', box }));
+  for (const t of [...everyFamily('B'), ...boxes]) {
+    t.family.slice(1).forEach((p, i) => {
+      const gap = Math.abs(lightness(p.hex) - lightness(t.family[i].hex));
+      assert.ok(gap >= 5, `${t.family[i].name} / ${p.name}: ${gap.toFixed(1)}`);
+    });
+  }
+});
+
+test('festival paints come and go with the festival', () => {
+  assert.equal(festival(new Date(2026, 9, 23)), null);
+  assert.equal(festival(new Date(2026, 9, 24)), 'halloween');
+  assert.equal(festival(new Date(2026, 9, 31), { spooky: false }), null);
+  assert.equal(festival(new Date(2026, 11, 26)), 'christmas');
+  assert.equal(festival(new Date(2027, 0, 8)), 'christmas');
+  assert.equal(festival(new Date(2027, 0, 9)), null);
+  assert.equal(families(new Date(2027, 5, 1)).length, 4);
+  assert.equal(families(new Date(2026, 11, 26)).at(-1).party, 'christmas');
+});
+
+test('magic paints are on every tray, and glow only comes out at night', () => {
+  for (const p of MAGIC) assert.ok(isMagic(p));
+  for (const band of ['A', 'B', 'C']) assert.ok(tray({ band }).magic.length > 0);
+  assert.ok(!tray({ band: 'C' }).magic.some(p => p.hex === 'glow'));
+  assert.ok(tray({ band: 'C', family: 'night' }).magic.some(p => p.hex === 'glow'));
 });

@@ -17,11 +17,11 @@ const DOTS = ['sun', 'fish', 'circle'];
 const base36 = n => (n >>> 0).toString(36);
 
 const kinds = spooky => KINDS.filter(k => spooky || !k.spooky);
-const suits = (page, band) => band === 'B' || page.tier === 1;
+const suits = (page, band) => band !== 'A' || page.tier === 1;
 
 /** The same page all day long, and a different one tomorrow. */
 export function todaysPage(day, band, starters = [], spooky = true) {
-  const seed = mix(day, band === 'B' ? 77 : 76);
+  const seed = mix(day, band !== 'A' ? 77 : 76);
   const rng = seeded(seed);
   const own = starters.filter(p => suits(p, band));
   if (own.length && rng() < 1 / 3) return one(rng, own).id;
@@ -44,7 +44,7 @@ export const blankId = seed => `blank-${base36(seed)}`;
 /** Starter pages in an order that changes with the seed. Simple ones come first for the youngest. */
 export function shelfOrder(starters, seed, band) {
   const mixed = shuffle(seeded(seed), [...starters]);
-  return band === 'B' ? mixed : [...mixed.filter(p => p.tier === 1), ...mixed.filter(p => p.tier !== 1)];
+  return band !== 'A' ? mixed : [...mixed.filter(p => p.tier === 1), ...mixed.filter(p => p.tier !== 1)];
 }
 
 export class Catalog {
@@ -67,7 +67,7 @@ export class Catalog {
 
   /** Everything the easel needs. Rejects when a starter's art is not here and there is no network. */
   async art(page, band) {
-    if (page.blank) return blankPaper(band === 'B' ? 'none' : DOTS[parseInt(page.id.slice(6), 36) % DOTS.length]);
+    if (page.blank) return blankPaper(band !== 'A' ? 'none' : DOTS[parseInt(page.id.slice(6), 36) % DOTS.length]);
     if (page.drawn) return build(page.id);
     const [lines, mask] = await Promise.all(['lines.webp', 'mask.png'].map(f => picture(`pages/${page.id}/${f}?v=${page.packVersion}`)));
     const { naturalWidth: w, naturalHeight: h } = mask;
