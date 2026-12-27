@@ -9,6 +9,8 @@ import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js'
 import { SETS, blankId, fresh, shelfOrder, todaysPage } from '../coloring/js/catalog.js';
 import { KINDS, readId } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
+import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
+import { Prefs } from '../coloring/js/prefs.js';
 import { seeded } from '../js/engine/random.js';
 
 const root = new URL('../coloring/', import.meta.url);
@@ -191,7 +193,7 @@ test("today's page holds all day, changes daily, and suits the child", () => {
     assert.ok(new Set(days).size > 40, `${new Set(days).size} different days`);
     for (const id of days) {
       const own = pages.find(p => p.id === id);
-      assert.ok(own ? band === 'B' || own.tier === 1 : readId(id).big === (band === 'A'));
+      assert.ok(own ? band !== 'A' || own.tier === 1 : readId(id).big === (band === 'A'));
     }
   }
 });
@@ -237,4 +239,77 @@ test('nothing judges a picture, counts it or locks it', () => {
     words.push(...(f.endsWith('.html') ? [text.replace(/<[^>]+>/g, ' ')] : text.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g) ?? []));
   }
   for (const w of words) assert.doesNotMatch(w, banned);
+});
+
+test('every page says which mask shape it uses and leaves room for later parts', () => {
+  for (const { id } of pages) {
+    const page = json(`pages/${id}/page.json`);
+    assert.equal(page.maskVersion, 1, id);
+    assert.equal(typeof page.symmetric, 'boolean', id);
+    assert.ok(Array.isArray(page.slots), id);
+    assert.ok(page.regions.every(r => r.id >= 1 && r.id <= 199), `${id}: 200 to 254 stay free`);
+  }
+});
+
+test('pictures from the first version keep their owner and their paint', () => {
+  const png = { size: 5 };
+  const now = modern({ who: 'p1', id: 'p1:lion:1', pageId: 'lion', png, isFavorite: true });
+  assert.equal(now.profileId, 'p1');
+  assert.equal(now.who, undefined);
+  assert.equal(now.png, png);
+  assert.equal(now.isFavorite, true);
+  assert.deepEqual([now.slotMap, now.variantSeed], [{}, null]);
+  assert.equal(modern({ id: 'x' }).profileId, 'me', 'no owner means the guest');
+});
+
+test('making room offers the oldest pictures and never a favourite', () => {
+  const pic = (id, created, isFavorite = false) => ({ id, created, isFavorite, png: { size: BUDGET / 2 }, thumb: '' });
+  assert.deepEqual(tooMany([pic('b', 2), pic('a', 1)]), []);
+  assert.deepEqual(tooMany([pic('c', 3), pic('b', 2), pic('a', 1, true)]), ['b']);
+  assert.deepEqual(tooMany([pic('b', 2, true), pic('a', 1, true), pic('c', 3, true)]), []);
+});
+
+function shelf(start = {}) {
+  const mixes = new Map(), colours = new Map(Object.entries(start));
+  return {
+    colours, all: mixes,
+    mixes: async who => [...mixes.values()].filter(m => m.who === who),
+    keepMix: async (who, m) => { mixes.set(`${who}${m.hex}`, { ...m, who }); },
+    dropMix: async (who, hex) => { mixes.delete(`${who}${hex}`); },
+    settings: async who => colours.get(who),
+    set: async (who, v) => { colours.set(who, v); },
+  };
+}
+function disk(start = {}) {
+  const all = new Map(Object.entries(start));
+  return { getItem: k => all.get(k) ?? null, setItem: (k, v) => all.set(k, v) };
+}
+
+test('colours mixed in the first version move house once', async () => {
+  const old = disk({ 'coloring:v1:p1': JSON.stringify({ band: 'B', done: 3, mine: [paint('orange', '#ff8800')] }) });
+  const home = shelf();
+  const prefs = new Prefs(old, 'p1', false);
+  await prefs.load(home);
+  assert.deepEqual(prefs.mine.map(m => m.hex), ['#ff8800']);
+  assert.equal(home.all.size, 1);
+  assert.equal(JSON.parse(old.getItem('coloring:v1:p1')).mine, undefined);
+  assert.equal(JSON.parse(old.getItem('coloring:v1:p1')).done, 3);
+  const later = new Prefs(old, 'p1', false);
+  await later.load(home);
+  assert.equal(later.mine.length, 1);
+  const other = new Prefs(old, 'p2', false);
+  await other.load(home);
+  assert.equal(other.mine.length, 0, 'each child has their own colours');
+});
+
+test('recent colours stop at four and pinned colours at six', async () => {
+  const prefs = new Prefs(disk(), 'p1', false), home = shelf();
+  await prefs.load(home);
+  const some = [1, 2, 3, 4, 5, 6, 7].map(n => paint('red', `#00000${n}`));
+  for (const p of some) { prefs.used(p); prefs.pin(p); }
+  assert.deepEqual(prefs.recents.map(p => p.hex), ['#000007', '#000006', '#000005', '#000004']);
+  assert.equal(prefs.pinned.length, 6);
+  prefs.pin(some[6]);
+  assert.equal(prefs.pinned.length, 5);
+  assert.deepEqual(home.colours.get('p1').recents.length, 4);
 });

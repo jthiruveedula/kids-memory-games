@@ -56,3 +56,14 @@ export async function hang(canvas, blob) {
   canvas.getContext('2d').drawImage(bmp, 0, 0);
   bmp.close();
 }
+
+/** Saves a framed picture outside the browser. A page kept in lighter detail says so in its name. */
+export function download(a) {
+  return new Promise(done => {
+    const reader = new FileReader();
+    const name = `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${a.lowRes ? '-lighter-copy' : ''}.png`;
+    reader.onload = () => { h('a', { href: reader.result, download: name }).click(); done(); };
+    reader.onerror = () => done();
+    reader.readAsDataURL(a.png);
+  });
+}

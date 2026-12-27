@@ -9,7 +9,7 @@ export const BRUSHES = {
   spray: { id: 'spray', say: 'Spray', step: 14, size: 72, alpha: 1, note: 294 },
 };
 export const ERASER = { id: 'eraser', say: 'Eraser', step: 4, size: 60, alpha: 1, note: 247 };
-export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'] };
+export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'], C: ['crayon', 'marker'] };
 export const MORE = ['water', 'pencil', 'spray'];
 
 // Two colours are not one colour: 'rainbow' turns as the finger travels, 'glitter' is gold with stars.

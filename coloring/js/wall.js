@@ -1,7 +1,7 @@
 // A child's own gallery: one framed picture to a row, newest first.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
 import { icon } from './icons.js';
-import { hang, house, sheet } from './parts.js';
+import { download, hang, house, sheet } from './parts.js';
 
 export function gallery(app, scope) {
   const wall = h('div', { class: 'wall' });
@@ -24,19 +24,19 @@ export function gallery(app, scope) {
     const view = h('canvas', { role: 'img', 'aria-label': a.title });
     sheet(scope, el, a.title, (sc, close) => {
       hang(view, a.png).catch(() => view.replaceWith(h('img', { src: a.thumb, alt: a.title })));
+      const heart = button(sc, { class: 'big heart', 'aria-label': 'A favourite', 'aria-pressed': String(a.isFavorite) }, b => {
+        a.isFavorite = !a.isFavorite;
+        b.setAttribute('aria-pressed', String(a.isFavorite));
+        app.audio.tap();
+        app.gallery.like(a.id, a.isFavorite).catch(e => console.warn(e));
+      }, icon('heart'));
       const tools = h('div', { class: 'row' }, hold(sc, { class: 'btn quiet' }, 3000, () => {
         tools.replaceChildren(
           button(sc, { class: 'btn' }, () => download(a), 'Save a copy'),
           button(sc, { class: 'btn quiet' }, async () => { try { await app.gallery.remove(a.id); } catch (e) { console.warn(e); } close(); load(); }, pic('trash'), 'Take down'));
       }, pic('lock'), 'Grown-ups: hold'));
-      return [h('div', { class: 'framed' }, view), h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back'))), tools];
+      return [h('div', { class: 'framed' }, view), h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart), tools];
     });
   }
   return { el, title: 'My Pictures', ready: load };
-}
-
-function download(a) {
-  const reader = new FileReader();
-  reader.onload = () => h('a', { href: reader.result, download: `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png` }).click();
-  reader.readAsDataURL(a.png);
 }

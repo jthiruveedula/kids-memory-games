@@ -40,7 +40,7 @@ export function pick(app, scope) {
 
   const today = meta(todaysPage(dayOf(), band, starters, spooky));
   const surprise = button(scope, { class: 'card surprise', 'aria-label': 'Surprise me!' }, () => {
-    const pool = [...fresh(mix(roll, Math.floor(Math.random() * 1e6)), band, { spooky }), ...starters.filter(p => band === 'B' || p.tier === 1).map(p => p.id)];
+    const pool = [...fresh(mix(roll, Math.floor(Math.random() * 1e6)), band, { spooky }), ...starters.filter(p => band !== 'A' || p.tier === 1).map(p => p.id)];
     const page = meta(one(Math.random, pool));
     app.audio.good(); app.say(page.say);
     app.go(`page/${page.id}`);

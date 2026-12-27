@@ -16,7 +16,7 @@ const WHITE = paint('white', '#ffffff');
 
 export function painting(app, scope, page) {
   const { prefs, audio, gallery } = app;
-  const big = prefs.band === 'B';
+  const big = prefs.band !== 'A';
   const rng = Math.random;
   const words = [...page.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   let boxAt = Math.floor(seeded(mix(dayOf(), words))() * BOXES.length);
@@ -36,6 +36,7 @@ export function painting(app, scope, page) {
   const easel = new Easel(box, {
     touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; },
     start() { stir(); },
+    slow() { app.light = true; },     // the next page opens on lighter paper
     end() { noticer.did('stroke'); },
     fill(id, hex) { if (hex) { audio.tone(420, .16, { slide: .6, gain: .12 }); noticer.did('fill'); } else if (hex === null) audio.soft(); },
     change() { dirty = true; framedSame = false; stir(); buttons(); saveSoon(); },
@@ -47,6 +48,7 @@ export function painting(app, scope, page) {
     },
   }, rng);
   easel.stage = prefs.stage;
+  easel.light = Boolean(app.light);
 
   function stir() { last = performance.now(); }
 
@@ -206,7 +208,7 @@ export function painting(app, scope, page) {
     if (!framedSame) {
       try {
         const png = await new Promise((ok, no) => shot.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
-        await gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, thumb: easel.picture(320).toDataURL('image/webp', .8) });
+        await gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: easel.lowRes, thumb: easel.picture(320).toDataURL('image/webp', .8) });
         clearTimeout(saveTimer); dirty = false; framedSame = true;
         await saving;
         await gallery.forget(app.who, page.id);

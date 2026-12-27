@@ -129,6 +129,7 @@
 /* Gallery */
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); align-items: start; gap: var(--s-5); }
 .wall > .lost, .wall > .btn { grid-column: 1 / -1; justify-self: center; }
+.heart[aria-pressed="true"] { color: var(--c-action); }
 .framed-row { width: 100%; padding: 0; border: 0; background: none; color: var(--c-ink); text-align: center; }
 .framed-row .card-name { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
 

@@ -61,7 +61,7 @@ export class Noticer {
 // Offers a frame after a good while, at most twice a picture, and never closes anything.
 export class FrameAsk {
   #left = 2; #at;
-  constructor(band, now) { this.#at = now + (band === 'B' ? 8 : 4) * 6e4; }
+  constructor(band, now) { this.#at = now + (band !== 'A' ? 8 : 4) * 6e4; }
   due(now) {
     if (this.#left < 1 || now < this.#at) return false;
     this.#left--;

@@ -1,11 +1,14 @@
-// Pictures kept on this device only. Each child has their own shelf: every record carries a `who`.
-const NAME = 'kids-coloring', VERSION = 1;
-export const BUDGET = 50e6;
+// Pictures kept on this device only. Every record carries a `profileId`, so each child has their own
+// shelf, their own unfinished pages, their own mixed colours and their own recent colours.
+// Whoever plays without a profile is the guest, who has a record like anyone else.
+const NAME = 'kids-coloring', VERSION = 2, PATIENCE = 4000;
+export const GUEST = 'me';
+export const BUDGET = 50e6;   // past this, grown-ups are asked to make room. Saving never stops.
 
 const wait = req => new Promise((yes, no) => { req.onsuccess = () => yes(req.result); req.onerror = () => no(req.error); });
-const weigh = a => (a.png?.size ?? 0) + (a.thumb?.length ?? 0);
+export const weigh = a => (a.png?.size ?? 0) + (a.thumb?.length ?? 0);
 
-// Which saved pictures must go so the rest fit: oldest first, favourites never.
+// The pictures a grown-up is offered to copy and clear: oldest first, favourites never.
 export function tooMany(list, budget = BUDGET) {
   let total = list.reduce((n, a) => n + weigh(a), 0);
   const out = [];
@@ -18,58 +21,130 @@ export function tooMany(list, budget = BUDGET) {
   return out;
 }
 
+/** A version 1 picture or unfinished page, in today's shape. */
+export function modern({ who, ...old }) {
+  return { slotMap: {}, variantSeed: null, lowRes: false, ...old, profileId: old.profileId ?? who ?? GUEST };
+}
+function unfinishedShape(old) {
+  const { id, ...rest } = modern(old);
+  return rest;
+}
+
+// Runs inside the browser's own upgrade transaction: either all of it happens or none of it does.
+function upgrade(db, tx, from) {
+  const wip = () => db.createObjectStore('workInProgress', { keyPath: ['profileId', 'pageId'] }).createIndex('byProfile', 'profileId');
+  if (from < 1) {
+    const art = db.createObjectStore('artworks', { keyPath: 'id' });
+    art.createIndex('byCreated', 'created');
+    art.createIndex('byPage', 'pageId');
+    art.createIndex('byProfile', 'profileId');
+    wip();
+  } else if (from < 2) {
+    const art = tx.objectStore('artworks');
+    art.createIndex('byProfile', 'profileId');
+    art.deleteIndex('byWho');
+    art.openCursor().onsuccess = e => {
+      const at = e.target.result;
+      if (at) { at.update(modern(at.value)); at.continue(); }
+    };
+    tx.objectStore('workInProgress').getAll().onsuccess = e => {
+      db.deleteObjectStore('workInProgress');
+      wip();
+      const store = tx.objectStore('workInProgress');
+      for (const old of e.target.result) store.put(unfinishedShape(old));
+    };
+  }
+  if (from < 2) {
+    db.createObjectStore('profiles', { keyPath: 'id' });
+    db.createObjectStore('mixes', { keyPath: ['profileId', 'hex'] }).createIndex('byProfile', 'profileId');
+    db.createObjectStore('settings', { keyPath: 'profileId' });
+  }
+}
+
 export class Gallery {
   #db;
   constructor(factory = globalThis.indexedDB) {
     this.#db = new Promise((yes, no) => {
       const req = factory.open(NAME, VERSION);
-      req.onupgradeneeded = () => {
-        const art = req.result.createObjectStore('artworks', { keyPath: 'id' });
-        art.createIndex('byCreated', 'created');
-        art.createIndex('byPage', 'pageId');
-        art.createIndex('byWho', 'who');
-        const wip = req.result.createObjectStore('workInProgress', { keyPath: 'id' });
-        wip.createIndex('byWho', 'who');
+      req.onupgradeneeded = e => upgrade(req.result, req.transaction, e.oldVersion);
+      req.onsuccess = () => {
+        // A newer version of the site in another tab may need the room.
+        req.result.onversionchange = () => req.result.close();
+        yes(req.result);
       };
-      req.onsuccess = () => yes(req.result);
       req.onerror = () => no(req.error);
-      req.onblocked = () => no(new Error('blocked'));
+      // An older tab may hold the pictures for a while. The upgrade goes ahead when it closes.
     });
     // Private windows may refuse storage. Painting still works; pictures just are not kept.
     this.#db.catch(() => {});
   }
 
-  async #store(name, mode = 'readonly') { return (await this.#db).transaction(name, mode).objectStore(name); }
+  async #open() {
+    let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('storage is busy')), PATIENCE); });
+    try { return await Promise.race([this.#db, late]); } finally { clearTimeout(timer); }
+  }
+  async #store(name, mode = 'readonly') { return (await this.#open()).transaction(name, mode).objectStore(name); }
   async #mine(name, who) {
-    try { return await wait((await this.#store(name)).index('byWho').getAll(who)); } catch { return []; }
+    try { return await wait((await this.#store(name)).index('byProfile').getAll(who)); } catch { return []; }
+  }
+  async #get(name, key) {
+    try { return await wait((await this.#store(name)).get(key)); } catch { return undefined; }
   }
 
   async pictures(who) { return (await this.#mine('artworks', who)).sort((a, b) => b.created - a.created); }
-  async frame({ who, pageId, title, png, thumb }) {
+  async frame({ who, pageId, title, png, thumb, lowRes = false, slotMap = {}, variantSeed = null }) {
     const created = Date.now();
-    const art = { id: `${who}:${pageId}:${created}`, who, pageId, title, png, thumb, created, isFavorite: false };
+    const art = { id: `${who}:${pageId}:${created}`, profileId: who, pageId, title, png, thumb, created, isFavorite: false, lowRes, slotMap, variantSeed };
     await wait((await this.#store('artworks', 'readwrite')).add(art));
-    const all = await wait((await this.#store('artworks')).getAll());
-    const store = await this.#store('artworks', 'readwrite');
-    for (const id of tooMany(all)) if (id !== art.id) store.delete(id);
     return art;
   }
+  /** Whether a picture really is on the shelf, picture and all. */
+  async has(id) { return Boolean((await this.#get('artworks', id))?.png?.size); }
   async like(id, yes) {
     const store = await this.#store('artworks', 'readwrite');
     const art = await wait(store.get(id));
     if (art) await wait(store.put({ ...art, isFavorite: yes }));
   }
   async remove(id) { await wait((await this.#store('artworks', 'readwrite')).delete(id)); }
+  /** Everything on this device, for grown-ups: how much room it takes and which pictures could go. */
+  async room(budget = BUDGET) {
+    try {
+      const all = await wait((await this.#store('artworks')).getAll());
+      const out = new Set(tooMany(all, budget));
+      return { bytes: all.reduce((n, a) => n + weigh(a), 0), extra: all.filter(a => out.has(a.id)) };
+    } catch { return { bytes: 0, extra: [] }; }
+  }
 
   async unfinished(who) { return (await this.#mine('workInProgress', who)).sort((a, b) => b.touched - a.touched); }
-  async started(who, pageId) {
-    try { return await wait((await this.#store('workInProgress')).get(`${who}:${pageId}`)); } catch { return undefined; }
-  }
-  // work: { pageId, title, packVersion, fills, paint, thumb }
+  started(who, pageId) { return this.#get('workInProgress', [who, pageId]); }
+  // work: { pageId, title, packVersion, regions, paint, decor, lowRes, thumb }
   async keep(who, work) {
-    await wait((await this.#store('workInProgress', 'readwrite')).put({ ...work, id: `${who}:${work.pageId}`, who, touched: Date.now() }));
+    await wait((await this.#store('workInProgress', 'readwrite')).put({ slotMap: {}, variantSeed: null, ...work, profileId: who, touched: Date.now() }));
   }
   async forget(who, pageId) {
-    try { await wait((await this.#store('workInProgress', 'readwrite')).delete(`${who}:${pageId}`)); } catch { /* nothing was kept */ }
+    try { await wait((await this.#store('workInProgress', 'readwrite')).delete([who, pageId])); } catch { /* nothing was kept */ }
   }
+
+  async mixes(who) { return (await this.#mine('mixes', who)).sort((a, b) => a.at - b.at); }
+  async keepMix(who, { name, hex, mixed, at = Date.now() }) {
+    await wait((await this.#store('mixes', 'readwrite')).put({ profileId: who, hex, name, mixed, at }));
+  }
+  async dropMix(who, hex) { await wait((await this.#store('mixes', 'readwrite')).delete([who, hex])); }
+
+  settings(who) { return this.#get('settings', who); }
+  async set(who, values) { await wait((await this.#store('settings', 'readwrite')).put({ ...values, profileId: who })); }
+
+  /** Writes down who is painting. What is already known about them stays unless it is given again. */
+  async meet(profile) {
+    const store = await this.#store('profiles', 'readwrite');
+    const known = await wait(store.get(profile.id));
+    const blank = { name: '', birthdate: null, avatarId: null, bandOverride: null };
+    await wait(store.put({ ...blank, ...known, ...profile }));
+  }
+}
+
+/** Asks the browser not to tidy the pictures away. It may say no. */
+export async function settle(storage = globalThis.navigator?.storage) {
+  try { return await storage?.persisted?.() || await storage?.persist?.() || false; } catch { return false; }
 }
