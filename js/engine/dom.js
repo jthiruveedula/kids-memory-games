@@ -109,3 +109,13 @@ export function touch(kind) {
   if (!BUZZ[kind] || classList.contains('calm') || classList.contains('still')) return;
   try { navigator.vibrate?.(BUZZ[kind]); } catch { /* a buzz is only ever an extra */ }
 }
+
+// A looping friend that has scrolled out of sight rests until it is back.
+export function restUnseen(view, scope) {
+  if (!('IntersectionObserver' in globalThis)) return;
+  const io = new IntersectionObserver(seen => {
+    for (const e of seen) e.target.classList.toggle('unseen', !e.isIntersecting);
+  });
+  for (const el of view.querySelectorAll('.sleeper-art, .bob, svg:has(.pip-lid)')) io.observe(el);
+  scope.add(() => io.disconnect());
+}
