@@ -1,5 +1,5 @@
 // The question only a grown-up can answer. Everything that belongs to parents opens through it:
-// settings, choosing another child, and the same doors in Colouring.
+// settings, taking a player or a picture away, and the same doors in Colouring. Choosing who plays and an age never does.
 import { button, h } from './engine/dom.js';
 
 export function gate(body, scope, open) {

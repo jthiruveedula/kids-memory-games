@@ -1,6 +1,6 @@
 // The way in. Always the same three choices, so it is soon known by heart.
 import { button, h, hold, pic } from '../../js/engine/dom.js';
-import { gate } from '../../js/gate.js';
+import { agePicker, HOW_OLD } from '../../js/ages.js';
 import { AVATARS } from '../../js/engine/store.js';
 import { dayOf } from '../../js/today.js';
 import { allowed, blankId, todaysPage } from './catalog.js';
@@ -39,12 +39,12 @@ export function hello(app, scope) {
 }
 
 // Nobody chosen yet: ask by picture and voice before anything is kept, so work does not pile up on a
-// shelf that everyone shares. The tick, the backdrop and Escape all take the first picture.
+// shelf that everyone shares. A picture, then an age; the backdrop and Escape leave the gentlest pages.
 export function whoFirst(app, scope, host) {
   if (app.store.profile) return;
-  const choose = async avatar => {
+  const choose = async (avatar, size = 'two') => {
     if (app.store.profile) return;
-    const id = app.store.create({ name: 'Explorer', avatar, size: 'two' });
+    const id = app.store.create({ name: 'Explorer', avatar, size });
     // Anything painted before anyone was chosen goes to this painter, tool settings included.
     try {
       const saved = app.disk.getItem(`coloring:v1:${app.who}`);
@@ -56,21 +56,28 @@ export function whoFirst(app, scope, host) {
   };
   app.say('Who is painting? Tap your picture!');
   sheet(scope, host, 'Who is painting?', (sc, close) => {
-    const pick = avatar => { close(); app.audio.tap(); choose(avatar); };
-    return [h('h2', {}, 'Who is painting?'),
+    const body = h('div', { class: 'grown' });
+    const pick = avatar => {
+      app.audio.tap();
+      app.say(HOW_OLD);
+      body.replaceChildren(h('h2', {}, HOW_OLD), agePicker(sc, size => { close(); app.audio.tap(); choose(avatar, size); }));
+      body.querySelector('button').focus();
+    };
+    body.append(h('h2', {}, 'Who is painting?'),
       h('div', { class: 'options faces' }, AVATARS.map(a => button(sc, { class: 'face', 'aria-label': a }, () => pick(a), pic(a)))),
-      button(sc, { class: 'big done', 'aria-label': 'Just paint' }, () => pick(AVATARS[0]), pic('check'))];
+      button(sc, { class: 'big done', 'aria-label': 'Just paint' }, () => pick(AVATARS[0]), pic('check')));
+    return [body];
   }, { cls: 'settings', leave: () => choose(AVATARS[0]) });
 }
 
-// Only the child who is painting shows. Choosing another is for a grown-up.
+// Only the child who is painting shows. Holding brings the others, so a stray tap changes nothing.
 function faces(app, scope, host) {
   const all = app.store.profiles;
   if (all.length < 2) return h('span', { class: 'gap' });
   const mine = all.find(p => p.id === app.who);
   return h('div', { class: 'faces', role: 'group', 'aria-label': 'Who is painting?' },
     mine ? face(app, scope, mine) : null,
-    hold(scope, { class: 'face swap', 'aria-label': 'Grown-ups: press and hold for three seconds to change who is painting' }, 3000,
+    hold(scope, { class: 'face swap', 'aria-label': 'Press and hold to change who is painting' }, 800,
       () => others(app, scope, host()), 'Swap'));
 }
 
@@ -83,9 +90,8 @@ const face = (app, scope, p, then) => button(scope, { class: 'face', 'aria-label
 
 function others(app, scope, host) {
   sheet(scope, host, 'Who is painting?', (sc, close) => {
-    const body = h('div', { class: 'grown' });
-    gate(body, sc, () => body.replaceChildren(h('div', { class: 'options' }, app.store.profiles.map(p =>
-      face(app, sc, p, () => { close(); app.store.select(p.id); app.meet(); app.go(''); })))));
+    const body = h('div', { class: 'options' }, app.store.profiles.map(p =>
+      face(app, sc, p, () => { close(); app.store.select(p.id); app.meet(); app.go(''); })));
     return [h('h2', {}, 'Who is painting?'), body, button(sc, { class: 'btn quiet' }, close, 'Close')];
   }, { cls: 'settings' });
 }

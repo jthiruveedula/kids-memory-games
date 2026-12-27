@@ -98,7 +98,6 @@ const SPOT_ART = {
     place('moth', 2, -28, 0.740) + place('flower', -54, 2, 0.320) + place('flower', 54, 8, 0.260),
 };
 
-const PUFF = 'M-52 10C-70 10-68-12-48-10C-46-28-16-32-6-16C8-30 34-24 34-8C62-12 66 10 46 10Z';
 // Oona asleep on the night sea, for the goodnight page.
 export const sleepingOona = () => `<svg class="art sleeper" viewBox="0 0 400 260" aria-hidden="true" focusable="false">${
   oona(200, 150, 1.5, { eye: 'closed' })}${zed(296, 84, 1.6)}${zed(326, 52, 2.2)}${L('foam', 'M30 222q30-16 60 0t60 0t60 0t60 0t60 0t60 0', 7)}</svg>`;
@@ -106,26 +105,7 @@ export const sleepingOona = () => `<svg class="art sleeper" viewBox="0 0 400 260
 // One place on its own, for a picture tile.
 export const spotArt = id => `<svg class="art spot-pic" viewBox="-75 -75 150 145" aria-hidden="true" focusable="false">${SPOT_ART[id]()}</svg>`;
 
-function spot(id, [x, y], s, foggy) {
-  return `<g class="spot spot-${id}${foggy ? ' is-foggy' : ''}" transform="translate(${x} ${y}) scale(${s})">` +
-    `<g class="fog-back">${G('translate(0 6) scale(1.350 1.900)', P('foam', PUFF))}</g>` +
-    `<g class="spot-art"><g class="bob">${SPOT_ART[id]()}</g></g>` +
-    `<g class="fog">${at(-18, 34, 1, P('foam', PUFF))}${at(30, 8, 0.800, P('foam', PUFF))}${zed(32, -34, 1.200)}${zed(50, -54, 1.700)}</g></g>`;
-}
-
 // ---------------------------------------------------------------- map
-export const MAP = { land: [1240, 760], port: [400, 720] };
-export const SPOTS = {
-  shells: { land: [285, 425], port: [112, 492] },
-  frogs: { land: [368, 250], port: [288, 408] },
-  fireflies: { land: [550, 182], port: [112, 130] },
-  magpie: { land: [736, 196], port: [288, 160] },
-  bridge: { land: [908, 280], port: [112, 250] },
-  crab: { land: [470, 430], port: [288, 530] },
-  bottles: { land: [848, 432], port: [112, 372] },
-  moth: { land: [662, 410], port: [288, 284] },
-};
-
 // Oona on the map, in landscape coordinates. The eye sits at (170,470).
 function mapWhale() {
   const lid = 'M-30-26H30V6Q0 46-30 6Z';
@@ -140,9 +120,6 @@ function mapWhale() {
     P('sky', 'M116 392C112 366 96 350 78 356C66 360 62 346 76 338C96 328 114 342 120 360C126 342 144 328 164 338C178 346 174 360 162 356C144 350 128 366 124 392Z') +
     C('sky', 66, 376, 7) + C('sky', 176, 374, 7);
 }
-
-const trail = pts => `<path class="s-sand" d="M${pts.join('L')}" fill="none" stroke-width="9" stroke-linecap="round" stroke-dasharray="2 22"/>`;
-const ORDER = ['shells', 'frogs', 'fireflies', 'magpie', 'bridge', 'bottles', 'moth', 'crab'];
 
 function landscape() {
   return `<rect class="sc-sky-top" x="-3000" y="-3000" width="7240" height="3480"/>` +
@@ -159,39 +136,18 @@ function landscape() {
     P('leaf', 'M226 414C224 340 300 306 382 318C440 258 560 264 622 306C692 250 800 250 858 312C928 296 984 344 978 414C970 466 936 472 908 458C876 488 832 484 806 464C768 492 724 488 692 468C654 498 598 494 566 470C530 492 476 492 448 468C412 494 356 488 332 462C290 480 232 466 226 414Z') +
     many([[300, 320, 0.700], [462, 190, 0.800], [640, 160, 0.900], [690, 290, 0.620], [462, 310, 0.660], [820, 190, 0.720], [952, 380, 0.600], [590, 300, 0.500], [375, 370, 0.500], [755, 370, 0.640]], (x, y, s) => place('tree', x, y, s)) +
     many([[560, 440, 0.400], [760, 455, 0.300], [240, 385, 0.450]], (x, y, s) => place('rock', x, y, s)) +
-    many([[380, 420, 0.240], [590, 360, 0.220], [930, 440, 0.260], [810, 345, 0.200]], (x, y, s) => place('flower', x, y, s)) +
-    trail(ORDER.map(id => SPOTS[id].land.join(' ')));
+    many([[380, 420, 0.240], [590, 360, 0.220], [930, 440, 0.260], [810, 345, 0.200]], (x, y, s) => place('flower', x, y, s));
 }
 
-function portrait() {
-  return `<rect class="sc-sky-top" x="-3000" y="-3000" width="6400" height="3420"/>` +
-    C('amber', 200, 170, 205) + C('sun', 200, 170, 165) +
-    K('sky-low', wave(300, 24, 320, -3000, 3400, 560)) +
-    cloud(20, 80, 0.800) + cloud(385, 260, 0.700) + cloud(372, 50, 0.500) +
-    P('pink', 'M-3000 560V500C-100 470-40 420 40 450C90 470 120 560 200 560ZM260 560C310 520 330 450 390 460C440 468 500 520 3400 500V560Z') +
-    K('sea', wave(548, 7, 90, -3000, 3400, 3000)) +
-    G('translate(-16 512) scale(0.330)', mapWhale()) +
-    G('translate(0 -22)', P('moss', 'M40 624C36 540 58 480 46 420C30 350 70 300 56 230C46 170 66 100 108 96C136 90 150 40 196 36C244 36 252 92 290 100C338 104 356 170 340 230C330 300 376 340 356 410C340 480 368 560 362 624Z') +
-    P('leaf', 'M40 624C50 520 30 460 70 430C60 350 100 320 160 326C180 250 260 244 300 300C356 300 366 370 340 420C378 470 362 560 362 624Z') +
-    P('moss', 'M44 624C40 560 66 520 112 524C150 462 232 466 262 514C318 496 366 540 358 624Z') +
-    P('sand', 'M36 616C66 596 104 612 140 604C184 594 224 614 272 602C312 594 340 610 368 612C364 644 334 646 316 632C298 654 260 652 242 634C220 658 180 654 162 634C142 654 104 652 86 632C68 648 38 640 36 616Z')) +
-    many([[200, 96, 0.640], [262, 236, 0.500], [120, 200, 0.480], [200, 330, 0.560], [205, 452, 0.500], [52, 310, 0.420], [350, 345, 0.420], [200, 575, 0.700], [345, 588, 0.460], [46, 580, 0.460]], (x, y, s) => place('tree', x, y, s)) +
-    many([[215, 190, 0.200], [190, 400, 0.240], [185, 520, 0.200]], (x, y, s) => place('flower', x, y, s)) +
-    trail(['shells', 'crab', 'frogs', 'bottles', 'bridge', 'moth', 'magpie', 'fireflies']
-      .sort((a, b) => SPOTS[b].port[1] - SPOTS[a].port[1]).map(id => SPOTS[id].port.join(' ')));
-}
-
-export function mapScene(isPortrait = false, { eye = 3, foggy = [] } = {}) {
-  const key = isPortrait ? 'port' : 'land';
-  const [w, h] = MAP[key];
-  const spots = Object.entries(SPOTS).map(([id, p]) => spot(id, p[key], isPortrait ? 0.780 : 1, foggy.includes(id))).join('');
-  const front = isPortrait
-    ? K('sea2', wave(690, 7, 80, -3000, 3400, 3000)) + K('sea', wave(712, 6, 100, -3040, 3400, 3000))
-    : K('sea2', wave(596, 14, 170, -3000, 4240, 3000)) + K('sea', wave(668, 12, 210, -3070, 4240, 3000)) +
-      K('sea2', wave(722, 12, 180, -3020, 4240, 3000)) + L('sky', 'M120 640q18-10 36 0M900 650q18-10 36 0M560 700q18-10 36 0', 6) +
-      at(1150, 600, 1, `<g class="bob">${place('boat', 0, 0, 0.800)}</g>`);
-  return `<svg class="map-art eye-${Math.min(3, Math.max(0, eye | 0))}" viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">` +
-    (isPortrait ? portrait() : landscape()) + front + spots + '</svg>';
+// The cover: Oona, large and close, with no places on her. The window's shape chooses how much of her shows.
+const COVER = { port: '40 70 760 700', land: '40 -110 1200 810', low: '40 70 1200 640' };
+export const HOLE = [122, 340]; // where her spout leaves the water
+export const coverShape = (w, h) => (w < h * 1.1 ? 'port' : h <= 520 ? 'low' : 'land');
+export function coverScene(shape = 'land', { eye = 0 } = {}) {
+  const front = K('sea2', wave(596, 14, 170, -3000, 4240, 3000)) + K('sea', wave(668, 12, 210, -3070, 4240, 3000)) +
+    K('sea2', wave(722, 12, 180, -3020, 4240, 3000)) + L('sky', 'M120 640q18-10 36 0M900 650q18-10 36 0M560 700q18-10 36 0', 6);
+  return `<svg class="map-art cover-art eye-${Math.min(3, Math.max(0, eye | 0))}" viewBox="${COVER[shape]}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">` +
+    landscape() + '<g class="spout"></g>' + front + '</svg>';
 }
 
 // ---------------------------------------------------------------- story pages (400x260)

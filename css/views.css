@@ -64,6 +64,9 @@
 .player[aria-pressed="true"] { border-color: var(--c-action); }
 .player .pic { width: 64px; height: 64px; }
 .player-name { font-weight: 700; font-size: var(--t-m); }
+.players { align-items: stretch; }
+.new-player { border-style: dashed; border-color: var(--c-ink-soft); }
+.plus { display: grid; place-items: center; width: 64px; height: 64px; font-size: var(--t-xxl); font-weight: 700; line-height: 1; color: var(--c-action); }
 @media (hover: hover) { .player:hover { translate: 0 -2px; } }
 
 /* book */
