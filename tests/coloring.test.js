@@ -11,6 +11,8 @@ import { KINDS, drawnId, readId, sketch } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, modern, tooMany } from '../coloring/js/gallery.js';
 import { Prefs } from '../coloring/js/prefs.js';
+import { BOX, MODELS, REACH, SEEN, VIEWS, picture, reach, share, view } from '../coloring/js/models.js';
+import { clean, homeward, isTap, nextView } from '../coloring/js/turn.js';
 import { EARTH, MAGIC, NIGHT, PASTEL, families, festival, isMagic, tray } from '../coloring/js/palette.js';
 import { seeded } from '../js/engine/random.js';
 
@@ -390,4 +392,79 @@ test('magic paints are on every tray, and glow only comes out at night', () => {
   for (const band of ['A', 'B', 'C']) assert.ok(tray({ band }).magic.length > 0);
   assert.ok(!tray({ band: 'C' }).magic.some(p => p.hex === 'glow'));
   assert.ok(tray({ band: 'C', family: 'night' }).magic.some(p => p.hex === 'glow'));
+});
+
+// Turning a friend round
+const friends = Object.values(MODELS);
+const seenIn = (m, v) => [...picture(m, v, {}).matchAll(/data-part="([^"]+)"/g)].map(x => x[1]);
+const fills = (m, v, coat) => [...picture(m, v, coat).matchAll(/<g class="part"[^>]*>/g)].map(([tag]) => [tag.match(/data-part="([^"]+)"/)[1], tag.match(/fill="([^"]+)"/)[1]]);
+
+test('every part of a friend can be found by turning it', () => {
+  assert.equal(friends.length, 2);
+  for (const m of friends) {
+    const seen = new Set(VIEWS.flatMap(v => seenIn(m, v)));
+    assert.deepEqual([...seen].sort(), Object.keys(m.parts).sort());
+    assert.ok(Object.keys(m.parts).length <= 10);
+  }
+});
+
+test('the youngest get five big pieces, all in sight on the first side', () => {
+  for (const m of friends) {
+    const groups = Object.values(m.simple), hero = seenIn(m, 'hero');
+    assert.equal(groups.length, 5);
+    for (const g of groups) assert.ok(g.paints.some(p => hero.includes(p)), g.say);
+    for (const id of Object.keys(m.parts)) {
+      assert.ok(share(m, id, true).paints.length, `${m.id} ${id}`);
+      assert.deepEqual(share(m, id, false).paints, [id]);
+    }
+  }
+});
+
+test('a colour belongs to the part, so it is there from every side', () => {
+  for (const m of friends) {
+    const coat = Object.fromEntries(Object.keys(m.parts).map((id, i) => [id, `#0000${(16 + i).toString(16)}`]));
+    for (const v of VIEWS) for (const [id, fill] of fills(m, v, coat)) assert.equal(fill, coat[id], `${m.id} ${v} ${id}`);
+  }
+});
+
+test('the left door is not the right door', () => {
+  assert.ok(seenIn(MODELS.pip, 'right').includes('door-right') && !seenIn(MODELS.pip, 'right').includes('door-left'));
+  assert.ok(seenIn(MODELS.pip, 'left').includes('door-left') && !seenIn(MODELS.pip, 'left').includes('door-right'));
+});
+
+test('small parts reach a full fingertip on the narrowest phone', () => {
+  assert.ok(REACH * 2 * 344 / BOX.w >= 88);
+  for (const m of friends) for (const v of VIEWS) {
+    const seen = view(m, v), here = seenIn(m, v);
+    for (const [id, x, y, r] of seen.pads) {
+      assert.ok(here.includes(id), `${m.id} ${v} ${id}`);
+      assert.equal(reach(seen, x, y), id);
+      if (Object.values(m.simple).some(g => g.paints[0] === id)) assert.equal(r, REACH, `${m.id} ${v} ${id}`);
+    }
+    assert.equal(reach(seen, -900, -900), null);
+  }
+});
+
+test('turning goes round for ever, and home by the short way', () => {
+  assert.equal(nextView(VIEWS.length - 1, 1), 0);
+  assert.equal(nextView(0, -1), VIEWS.length - 1);
+  for (let at = 0; at < VIEWS.length; at++) {
+    let here = at, steps = 0;
+    while (homeward(here)) { here = nextView(here, homeward(here)); steps++; }
+    assert.equal(VIEWS[here], 'hero');
+    assert.ok(steps <= 2);
+    assert.ok(SEEN[VIEWS[at]]);
+  }
+});
+
+test('a push is never a tap', () => {
+  assert.ok(isTap(4, 120));
+  assert.ok(!isTap(10, 120));
+  assert.ok(!isTap(2, 300));
+});
+
+test('only real colours on real parts come back from storage', () => {
+  const { pip } = MODELS;
+  assert.deepEqual(clean(pip, { body: '#12aBcd', cabin: 'red" onload="x', nose: '#112233', doors: 4 }), { body: '#12aBcd' });
+  assert.deepEqual(clean(pip, null), {});
 });
