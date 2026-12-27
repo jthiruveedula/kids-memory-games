@@ -18,7 +18,10 @@ different game. Finishing one brings back a piece of a memory, and all of them t
 | Bottles | Builds words from letters | Spelling |
 | Moth | Completes the other wing | Symmetry |
 
-There are no adverts, accounts, tracking, countdowns or ways to lose.
+The island is the first screen. It shows today's story as three stops and leads from one to the next. Rounds go on for as
+long as a child wants, with no results screen in between. Games for ages 4 and up stay hidden from younger children.
+
+There are no adverts, accounts, tracking, countdowns or ways to lose. A grown-up can switch on a limit for each sitting.
 
 ## Run it
 
@@ -42,7 +45,7 @@ GitHub Pages only serves files, so there is no server. The part that would norma
 - **Storage** (`js/engine/store.js`): several children can share a device. A backup code moves progress to another one.
 - **Clean-up** (`js/engine/scope.js`): each screen owns its timers, listeners and animations, and releases them all when
   it closes.
-- **Offline** (`sw.js`): after the first visit the games work without a connection. Front page pictures are kept once seen.
+- **Offline** (`sw.js`): after the first visit the games work without a connection. Place pictures are kept once seen.
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full contract between the parts, and [SECURITY.md](SECURITY.md)
 covers privacy and security.

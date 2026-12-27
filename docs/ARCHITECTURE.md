@@ -117,13 +117,19 @@ The site keeps the warm storybook palette in `css/tokens.css`. Cream page and wh
 - The end of a trip always offers the next game. Nothing is locked and there is no "no more games" screen. After three trips a toddler is offered "Night night" first, with "Play some more" beside it.
 
 ## App shell
-`index.html`, `js/main.js` (hash router), `js/trip.js` (runs 4 rounds, builds ctx), `js/views/{map,book,who,grownups}.js`,
-`js/home.js` and `css/home.css` (front page), `css/base.css` (reset, shared classes, topbar, bubble), `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.
+`index.html`, `js/main.js` (hash router), `js/trip.js` (endless rounds, builds ctx), `js/today.js` (the day's three stops),
+`js/views/{island,places,book,who,rest,grownups}.js`, `css/base.css` (reset, shared classes, topbar, bubble),
+`css/island.css`, `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.
 
-## Front page: `index.html`, `js/home.js`, `css/home.css`
-Written as plain HTML so it reads without scripts. Pictures live in `images/home/`, cut from the originals in `images/`,
-which are not published. The first scene is three layers that scroll at different speeds: sky slowest, friends fastest.
-Movement is reduced on small screens and off when the device asks for reduced motion. Later pictures load lazily.
+## Landing: `js/views/island.js`, `css/island.css`
+Oona's island is the only landing screen. It says where the child is in today's story, shows the three stops in order and
+has one main button for the next stop. When a stop ends, the island returns, Oona says what comes next, and the next stop
+opens by itself after a few seconds. After the last stop the island is calm and nothing opens. Everything else is one quiet
+link away in `js/views/places.js`, which leaves out games marked for older children when a younger child, or nobody, is chosen.
+
+## Rounds: `js/trip.js`
+Rounds never run out and there is no results screen. The dots show the current set and start again when it is full. Play
+stops only at the end of a story stop, or at a sitting limit that a grown-up has switched on.
 
 ## Level and practice rules: `js/engine/keeper.js`
 - Up a level after two clean rounds. Down after a round with three or more slips, or two rounds in a row with two.
@@ -131,4 +137,4 @@ Movement is reduced on small screens and off when the device asks for reduced mo
 
 ## Publishing: `scripts/site.mjs`
 Copies only the site's own files, and gives `sw.js` a hash for every file and a version made from their contents.
-The worker stores everything the games need at install. Front page pictures are stored once seen.
+The worker stores everything the games need at install. Place pictures are stored once seen.

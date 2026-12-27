@@ -353,7 +353,7 @@ export const finale = () =>
 // One island behind every game: sky, the sea on the horizon, hills and two trees. The ground says which family it is.
 const GROUND = {
   cars: x => R('stone', 0, 520, 800, 44) + many([0, 1, 2, 3, 4, 5, 6], i => R('foam', 30 + i * 118, 540, 52, 6, 3)) + place('rock', x, 506, 0.6),
-  maths: x => many([0, 1, 2], i => place('apple', x + i * 46, 556, 0.45)) + L('wood', 'M24 520H200M40 500v40M110 500v40M180 500v40', 7),
+  maths: x => place('rock', x, 566, 0.5) + L('wood', 'M24 520H200M40 500v40M110 500v40M180 500v40', 7),
   physics: x => P('sand', 'M520 600Q640 500 800 470V600Z') + many([0, 1, 2], i => place('rock', x + i * 62, 552 + (i % 2) * 10, 0.5)),
   colour: x => many([['red', 0], ['sun', 1], ['pink', 2], ['plum', 3], ['amber', 4]], (c, i) =>
     L('moss', `M${x + i * 64} 566v-26`, 4) + C(c, x + i * 64, 536, 11) + C('foam', x + i * 64, 536, 4)),

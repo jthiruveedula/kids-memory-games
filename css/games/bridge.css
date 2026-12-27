@@ -1,9 +1,9 @@
-.g-bridge { --u: 24px; --deck: 52px; --lift: 12px; justify-content: center; }
+.g-bridge { --u: 24px; --deck: clamp(52px, 10dvh, 96px); --lift: clamp(12px, 5dvh, 56px); justify-content: flex-start; }
 .g-bridge .br-top { display: flex; align-items: center; justify-content: center; gap: var(--s-3); }
 .g-bridge .br-eq {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2);
   margin: 0; padding: var(--s-1) var(--s-4); min-height: 44px; border-radius: var(--r-pill);
-  background: var(--c-paper); color: var(--c-ink); font-size: var(--t-l); font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--c-paper); color: var(--c-ink); font-size: clamp(var(--t-l), 4dvh, 2.5rem); font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .g-bridge .br-ask { min-width: 1.5em; border: 3px dashed var(--c-ink-soft); border-radius: var(--r-s); text-align: center; }
 .g-bridge .br-lift { min-width: 48px; min-height: 48px; background: var(--k-teal); color: var(--c-paper); border-bottom-color: var(--c-ink); }
@@ -12,7 +12,7 @@
 
 .g-bridge .br-scene {
   position: relative; display: flex; align-items: flex-end; align-self: stretch; overflow: hidden;
-  flex: 1 1 0; min-height: 108px; max-height: 460px; border-radius: var(--r-l); container-type: size;
+  flex: 1 1 0; min-height: 108px; border-radius: var(--r-l); container-type: size;
   background: var(--a-foam);
 }
 .g-bridge .br-scene::before {
@@ -68,7 +68,7 @@
 }
 .g-bridge .br-laid { position: absolute; inset: 0; display: flex; }
 .g-bridge .br-walker {
-  position: absolute; left: var(--s-1); bottom: calc(var(--deck) + var(--lift)); width: 56px; height: 56px; z-index: 2;
+  position: absolute; left: var(--s-1); bottom: calc(var(--deck) + var(--lift)); width: calc(var(--deck) * 1.15); height: calc(var(--deck) * 1.15); z-index: 2;
 }
 .g-bridge .br-walker.br-go { transform: translateX(var(--walk)); transition: transform 1100ms var(--ease-in-out); }
 
@@ -92,7 +92,7 @@
 .g-bridge .br-unit::after {
   content: ""; width: min(10px, 60%); aspect-ratio: 1; border-radius: var(--r-pill); background: var(--a-foam);
 }
-.g-bridge .br-num { font-size: var(--t-m); font-weight: 800; line-height: 1.25; text-align: center; }
+.g-bridge .br-num { font-size: calc(var(--deck) * 0.46); font-weight: 800; line-height: 1.15; text-align: center; }
 .g-bridge .br-plank.used { visibility: hidden; }
 .g-bridge .br-plank:active .br-wood { transform: translateY(2px); }
 .g-bridge .br-dim { opacity: 0.4; }
@@ -110,9 +110,7 @@
 @keyframes br-fade { from { opacity: 0; } }
 
 @media (min-width: 700px) and (min-height: 600px) {
-  .g-bridge { --deck: 72px; --lift: 48px; }
-  .g-bridge .br-walker { width: 104px; height: 104px; }
-  .g-bridge .br-num { font-size: var(--t-l); }
+  .g-bridge { --lift: clamp(24px, 6dvh, 72px); }
 }
 @media (max-height: 480px) {
   .g-bridge { --deck: 44px; --lift: 8px; gap: var(--s-1); }
@@ -128,4 +126,7 @@
   .g-bridge .br-full .br-marks, .g-bridge .br-hint .br-wood, .g-bridge .br-point .br-wood,
   .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want { animation: none; }
   .g-bridge .br-plank:active .br-wood { transform: none; }
+}
+@media (min-height: 600px) {
+  .g-bridge .br-lift { min-width: 72px; min-height: 72px; }
 }

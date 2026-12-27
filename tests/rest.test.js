@@ -7,12 +7,11 @@ const disk = () => { const m = new Map(); return { getItem: k => m.get(k) ?? nul
 const noon = new Date(2026, 4, 3, 12).getTime();
 const auto = { perSitting: null };
 
-test('the limit is three for the youngest, five for others, or what a grown-up chose', () => {
-  assert.equal(limit(auto, 'two'), 3);
-  assert.equal(limit(auto, 'three'), 3);
-  assert.equal(limit(auto, 'big'), 5);
-  assert.equal(limit({ perSitting: 8 }, 'two'), 8);
-  assert.equal(limit({ perSitting: 0 }, 'two'), 0);
+test('there is no limit until a grown-up chooses one', () => {
+  assert.equal(limit(auto), 0);
+  assert.equal(limit(undefined), 0);
+  assert.equal(limit({ perSitting: 0 }), 0);
+  assert.equal(limit({ perSitting: 8 }), 8);
 });
 
 test('trips are counted per child and day and survive a reload', () => {
@@ -33,13 +32,13 @@ test('a long gap starts a new sitting but keeps who was visited', () => {
 
 test('resting lasts until a grown-up wakes, or a long gap, and never with no limit', () => {
   const d = disk();
-  assert.equal(resting('ann', noon, auto, d), false);
+  assert.equal(resting('ann', noon, { perSitting: 3 }, d), false);
   rest('ann', noon, d);
-  assert.equal(resting('ann', noon + 1000, auto, d), true);
+  assert.equal(resting('ann', noon + 1000, { perSitting: 3 }, d), true);
   assert.equal(resting('ann', noon + 1000, { perSitting: 0 }, d), false);
-  assert.equal(resting('ann', noon + GAP + 1, auto, d), false);
+  assert.equal(resting('ann', noon + GAP + 1, { perSitting: 3 }, d), false);
   wake('ann', noon + 2000, d);
-  assert.equal(resting('ann', noon + 3000, auto, d), false);
+  assert.equal(resting('ann', noon + 3000, { perSitting: 3 }, d), false);
   assert.equal(sit('ann', 'frogs', noon + 4000, d), 1);
 });
 

@@ -151,3 +151,4 @@
   .g-picnic .blanket, .g-picnic .beam, .g-steps .owl, .g-steps .yard .spot { transition: none; }
   .g-basket .item.handed-back { animation: maths-fade 600ms linear; }
 }
+.g-same { justify-content: flex-start; }

@@ -1,5 +1,5 @@
 .g-fireflies { color: var(--c-on-sea); }
-.g-fireflies .box { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; display: grid; place-content: center; }
+.g-fireflies .box { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; display: grid; place-content: start center; }
 .g-fireflies .board {
   position: relative; display: grid; gap: var(--gap, 10px);
   grid-template-columns: repeat(var(--cols, 3), var(--cell, 44px)); grid-auto-rows: var(--cell, 44px);
@@ -66,4 +66,7 @@
   .g-fireflies .fly, .g-fireflies .stone::before, .g-fireflies .stone::after { transition: opacity 120ms; transform: none; }
   .g-fireflies .stone:active .pebble { transform: none; }
   .g-fireflies .hinting .pebble { border-color: var(--k-yellow); }
+}
+@media (min-height: 700px) {
+  .g-fireflies .btn { min-height: 72px; }
 }

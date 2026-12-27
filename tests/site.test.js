@@ -41,9 +41,10 @@ test('every import, stylesheet and script exists, with relative paths', () => {
     assert.ok(!url.startsWith('/'), url);
     assert.ok(files.includes(url.replace(/^\.\//, '')), url);
   }
-  const pictures = [...html.matchAll(/\s(?:src|srcset)="(images\/[^"]+)"/g)].flatMap(m => m[1].split(',').map(p => p.trim().split(' ')[0]));
+  const pictures = [...['bottles', 'bridge', 'crab', 'fireflies', 'frogs', 'magpie', 'moth', 'shells'], 'colouring'].map(id => `images/home/game-${id}.webp`);
+  assert.match(read('js/views/island.js'), /images\/home\/game-\$\{g\.id\}\.webp/);
   assert.ok(html.includes(`property="og:image" content="${SITE + SHARE}"`));
-  assert.deepEqual([...new Set(pictures), SHARE].sort(), files.filter(isPicture), 'front page pictures: none missing, none unused');
+  assert.deepEqual([...new Set(pictures), SHARE].sort(), files.filter(isPicture), 'place pictures: none missing, none unused');
   for (const f of files.filter(f => f.endsWith('.js'))) {
     for (const [, url] of out(f).matchAll(/(?:from|import)\s*\(?['"](\.[^'"]+)['"]/g)) {
       assert.ok(files.includes(posix.normalize(posix.join(posix.dirname(f), url))), `${f} imports ${url}`);
@@ -148,26 +149,21 @@ test('a colouring page is kept once opened, and colouring opens without a networ
   assert.ok(stores.get('coloring-pages-v1').size);
   assert.equal(await get('https://x.test/app/coloring/', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/coloring/pages/lion/mask.png?v=1'), 'stored');
-  assert.ok(html.includes('href="coloring/"'), 'the front page has a way in');
+  assert.ok(read('js/views/places.js').includes("'coloring/'"), 'the places screen has a way in');
 });
 
-test('the front page links to every game and loads only the hero early', () => {
-  assert.deepEqual([...html.matchAll(/href="#\/play\/(\w+)"/g)].map(m => m[1]), [...GAMES, ...PLAYS].map(g => g.id));
-  for (const g of GAMES) assert.ok(html.includes(`<b>${g.title}</b>`), g.title);
-  for (const p of PLAYS) assert.ok(html.includes(`<span class="toy-name">${p.title.replace(/'/g, '&#39;')}</span>`), p.title);
-  for (const [img] of html.matchAll(/<img[^>]*>/g)) {
-    assert.match(img, /width="\d+" height="\d+"/);
-    assert.equal(/loading="lazy"/.test(img), !img.includes('/hero-'), img);
-  }
+test('the island is the only landing screen, and the old front page is gone', () => {
+  const html = read('index.html');
+  assert.ok(!/id="home"|home\.css|home\.js/.test(html));
+  assert.match(html, /<main id="app"><\/main>/);
+  assert.match(html, /<noscript>/);
+  const main = read('js/main.js');
+  assert.match(main, /island\(view, scope, app\)/);
+  assert.match(main, /name === 'places'\) places\(/);
 });
 
-test('the front page offers grown-ups a way in, says what it keeps, and hurries one picture only', () => {
-  assert.equal(html.match(/fetchpriority="high"/g).length, 1);
-  assert.match(html, /href="#\/grownups"/);
-  assert.match(html, /no ads, no accounts, no tracking/i);
-  assert.match(html, /Progress stays on this device/);
-  const head = html.slice(0, html.indexOf('</head>'));
-  assert.ok(!/css\/games\//.test(head), 'game styles must not hold up the first paint');
+test('no screen after a round shows a results page', () => {
+  assert.ok(!/#\/done|'Play again'|All the places'/.test(read('js/trip.js')));
 });
 
 test('colours and fonts live in tokens.css only', () => {
@@ -187,12 +183,6 @@ test('workflows pin every action to a commit and default to read-only', () => {
   }
 });
 
-test('front page styles never reach into the map drawing', () => {
-  const css = read('css/home.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const drawn = new Set([...read('js/scenes.js').matchAll(/class="([^"$]+)/g)].flatMap(m => m[1].trim().split(/\s+/)));
-  assert.ok(drawn.has('spot'));
-  for (const [, name] of css.matchAll(/\.([a-z][\w-]*)/g)) assert.ok(!drawn.has(name), `.${name} is also used inside the map`);
-});
 
 test('every map picture is coloured by the sheets the map loads', () => {
   const core = coreSheets().map(read).join('\n');

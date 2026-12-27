@@ -20,160 +20,16 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/art.css">
   <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/home.css">
-  <script src="js/boot.js"></script>
-  <script type="module" src="js/main.js"></script>
-</head>
-<body>
-  <div id="home">
-    <header class="hero">
-      <div class="world">
-        <picture class="layer sky">
-          <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-sky-phone.webp" width="900" height="765">
-          <img src="images/home/hero-sky-wide.webp" width="1600" height="680" alt="" decoding="async">
-        </picture>
-        <picture class="layer hills">
-          <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-hills-phone.webp" width="900" height="765">
-          <img src="images/home/hero-hills-wide.webp" width="1600" height="680" alt="" decoding="async">
-        </picture>
-        <picture class="layer friends">
-          <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hero-friends-phone.webp" width="900" height="765">
-          <img src="images/home/hero-friends-wide.webp" width="1600" height="680" alt="Animal friends in the middle of a game: flipping cards, popping shape bubbles and spinning puzzle pieces." fetchpriority="high" decoding="sync">
-        </picture>
-        <svg class="wave low" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-        <span class="sound-slot"></span>
-        <a class="grown-link" href="#/grownups">For grown-ups</a>
-      </div>
-      <div class="welcome">
-        <div>
-          <h1 tabindex="-1">The Whale Who Forgot</h1>
-          <p>Practise remembering, matching and paying attention in short, gentle games. Ages 2 to 10.</p>
-        </div>
-        <a class="btn big" href="#/today">Today's adventure</a>
-      </div>
-    </header>
-
-    <section class="play" aria-labelledby="play-title">
-      <h2 id="play-title" class="sr-only">Pick an adventure</h2>
-      <ul class="games">
-        <li><a class="game shells" href="#/play/shells"><img src="images/home/game-shells.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Shell Pairs</b> <span>Matching</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
-        <li><a class="game frogs" href="#/play/frogs"><img src="images/home/game-frogs.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Frog Choir</b> <span>Listening</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
-        <li><a class="game fireflies" href="#/play/fireflies"><img src="images/home/game-fireflies.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Firefly Path</b> <span>Remembering</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
-        <li><a class="game magpie" href="#/play/magpie"><img src="images/home/game-magpie.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Magpie Shelf</b> <span>Noticing</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
-        <li><a class="game bridge" href="#/play/bridge"><img src="images/home/game-bridge.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Plank Bridge</b> <span>Counting</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
-        <li><a class="game crab" href="#/play/crab"><img src="images/home/game-crab.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Crab Code</b> <span>Planning</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
-        <li><a class="game bottles" href="#/play/bottles"><img src="images/home/game-bottles.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Bottle Words</b> <span>Spelling</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
-        <li><a class="game moth" href="#/play/moth"><img src="images/home/game-moth.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Mirror Moth</b> <span>Patterns</span></span> <span class="age"><span class="sr-only">Ages </span>4+</span></a></li>
-        <li><a class="game colouring" href="coloring/"><img src="images/home/game-colouring.webp" alt="" width="560" height="420" loading="lazy" decoding="async"><span class="card-words"><b>Colouring</b> <span>Making</span></span> <span class="age"><span class="sr-only">Ages </span>2+</span></a></li>
-      </ul>
-    </section>
-
-
-    <section class="little" aria-labelledby="little-title">
-      <h2 id="little-title">Little machines</h2>
-      <img class="little-pip" src="images/home/cars-800.webp" alt="Pip, a smiling red car, on a sunny road." width="800" height="600" loading="lazy" decoding="async">
-      <ul class="toys">
-        <li><a class="toy park" href="#/play/park"><span class="toy-name">Park Pip!</span></a></li>
-        <li><a class="toy wash" href="#/play/wash"><span class="toy-name">Wash, Fuel, GO!</span></a></li>
-        <li><a class="toy wheels" href="#/play/wheels"><span class="toy-name">Count My Wheels!</span></a></li>
-        <li><a class="toy flag" href="#/play/flag"><span class="toy-name">Copy That Flag!</span></a></li>
-        <li><a class="toy basket" href="#/play/basket"><span class="toy-name">Elephant&#39;s Basket</span></a></li>
-        <li><a class="toy picnic" href="#/play/picnic"><span class="toy-name">Which Picnic Has More?</span></a></li>
-        <li><a class="toy same" href="#/play/same"><span class="toy-name">Same Picnic, Different Picnic</span></a></li>
-        <li><a class="toy roll" href="#/play/roll"><span class="toy-name">Roll Together!</span></a></li>
-        <li><a class="toy steps" href="#/play/steps"><span class="toy-name">Steps to the Treehouse</span></a></li>
-        <li><a class="toy drop" href="#/play/drop"><span class="toy-name">Drop and Bounce</span></a></li>
-        <li><a class="toy ramp" href="#/play/ramp"><span class="toy-name">Leaf-Lane Ramps</span></a></li>
-        <li><a class="toy pond" href="#/play/pond"><span class="toy-name">The Pond</span></a></li>
-        <li><a class="toy seesaw" href="#/play/seesaw"><span class="toy-name">Friend Seesaw</span></a></li>
-        <li><a class="toy push" href="#/play/push"><span class="toy-name">Push Pip!</span></a></li>
-        <li><a class="toy paint" href="#/play/paint"><span class="toy-name">Mixing Puddles</span></a></li>
-      </ul>
-    </section>
-
-    <section class="learn" aria-labelledby="learn-title">
-      <div class="scene">
-        <img class="drift" src="images/home/learn-1200.webp" srcset="images/home/learn-800.webp 800w, images/home/learn-1200.webp 1200w, images/home/learn-1800.webp 1800w" sizes="100vw" width="1200" height="675" alt="An elephant counts fireflies, a lion cub matches two apple cards, a turtle lays red and blue pebbles in a row, and an owl points at a triangle of branches." loading="lazy" decoding="async">
-        <svg class="wave high" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-        <svg class="wave low" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-      </div>
-      <div class="inner">
-        <h2 id="learn-title">Learning is play</h2>
-        <p class="lead">Counting, matching, patterns and shapes are all in this picture. Try them together.</p>
-        <ul class="tries">
-        <li>
-          <img src="images/home/learn-fireflies.webp" width="480" height="360" alt="Glowing fireflies in the leaves." loading="lazy" decoding="async">
-          <p class="ask">How many fireflies?</p>
-        </li>
-        <li>
-          <img src="images/home/learn-apples.webp" width="480" height="360" alt="Two picture cards." loading="lazy" decoding="async">
-          <p class="ask">Do the cards match?</p>
-        </li>
-        <li>
-          <img src="images/home/learn-pebbles.webp" width="480" height="360" alt="A row of pebbles: red, blue, red, blue, red, blue." loading="lazy" decoding="async">
-          <p class="ask">Which pebble comes next?</p>
-        </li>
-        <li>
-          <img src="images/home/learn-triangle.webp" width="480" height="360" alt="Branches crossing in a tree." loading="lazy" decoding="async">
-          <p class="ask">What shape do the branches make?</p>
-        </li>
-        </ul>
-        <details class="answers"><summary>Answers, for grown-ups</summary><ul><li>How many fireflies? Six. Point at each one as you count.</li><li>Do the cards match? Yes, both show a red apple with a leaf.</li><li>Which pebble comes next? Red. The row goes red, blue, red, blue.</li><li>What shape do the branches make? A triangle. It has three sides.</li></ul></details>
-      </div>
-    </section>
-
-    <section class="hunt" aria-labelledby="hunt-title">
-      <div class="scene">
-        <div class="drift" id="hunt-picture">
-          <picture>
-            <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/hunt-phone.webp" width="900" height="675">
-            <img src="images/home/hunt-1200.webp" srcset="images/home/hunt-800.webp 800w, images/home/hunt-1200.webp 1200w, images/home/hunt-1800.webp 1800w" sizes="100vw" width="1200" height="675" alt="A forest adventure with four glowing shapes hidden in it." loading="lazy" decoding="async">
-          </picture>
-        </div>
-        <svg class="wave high" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-        <svg class="wave low" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-      </div>
-      <div class="inner">
-        <h2 id="hunt-title">Shapes are hiding</h2>
-        <p class="lead">Find the glowing circle, square, star and footprints.</p>
-        <p class="found" id="hunt-found" role="status"></p>
-      </div>
-    </section>
-
-    <section class="night" aria-labelledby="night-title">
-      <div class="scene">
-        <picture>
-          <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/night-phone.webp" width="900" height="836">
-          <img src="images/home/night-1200.webp" srcset="images/home/night-800.webp 800w, images/home/night-1200.webp 1200w, images/home/night-1800.webp 1800w" sizes="100vw" width="1200" height="675" alt="The friends rest together under a quiet night sky." loading="lazy" decoding="async">
-        </picture>
-        <picture class="dusk">
-          <source media="(max-width: 700px) and (orientation: portrait)" srcset="images/home/dusk-phone.webp" width="800" height="743">
-          <img src="images/home/dusk-wide.webp" width="1200" height="675" alt="" loading="lazy" decoding="async">
-        </picture>
-        <svg class="wave high" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-        <svg class="wave low" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V26C150 2 300 2 450 24s300 28 450 6 230-22 300-8v38z"/></svg>
-      </div>
-      <div class="inner">
-        <h2 id="night-title">All done</h2>
-        <p class="lead">Every trip is a few short rounds with a clear ending, so stopping is easy.</p>
-        <a class="btn big" href="#/">Play</a>
-        <h3>For grown-ups</h3>
-        <ul class="facts">
-          <li>No ads, no accounts, no tracking, nothing to buy.</li>
-          <li>Progress stays on this device.</li>
-          <li>After the first visit, the games work without internet.</li>
-        </ul>
-        <a class="grown-more" href="#/grownups">Settings and progress for grown-ups</a>
-      </div>
-    </section>
-  </div>
-  <main id="app"></main>
-  <canvas id="fx" aria-hidden="true"></canvas>
-  <noscript><p>The games need JavaScript. Please turn it on to play.</p></noscript>
-  <!-- Not needed for the front page, so kept out of the head: they must not hold up its first paint. -->
   <link rel="stylesheet" href="css/views.css">
+  <link rel="stylesheet" href="css/island.css">
   <link rel="stylesheet" href="css/scenes.css">
   <link rel="stylesheet" href="css/pals.css">
   <link rel="stylesheet" href="css/rest.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <main id="app"></main>
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <noscript><p>The games need JavaScript. Please turn it on to play.</p></noscript>
 </body>
 </html>

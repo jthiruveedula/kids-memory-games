@@ -2,6 +2,7 @@
 .g-drop .machine, .g-ramp .machine, .g-pond .machine, .g-seesaw .machine, .g-push .machine { flex: 1 1 0; width: 100%; min-height: 0; position: relative; overflow: hidden; border-radius: var(--r-l); }
 .g-drop .machine .art, .g-ramp .machine .art, .g-pond .machine .art, .g-seesaw .machine .art, .g-push .machine .art { position: absolute; inset: 0; }
 .g-drop .tree, .g-ramp .lane { flex: 1 1 0; display: flex; flex-direction: column; width: 100%; min-height: var(--tap); padding: 0; border: 0; border-bottom: 4px solid var(--k-blue); border-radius: var(--r-l); background: var(--c-paper); }
+.g-drop .tree { border-bottom: 0; }
 .g-pond .row, .g-seesaw .row, .g-push .row { flex: none; flex-wrap: wrap; justify-content: center; gap: var(--s-2); width: 100%; }
 .g-pond .pick, .g-seesaw .pick, .g-push .pick { display: grid; place-items: center; width: var(--tap); height: var(--tap); padding: var(--s-2); border: 0; border-bottom: 4px solid var(--k-blue); border-radius: var(--r-l); background: var(--c-paper); }
 .g-seesaw .row { flex-wrap: nowrap; }
@@ -19,4 +20,7 @@
 @media (prefers-reduced-motion: reduce) {
   .g-drop .point, .g-ramp .point, .g-pond .point, .g-seesaw .point, .g-push .point { animation: g-physics-blink 150ms var(--ease-in-out); }
   .g-ramp .ring { animation: none; }
+}
+@media (min-height: 700px) {
+  .g-paint .btn { min-height: 72px; }
 }

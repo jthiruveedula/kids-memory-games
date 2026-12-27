@@ -1,6 +1,5 @@
 // Sittings and rest, per child and per day. Kept in this browser only; storage and time are passed in.
 // There is no timed lock: a grown-up's hold calls wake() whenever they like.
-import { isBaby } from './engine/keeper.js';
 import { dayOf } from './today.js';
 
 export const GAP = 25 * 60000; // after this long away, a new sitting starts
@@ -29,9 +28,10 @@ function current(player, now, storage) {
   return now - r.t > GAP ? { ...r, n: 0, rest: false } : r;
 }
 
-export function limit(settings, size = settings?.size) {
+// No limit unless a grown-up sets one: play itself never puts a wall in front of a child.
+export function limit(settings) {
   const n = settings?.perSitting;
-  return Number.isInteger(n) && n >= 0 ? n : isBaby(size) ? 3 : 5;
+  return Number.isInteger(n) && n > 0 ? n : 0;
 }
 export function sit(player, gameId, now, storage = disk()) {
   const r = current(player, now, storage);
@@ -39,7 +39,7 @@ export function sit(player, gameId, now, storage = disk()) {
   return r.n + 1;
 }
 export function resting(player, now, settings, storage = disk()) {
-  return settings?.perSitting !== 0 && current(player, now, storage).rest;
+  return limit(settings) > 0 && current(player, now, storage).rest;
 }
 export const friends = (player, day = today(Date.now()), storage = disk()) => read(player, day, storage).ids;
 export function rest(player, now, storage = disk()) {

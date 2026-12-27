@@ -1,18 +1,17 @@
-// A trip is a few rounds of one game, then one piece of memory comes back.
-import { svg } from './art.js';
-import { button, draw, h, nearest, nudge, pic } from './engine/dom.js';
+// A trip is one game whose rounds never run out. After each short set one piece of memory comes back,
+// and play flows on: into the next set, or in today's adventure to the next place.
+import { h, nearest, nudge, pic, touch } from './engine/dom.js';
 import { burst, setCalm } from './engine/fx.js';
-import { gameOf, isBaby, isCalm, pickItems, pieces, PIECES, TODDLER, totalPieces } from './engine/keeper.js';
+import { gameOf, isBaby, isCalm, pickItems, pieces, TODDLER } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
-import { GAMES, PLAYS } from './games/index.js';
 import { limit, rest, sit } from './rest.js';
 import * as scenes from './scenes.js';
-import { page } from './scenes.js';
 import { STORY } from './story.js';
-import { adventure, bloom, freshSeed, mix, STOPS, wave } from './today.js';
+import { beat, freshSeed, mix, wave } from './today.js';
 
 const WAIT = [[3, 7, 12], [12, 24, 38], [20, 40, 60]]; // seconds of quiet before each hint: level 0, small, older
-const SETTLE = 1500; // an ending ignores taps this long, so a hand still playing does not leave it
+const CHEER = 2000, STORY_TIME = 4200; // how long the praise stays, alone and with a line of the story
+const MEMORY = 60; // rounds of this visit kept to avoid repeats
 // Praise names what the child just did, in five words at most.
 export const PRAISE = {
   shells: 'Pairs found!', frogs: 'You sang it back!', fireflies: 'Lights followed!', magpie: 'You found it!',
@@ -22,20 +21,6 @@ export const PRAISE = {
   steps: 'Up to the treehouse!', drop: 'Down it came!', ramp: 'Down it rolled!', pond: 'Splash!',
   seesaw: 'Up and down!', push: 'Pip got there!', paint: 'Lovely puddles!',
 };
-const THINK = {
-  shells: 'How did you find the pairs?',
-  frogs: 'How did you remember the song?',
-  fireflies: 'Which way did the lights go?',
-  magpie: 'How did you know what was gone?',
-  bridge: 'Which numbers did you add?',
-  crab: 'How did you plan the walk?',
-  bottles: 'How did you remember the word?',
-  moth: 'How did you match the wings?',
-};
-
-const ICON = { shells: 'shell', frogs: 'frog', fireflies: 'firefly', magpie: 'magpie', bridge: 'apple', crab: 'crab', bottles: 'bottle', moth: 'moth' };
-const icon = g => (g.art ? draw(g.art(), 'next-art') : pic(ICON[g.id], 'next-art'));
-
 // Rounds seen lately, per game, kept for this tab so a reload does not bring them straight back.
 const LATELY = 12;
 const TRIES = 8;
@@ -48,7 +33,6 @@ function remember(id, print) {
   lately.set(id, [...(lately.get(id) ?? []), print].slice(-LATELY));
   try { sessionStorage.setItem(SEEN, JSON.stringify([...lately])); } catch { /* no storage: memory only */ }
 }
-const played = []; // games finished lately, oldest first
 
 // A round the game itself can vouch for, not seen lately. After eight tries it moves a level over, and
 // failing that takes the one seen longest ago, so the same seed always gives the same answer.
@@ -115,7 +99,7 @@ export function trip(view, scope, app, game, stop = null) {
   const { store, audio } = app;
   const { id } = game;
   const story = STORY[id];
-  // The youngest get shorter trips, earlier help and a proper end to the sitting.
+  // The youngest get shorter sets and earlier help.
   const baby = app.level === 0 || isBaby(store.state.size);
   const ROUNDS = game.free ? 1 : baby ? 3 : 4;
   audio.use(game.voice ?? game.family ?? id);
@@ -145,6 +129,7 @@ export function trip(view, scope, app, game, stop = null) {
     if (say) audio.say(text);
   };
   const dots = h('ol', { class: 'rounds' }, Array.from({ length: ROUNDS }, () => h('li', { class: 'round-pip' })));
+  // at = rounds finished in this set. The dot being played is lit from the moment its round starts.
   const paintDots = at => {
     dots.setAttribute('aria-label', `Round ${Math.min(at + 1, ROUNDS)} of ${ROUNDS}`);
     [...dots.children].forEach((li, i) => {
@@ -232,22 +217,24 @@ export function trip(view, scope, app, game, stop = null) {
     stage.replaceChildren();
     cheer.textContent = '';
     cheer.classList.remove('show');
-    paintDots(n);
+    const k = n % ROUNDS; // place in this set
+    paintDots(k);
     slips = 0;
     won = false;
     helped = false;
     guiding = null;
     const tiny = app.level == null && store.state.size === 'two'; // two stays at the gentlest level
     const own = Math.min(app.level ?? (tiny ? 0 : gameOf(store.state, id).level), game.top ?? 10);
-    // The last round is the easy one, so every trip ends on a round that goes well.
+    // The last round is the easy one, so every set ends on a round that goes well.
     const wanted = app.level == null && !tiny
-      ? wave({ own, n, rounds: ROUNDS, smooth, top: game.top ?? 10, baby, floor: baby && TODDLER.has(id) ? 0 : 1 }) : own;
+      ? wave({ own, n: k, rounds: ROUNDS, smooth, top: game.top ?? 10, baby, floor: baby && TODDLER.has(id) ? 0 : 1 }) : own;
     // Rounds are made as they are played.
     let at = mix(base, n);
     const pickWith = from => (pool, count, prefix) => pickItems(store.state, pool, count, `${prefix}:`, from, Date.now());
     const { puzzle, print, level, rng } = compose(game, wanted, at, pickWith, fixed ? seen : [...seen, ...(lately.get(id) ?? [])]);
     reach = level > own;
     seen.push(print);
+    if (seen.length > MEMORY) seen.shift();
     remember(id, print);
     const sc = roundScope;
     let waits = null, show = null, pawed = false, sendOff = null;
@@ -288,6 +275,7 @@ export function trip(view, scope, app, game, stop = null) {
       // Every tap gets an answer, even one made while something is still moving.
       busy(el) {
         if (el) nudge(sc, el, 'busy-tap', 300);
+        touch('tap');
         audio.busy();
       },
       slip(el) {
@@ -295,6 +283,7 @@ export function trip(view, scope, app, game, stop = null) {
         // The youngest hear what to do again, unless the game has something new to say.
         const before = tells;
         if (baby) sc.after(600, () => { if (tells === before && !won) audio.say(said); });
+        touch('soft');
         audio.soft();
         if (el) nudge(sc, el, 'try-again');
         hint(baby ? slips : slips - 1);
@@ -321,7 +310,7 @@ export function trip(view, scope, app, game, stop = null) {
         // The youngest are shown the movement every round; others on a first go or with no voice.
         if (!pawed && (baby || (n === 0 && (first || !audio.canSay)))) waits.after(400, demo);
       },
-      good(el) { audio.good(); if (el) burst(el, 10); },
+      good(el) { touch('good'); audio.good(); if (el) burst(el, 10); },
       mark(i, ok) { log({ k: 'item', i, ok: !!ok }); },
       win(el) {
         if (won || sc.dead) return;
@@ -330,85 +319,48 @@ export function trip(view, scope, app, game, stop = null) {
         again.classList.remove('cue');
         log(outcome());
         smooth = slips || helped ? 0 : smooth + 1;
-        const last = n + 1 === ROUNDS;
+        const last = k + 1 === ROUNDS;
         const before = pieces(store.state, id);
         // Saved at once, not after the cheer: a child who leaves early keeps the memory they earned.
-        keep(last ? 0 : n + 1);
-        if (last) log({ k: 'trip', g: id });
+        keep(last ? 0 : k + 1);
+        if (last) {
+          log({ k: 'trip', g: id });
+          app.trips++;
+          if (stop && !test) beat(player, stop.day, stop.n);
+        }
         audio.win();
-        burst(el ?? stage, 30);
-        paintDots(n + 1);
+        touch(last ? 'win' : 'good');
+        // The big shower is for a finished set, so it stays special.
+        burst(el ?? stage, last ? 30 : 8);
+        paintDots(k + 1);
         const praise = PRAISE[id] ?? 'You did it!';
         const line = slips && !baby ? `${praise} You kept going.` : praise;
+        // A piece of memory comes home quietly: Oona says its line while play goes on.
+        const now = last && !test ? pieces(store.state, id) : before;
+        const memory = now > before ? story?.lines[now - 1] : null;
         cheer.textContent = line;
         cheer.classList.add('show');
-        audio.say(line);
+        if (memory) bubble.textContent = memory;
+        audio.say(memory ? `${line} ${memory}` : line);
+        // Only a grown-up's own limit ends a sitting; without one, play goes on.
+        const max = limit(store.settings);
+        const tired = last && !test && max > 0 && sit(player, id, Date.now()) >= max;
+        if (tired) rest(player, Date.now());
         // A tap skips the wait, but not the tap that won.
         let gone = false;
         const on = () => {
           if (gone) return;
           gone = true;
-          if (last) finish(before); else round(n + 1);
+          if (tired) app.go('#/rest');
+          else if (last && stop) { app.flow = true; app.go('#/'); }
+          else round(n + 1);
         };
-        sc.after(2000, on);
-        sc.after(700, () => sc.on(view.querySelector('.stage-wrap'), 'click', on));
+        sc.after(memory ? STORY_TIME : CHEER, on);
+        sc.after(700, () => sc.on(wrap, 'click', on));
       },
     };
     game.mount(ctx, puzzle);
     if (hadFocus) focusFirst(sc);
-  }
-
-  function finish(before) {
-    roundScope?.dispose();
-    app.trips++;
-    const n = test ? Math.max(1, before) : pieces(store.state, id);
-    const fresh = n > before || test;
-    const line = !story ? game.close : fresh ? STORY[id].lines[n - 1] : 'This memory is already whole. Thank you for looking after it.';
-    const total = totalPieces(store.state, app.games.map(g => g.id));
-    const art = draw(story ? page(id, n) : game.scene(), 'memory-art');
-    art.removeAttribute('aria-hidden');
-    if (fresh) art.querySelector(`.piece-${n}`)?.classList.add('is-new');
-    const now = Date.now();
-    const size = store.state.size;
-    const max = limit(store.settings, size);
-    const tired = !test && max > 0 && sit(player, id, now) >= max;
-    if (tired) rest(player, now);
-    // An adventure ends after its last stop: nothing new starts from there with one tap.
-    played.push(id);
-    const ahead = stop && stop.n + 1 < STOPS;
-    const next = stop
-      ? ahead && adventure(stop.day, baby ? 'two' : size, GAMES, PLAYS)[stop.n + 1]
-      : bloom(id, baby ? 'two' : size, GAMES, PLAYS, played.slice(-4), seeded(freshSeed()));
-    const heading = h('h1', { tabindex: '-1' }, tired ? 'Oona is sleepy' : stop && !ahead ? 'All done for today'
-      : !story ? 'You did it together' : fresh ? 'A memory came back' : 'You visited again');
-
-    let settled = false;
-    const choice = (cls, picture, words, fn) =>
-      button(scope, { class: `btn pic-btn ${cls}` }, () => { if (settled) fn(); }, picture, h('span', {}, words));
-    const row = h('div', { class: 'row settling' }, tired
-      ? choice('primary night', pic('moon'), 'Night night', () => app.go('#/rest'))
-      : [
-        choice('primary', pic('home'), 'Back to the island', () => app.go('#/')),
-        next && choice('quiet next-game', icon(next), `Next: ${next.title}`,
-          () => app.go(ahead ? `#/today/${stop.n + 1}` : `#/play/${next.id}`)),
-        choice('quiet', pic('replay'), 'Play again', () => app.render()),
-        story && total === app.games.length * PIECES && button(scope, { class: 'btn quiet' }, () => { if (settled) app.go('#/book'); }, 'See the whole story'),
-      ].filter(Boolean));
-    scope.after(SETTLE, () => { settled = true; row.classList.remove('settling'); });
-
-    const prompt = baby ? '' : `Tell someone: ${THINK[id] ?? game.ask}`;
-    view.classList.add('done', 'night');
-    view.classList.remove('dark');
-    view.replaceChildren(h('section', { class: 'ending' },
-      heading, art,
-      h('p', { class: 'memory-line' }, line),
-      prompt ? h('p', { class: 'think' }, prompt) : null,
-      row));
-    heading.focus({ preventScroll: true });
-    // Oona hums once, then everything is still.
-    audio.whale();
-    const choices = tired ? 'Night night.' : next ? 'Home, next game, or again.' : 'Home, or again.';
-    scope.after(1200, () => audio.say([line, prompt, choices].filter(Boolean).join(' ')));
   }
 
   // A game's own stylesheet comes first, so its first round is never shown bare.

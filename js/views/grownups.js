@@ -4,7 +4,7 @@ import { gameOf, isBaby, isCalm, isMisty } from '../engine/keeper.js';
 import { PLAYS } from '../games/index.js';
 import { seeded } from '../engine/random.js';
 import { friends } from '../rest.js';
-import { NOT_SAVING } from './map.js';
+import { NOT_SAVING } from './island.js';
 import { profileForm } from './who.js';
 
 // Shells mark words read, bottles words spelled; older saves used one prefix for both.
@@ -110,9 +110,9 @@ function dashboard(body, scope, app, who) {
   };
 
   const sitting = h('select', { id: 'per-sitting' },
-    [['', 'Usual for this age'], ['0', 'No limit'], ['3', '3 games'], ['5', '5 games'], ['8', '8 games'], ['12', '12 games']]
+    [['', 'No limit'], ['3', '3 games'], ['5', '5 games'], ['8', '8 games'], ['12', '12 games']]
       .map(([v, text]) => h('option', { value: v }, text)));
-  sitting.value = store.settings.perSitting === null ? '' : String(store.settings.perSitting);
+  sitting.value = store.settings.perSitting ? String(store.settings.perSitting) : '';
   sc.on(sitting, 'change', () => store.set('perSitting', sitting.value === '' ? null : Number(sitting.value)));
 
   // Ages 2 and 3 get plain words about what was played and finished: no levels and no scores.
