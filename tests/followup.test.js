@@ -69,3 +69,9 @@ test('small screens keep every choice in view, and quick colouring is kept', () 
   assert.match(read('coloring/coloring.css'), /\.small\.worded > span:not\(\.pic\)/);
   assert.match(read('coloring/js/numbers.js'), /saveTimer \|\|= setTimeout\(save, 400\)/);
 });
+
+test('the end-of-round praise is drawn above the game it covers', () => {
+  const css = read('css/base.css');
+  const layer = name => Number(css.match(new RegExp(`\\.stage-wrap > \\.${name} \\{ z-index: (\\d+); \\}`))?.[1]);
+  assert.ok(layer('cheer') > layer('stage'));
+});
