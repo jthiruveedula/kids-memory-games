@@ -184,7 +184,7 @@ function mount(ctx, { word, tiles }) {
   async function finish(slot) {
     done = true;
     ctx.guide(null);
-    ctx.mark(`spell:${word}`, !peeked && !missed);
+    ctx.mark(`spell:${word}`, true, peeked || missed);
     ctx.good(slot);
     // Asked before the letters and buttons hide, which would drop keyboard focus onto the page.
     const at = document.activeElement;

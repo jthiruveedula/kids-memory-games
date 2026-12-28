@@ -337,3 +337,17 @@ test('friends scrolled out of sight rest, and stop being watched when the screen
   off();
   assert.ok(stopped);
 });
+
+test('aided success keeps the box and returns tomorrow, never a wipe', () => {
+  const T0 = 1700000000000;
+  let s = K.blank();
+  s = K.apply(s, { k: 'item', t: T0, i: 'word:cat', ok: true });
+  s = K.apply(s, { k: 'item', t: T0 + 2 * K.DAY, i: 'word:cat', ok: true });
+  assert.equal(s.items['word:cat'].box, 2);
+  s = K.apply(s, { k: 'item', t: T0 + 10 * K.DAY, i: 'word:cat', ok: true, aided: 1 });
+  assert.equal(s.items['word:cat'].box, 2, 'helped success must not wipe or advance the box');
+  assert.ok(s.items['word:cat'].due > T0 + 10 * K.DAY && s.items['word:cat'].due <= T0 + 11 * K.DAY, 'due again tomorrow morning');
+  const fresh = K.apply(K.blank(), { k: 'item', t: T0, i: 'word:new', ok: true, aided: 1 });
+  assert.equal(fresh.items['word:new'].box, 0);
+  assert.ok(fresh.items['word:new'].due > T0, 'a first helped success is still revisited');
+});

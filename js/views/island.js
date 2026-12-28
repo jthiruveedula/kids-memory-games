@@ -11,7 +11,7 @@ import { INTRO, OONA_MORE, OONA_NEXT, OONA_SAYS } from '../story.js';
 import { coverArt } from './ages.js';
 
 export const NOT_SAVING = 'This browser is not saving. Progress will be lost when you close it.';
-const FLOW = 4500; // long enough to hear Oona name the next place and see Pim get there
+// No timer here: Oona names the next place and the child taps to go. The pace is the child's.
 
 export function topbar(scope, app, back) {
   const player = app.store.profile;
@@ -57,7 +57,7 @@ export function island(view, scope, app) {
   const state = store.state, day = dayOf();
   const ids = games.map(g => g.id).filter(allowed(state.size));
   const chapter = chapterOf(store.current, day);
-  const stops = adventure(day, state.size, games, PLAYS, chapter);
+  const stops = adventure(day, state.size, games, PLAYS, chapter, state);
   const done = beats(store.current, day);
   const next = nextBeat(done);
   const total = totalPieces(state, ids);
@@ -107,5 +107,4 @@ export function island(view, scope, app) {
   view.append(...topbar(scope, app), box, oona, go, lineup, more);
   paint();
   tell();
-  if (flowing) scope.after(FLOW, () => app.go(`#/today/${next}`));
 }

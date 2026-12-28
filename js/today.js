@@ -1,6 +1,6 @@
 // Which games come next. Today's adventure is the same all day and never runs out: after every three stops
 // a new chapter begins. Free play is new every time.
-import { isBaby, TODDLER } from './engine/keeper.js';
+import { isBaby, suggest, TODDLER } from './engine/keeper.js';
 import { one, seeded, shuffle } from './engine/random.js';
 
 export const STOPS = 3;
@@ -41,9 +41,17 @@ function deal(list, day, n, salt, stale) {
 
 // The youngest get one memory game and two little machines; older children mostly memory games.
 // Chapters count from 0; one after the first avoids the games of the chapter before it.
-export function adventure(day, size, games, plays, chapter = 0) {
+export function adventure(day, size, games, plays, chapter = 0, state = null, now = Date.now()) {
   let hand = [];
   for (let c = 0; c <= chapter; c++) hand = threeStops(c ? mix(day, c) % 100000 : day, size, games, plays, hand);
+  // With a memory to read, the story opens at the place that most needs revisiting:
+  // the mistiest one, or the one visited least. Without one, the seeded hand stands.
+  if (state) {
+    const all = [...games, ...plays];
+    const ids = [...games.filter(fits(size)), ...plays.filter(suits(size))].map(g => g.id);
+    const first = all.find(g => g.id === suggest(state, ids, now));
+    if (first && !hand.includes(first)) hand = [first, ...hand.slice(0, STOPS - 1)];
+  }
   return hand;
 }
 // The little machines are for the young ones. Those that climb all the way, like the maths ones, are for everybody.

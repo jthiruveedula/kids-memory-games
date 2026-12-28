@@ -116,7 +116,7 @@ function render(focus) {
   }
   const day = dayOf(), n = Number(id ?? 0);
   const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n, chapter: chapterOf(store.current, day) } : null;
-  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter)[n]
+  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter, store.state)[n]
     : name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
   const game = found && allowed(store.state.size)(found.id) ? found : null;
   // Enough for one sitting: the island is asleep until a grown-up says otherwise, or a while has passed.

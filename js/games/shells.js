@@ -217,7 +217,7 @@ function mount(ctx, puzzle) {
       open = [];
       slips = 0;
       [a, b].forEach(j => { found.add(j); els[j].setAttribute('aria-disabled', 'true'); set(j, 'is-found', true); });
-      ctx.mark(cards[a].key, !helped.has(cards[a].pair));
+      ctx.mark(cards[a].key, true, helped.has(cards[a].pair));
       ctx.good(els[b]);
       const left = (cards.length - found.size) / 2;
       if (left) {

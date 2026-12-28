@@ -70,6 +70,12 @@ export function apply(state, ev) {
   }
   if (ev.k === 'item') {
     const was = state.items[ev.i];
+    // Helped, then got it: that is doing, not failing. The box is kept as it was — no advance,
+    // no wipe — and the item comes back tomorrow morning, while the help is still fresh.
+    if (ev.ok && ev.aided) {
+      const box = was?.box ?? 0;
+      return { ...state, items: { ...state.items, [ev.i]: { box, due: ev.t + BOX_DAYS[1] * DAY - EARLY } } };
+    }
     // Right again before it is due proves nothing new: repeats in one sitting must not count as spaced practice.
     if (ev.ok && was && ev.t < was.due) return state;
     const box = ev.ok ? Math.min(BOX_DAYS.length - 1, (was?.box ?? 0) + 1) : 0;

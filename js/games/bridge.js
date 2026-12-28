@@ -253,7 +253,7 @@ function mount(ctx, puzzle) {
     clearHints();
     lift.classList.remove('br-want');
     for (const b of [...spare, ...row.children]) b.setAttribute('aria-disabled', 'true');
-    if (!clean || usedPair(laid.map(i => planks[i]), bond, gap)) ctx.mark(`bridge:${bond}+${gap - bond}`, clean);
+    if (!clean || usedPair(laid.map(i => planks[i]), bond, gap)) ctx.mark(`bridge:${bond}+${gap - bond}`, true, true);
     ctx.good(deck);
     // keep keyboard users inside the game: a used plank drops focus to the page
     const focused = document.activeElement;

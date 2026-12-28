@@ -235,7 +235,7 @@ export default {
         return;
       }
       missing.delete(name);
-      ctx.mark(`magpie:${name}`, slips === 0 && !peeking);
+      ctx.mark(`magpie:${name}`, true, slips > 0 || peeking);
       slips = 0;
       el.classList.add('used');
       el.append(pic('check', 'tick'));
