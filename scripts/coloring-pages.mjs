@@ -41,8 +41,8 @@ for (const page of list) {
   }
   const size = ['-size', `${w}x${h}`, '-depth', '8'];
   magick([...size, 'rgba:-', '-define', 'webp:alpha-quality=80', '-quality', '60', join(dir, 'lines.webp')], rgba);
-  magick([...size, 'rgba:-', '-background', '#FFFEF8', '-flatten', '-resize', '400x300', '-gravity', 'center',
-    '-extent', '400x300', '-quality', '78', join(dir, 'thumb.webp')], rgba);
+  magick([...size, 'rgba:-', '-background', '#FFFEF8', '-flatten', '-resize', '800x600', '-gravity', 'center',
+    '-extent', '800x600', '-quality', '78', join(dir, 'thumb.webp')], rgba);
 
   const spread = Buffer.from(map, 0, map.length).map((v) => v * STEP);
   magick([...size, 'gray:-', '-strip', '-define', 'png:color-type=0', '-define', 'png:bit-depth=8',

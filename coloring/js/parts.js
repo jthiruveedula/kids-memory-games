@@ -1,8 +1,11 @@
 // Pieces that more than one colouring screen uses.
 import { button, buzzes, h, pic } from '../../js/engine/dom.js';
 import { isBaby, isCalm } from '../../js/engine/keeper.js';
-import { sketch, W } from './draw.js';
+import { W } from './draw.js';
+import { colourSketch } from './example.js';
 import { icon } from './icons.js';
+import { drawPixels } from './pixels.js';
+import { fileName } from './share.js';
 
 /** The page-wide quiet flags: `calm` stills movement, `still` stops buzzing. `baby` makes every button big. */
 export function mood(store) {
@@ -15,13 +18,23 @@ export function mood(store) {
 /** The big house: always top left, always one touch from here. */
 export const house = (where, label) => h('a', { class: 'big house', href: where, 'aria-label': label }, pic('home'));
 
-/** A page as it looks before anyone has painted it. */
+/** How wide a small picture is drawn: every dot a sharp screen can show. */
+export const tileWidth = () => (devicePixelRatio > 1 ? 800 : 400);
+
+/** A page in its example colours, so that a child sees what it could become. */
 export function preview(page) {
+  if (page.pixels) {
+    const { rows } = page.picture;
+    const size = Math.floor(Math.min(tileWidth() / rows[0].length, tileWidth() * .75 / rows.length));
+    const c = h('canvas', { class: 'thumb', width: rows[0].length * size, height: rows.length * size, 'aria-hidden': 'true' });
+    drawPixels(c.getContext('2d'), page.picture, { size, done: null });
+    return c;
+  }
   if (page.blank || page.photo) return icon('paper', 'thumb');
-  if (!page.drawn) return h('img', { class: 'thumb', src: `pages/${page.id}/thumb.webp`, alt: '', width: 400, height: 300, loading: 'lazy', decoding: 'async' });
-  const c = h('canvas', { class: 'thumb', width: 400, height: 300, 'aria-hidden': 'true' });
+  if (!page.drawn) return h('img', { class: 'thumb', src: `pages/${page.id}/thumb.webp`, alt: '', width: 800, height: 600, loading: 'lazy', decoding: 'async' });
+  const wide = tileWidth(), c = h('canvas', { class: 'thumb', width: wide, height: wide * .75, 'aria-hidden': 'true' });
   // Drawing waits a moment so that a full shelf never holds up a touch.
-  setTimeout(() => sketch(c.getContext('2d'), page.id, 400 / W), 0);
+  setTimeout(() => colourSketch(c.getContext('2d'), page.id, wide / W), 0);
   return c;
 }
 
@@ -66,11 +79,11 @@ export async function hang(canvas, blob) {
   bmp.close();
 }
 
-/** Saves a framed picture outside the browser. A page kept in lighter detail says so in its name. */
+/** Saves a framed picture outside the browser, named for its page. */
 export function download(a) {
   return new Promise(done => {
     const reader = new FileReader();
-    const name = `${a.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${a.lowRes ? '-lighter-copy' : ''}.png`;
+    const name = fileName(a.title);
     reader.onload = () => { h('a', { href: reader.result, download: name }).click(); done(); };
     reader.onerror = () => done();
     reader.readAsDataURL(a.png);

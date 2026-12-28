@@ -2,16 +2,17 @@
 import { button, draw, h, pic } from '../../js/engine/dom.js';
 import { one, seeded } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
-import { BRUSHES, ERASER, FIRST, MORE, SIZES, sample } from './brushes.js';
+import { BRUSHES, ERASER, FIRST, MORE, PATTERNS, PATTERN_SAY, SIZES, patternSample, sample } from './brushes.js';
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
 import { swapOf } from './draw.js';
 import { exampleColours } from './example.js';
 import { artFrom } from './photo.js';
 import { keyFor, MOST, SIGN, signLayer } from './signs.js';
-import { Easel } from './paint.js';
+import { Easel, PRINTED } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
-import { house, sheet } from './parts.js';
+import { download, house, preview, sheet } from './parts.js';
+import { keepButtons } from './share.js';
 import { printSheet } from './print.js';
 import { EASY, STAMPS, face } from './stamps.js';
 import { whoFirst } from './hello.js';
@@ -86,6 +87,7 @@ export function painting(app, scope, page) {
   }
 
   // Tools
+  const inHand = h('span', { class: 'in-hand', role: 'img' });   // shown on the full page
   const tools = h('div', { class: 'tools', role: 'group', 'aria-label': 'Tools' });
   const toolButtons = new Map();
   const isOn = id => (easel.mode === 'stamp' ? 'stamp' : easel.mode === 'fill' && easel.brush !== 'eraser' ? 'bucket' : easel.brush === 'eraser' ? 'eraser' : brush.id) === id;
@@ -104,21 +106,34 @@ export function painting(app, scope, page) {
     stir(); easel.mode = 'stamp'; easel.brush = brush; easel.stamp = id;
     audio.tap(); say(`${STAMPS[id].name}!`); closeTray(); lookTools();
   }
+  function lookNow() {
+    const id = isOn('eraser') ? 'eraser' : isOn('bucket') ? 'bucket' : isOn('stamp') ? 'stamp' : brush.id;
+    const name = id === 'eraser' ? ERASER.say : id === 'bucket' ? 'Fill' : id === 'stamp' ? STAMPS[easel.stamp].name : brush.say;
+    inHand.replaceChildren(id === 'stamp' ? stampFace(easel.stamp) : icon(id), ...(id === 'eraser' ? [] : [h('i', {})]));
+    inHand.setAttribute('aria-label', id === 'eraser' ? name : `${name}, ${held.name}`);
+  }
   const stampFace = id => draw(face(id, tint(held)), 'ico');
   // The simplest tools have one stamp button. Touching it again brings the next stamp.
   const nextStamp = () => takeStamp(isOn('stamp') ? EASY[(EASY.indexOf(easel.stamp) + 1) % EASY.length] : easel.stamp);
   const slot = big ? button(scope, { class: 'big tool', 'aria-pressed': 'false', 'aria-expanded': 'false' }, (from, event) => (isOn('stamp') || isOn(brush.id) ? openBrushes(from, event) : take(brush.id))) : null;
   const more = big ? button(scope, { class: 'big tool more', 'aria-label': 'More brushes', 'aria-expanded': 'false' }, openBrushes, icon('more')) : null;
   const mixer = button(scope, { class: 'big tool mixer', 'aria-label': 'Mix two colours', 'aria-expanded': 'false' }, () => openMixer(), icon('mixer'));
-  tools.append(tool('bucket', 'Fill', () => take('bucket')), ...(big ? [slot, more] : [tool(brush.id, brush.say, () => take(brush.id)), tool('stamp', 'Stamp', nextStamp)]), tool('eraser', ERASER.say, (from, event) => (big && !tray && isOn('eraser') ? openStrip('rub', from, event) : take('eraser'))), ...(big ? [mixer] : [])); // mixing starts with the 4 to 6 tools
-  if (big) toolButtons.get('eraser').setAttribute('aria-expanded', 'false');
+  tools.append(tool('bucket', 'Fill', (from, event) => (big && !tray && isOn('bucket') ? openStrip('patterns', from, event) : take('bucket'))), ...(big ? [slot, more] : [tool(brush.id, brush.say, () => take(brush.id)), tool('stamp', 'Stamp', nextStamp)]), tool('eraser', ERASER.say, (from, event) => (big && !tray && isOn('eraser') ? openStrip('rub', from, event) : take('eraser'))), ...(big ? [mixer] : [])); // mixing starts with the 4 to 6 tools
+  if (big) for (const id of ['eraser', 'bucket']) toolButtons.get(id).setAttribute('aria-expanded', 'false');
+  const paintHex = () => (held.hex.startsWith('#') ? held.hex : tint(held).startsWith('#') ? tint(held) : '#e8b021');
+  const thickness = kind => h('span', { class: `nib n${prefs.widths[kind]} mark`, 'aria-hidden': 'true' });
+  // A small mark on the button says what is set: the thickness of the line, or what the bucket lays.
+  const laid = () => { const c = patternSample(easel.pattern, paintHex()); c.className = 'mark laid'; return c; };
   function lookTools() {
     const stamping = isOn('stamp');
-    if (slot) { slot.replaceChildren(stamping ? stampFace(easel.stamp) : icon(brush.id)); slot.setAttribute('aria-label', stamping ? STAMPS[easel.stamp].name : brush.say); slot.setAttribute('aria-pressed', String(stamping || isOn(brush.id))); }
+    if (slot) { slot.replaceChildren(...(stamping ? [stampFace(easel.stamp)] : [icon(brush.id), thickness('brush')])); slot.setAttribute('aria-label', stamping ? STAMPS[easel.stamp].name : brush.say); slot.setAttribute('aria-pressed', String(stamping || isOn(brush.id))); }
     for (const [id, b] of toolButtons) {
       b.setAttribute('aria-pressed', String(isOn(id)));
+      if (big && id === 'eraser') b.replaceChildren(icon(id), thickness('rub'));
+      if (big && id === 'bucket') b.replaceChildren(icon(id), laid());
       if (id === 'stamp') { b.replaceChildren(stampFace(easel.stamp)); b.setAttribute('aria-label', `Stamp: ${STAMPS[easel.stamp].name}`); }
     }
+    lookNow();
   }
 
   // Paints
@@ -201,6 +216,8 @@ export function painting(app, scope, page) {
     el.style.setProperty('--held-look', look(p));
     for (const c of el.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c.dataset.hex === p.hex));
     for (const b of over.querySelectorAll('[data-brush]')) b.replaceChildren(sample(b.dataset.brush, p.hex));
+    for (const b of over.querySelectorAll('[data-pattern]')) b.replaceChildren(patternSample(b.dataset.pattern, paintHex()));
+    lookTools();
   }
 
   // Mixing tray and the strip over the paper
@@ -244,7 +261,7 @@ export function painting(app, scope, page) {
   }
   function closeTray() {
     if (tray) { tray = null; tools.hidden = false; mixRow.hidden = true; mixer.setAttribute('aria-expanded', 'false'); if (easel.brush === 'eraser') take(big ? brush.id : 'bucket'); }
-    if (strip) { if (over.contains(document.activeElement)) opener?.focus(); strip = null; over.hidden = true; over.replaceChildren(); opener = null; tab?.setAttribute('aria-expanded', 'false'); for (const b of [slot, more, toolButtons.get('eraser')]) if (b?.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
+    if (strip) { if (over.contains(document.activeElement)) opener?.focus(); strip = null; over.hidden = true; over.replaceChildren(); opener = null; tab?.setAttribute('aria-expanded', 'false'); for (const b of [slot, more, toolButtons.get('eraser'), toolButtons.get('bucket')]) if (b?.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
   }
   // Opens a strip from a tool button. Opened by keyboard, it takes the focus with it, and Escape gives it back.
   let opener = null;
@@ -259,7 +276,8 @@ export function painting(app, scope, page) {
     openStrip('brushes', from, event);
   }
   scope.on(document, 'keydown', event => {
-    if (event.key !== 'Escape' || !opener || el.querySelector('.veil')) return;
+    if (event.key !== 'Escape' || el.querySelector('.veil')) return;
+    if (!opener) { if (el.classList.contains('tucked')) { tuck.click(); tuck.focus(); } return; }
     const from = opener;
     closeTray(); from.focus();
   });
@@ -278,6 +296,8 @@ export function painting(app, scope, page) {
           button(scope, { class: 'big tool', 'aria-label': 'Stamps' }, () => { audio.tap(); showStrip('stamps'); }, icon('stamp')),
           button(scope, { class: 'big tool', 'aria-label': 'Print' }, () => askPrint(), icon('print')))
       : kind === 'rub' ? [lineSizes('rub')]
+      : kind === 'patterns' ? [null, ...PATTERNS].map(id => button(scope, { class: 'big tool', 'aria-label': id ? PATTERN_SAY[id] : 'Plain', 'aria-pressed': String(easel.pattern === id), 'data-pattern': id ?? '' },
+        () => { easel.pattern = id; take('bucket'); say(id ? PATTERN_SAY[id] : 'Plain'); }, patternSample(id, paintHex())))
       : kind === 'stamps'
         ? Object.keys(STAMPS).map(id => button(scope, { class: 'big tool', 'aria-label': STAMPS[id].name, 'aria-pressed': String(isOn('stamp') && easel.stamp === id) }, () => takeStamp(id), stampFace(id)))
       : kind === 'families'
@@ -300,16 +320,25 @@ export function painting(app, scope, page) {
   const go = next => easel.look(next(easel.view));
   const zoom = band === 'C' ? { out: small('minus', 'Smaller', () => go(farther)), in: small('plus', 'Closer', () => go(closer)) } : null;
   const moves = zoom ? [small('left', 'Look left', () => go(v => shift(v, .3, 0))), small('up', 'Look up', () => go(v => shift(v, 0, .3))), small('down', 'Look down', () => go(v => shift(v, 0, -.3))), small('right', 'Look right', () => go(v => shift(v, -.3, 0)))] : [];
-  // The tools step aside so the picture can have the room. The same button, in the same group, brings them back.
-  const tuck = small('tuck', 'Hide the tools', () => {
+  // Every mark twice, either side of a dashed line that is never part of the picture.
+  const axis = h('div', { class: 'axis', 'aria-hidden': 'true', hidden: true });
+  const mirror = big ? small('mirror', 'Mirror painting', () => {
+    easel.mirror = !easel.mirror; axis.hidden = !easel.mirror;
+    mirror.setAttribute('aria-pressed', String(easel.mirror));
+    say(easel.mirror ? 'Mirror!' : 'One brush');
+  }) : null;
+  mirror?.setAttribute('aria-pressed', 'false');
+  mirror?.classList.add('mirror');
+  // The full page: everything steps aside but the picture and what is in hand. The same button, or Escape, brings it back.
+  const tuck = small('tuck', 'Full page', () => {
     const on = el.classList.toggle('tucked');
-    tuck.setAttribute('aria-label', on ? 'Bring the tools back' : 'Hide the tools');
+    tuck.setAttribute('aria-label', on ? 'Bring the tools back' : 'Full page');
     tuck.replaceChildren(icon(on ? 'untuck' : 'tuck'));
   });
   tuck.classList.add('tuck');
-  // Hold to see one way of colouring the page. The youngest tap once to see it and again to go back.
+  // A small coloured picture stays beside the paper to copy from. Hold it to see the whole page coloured that way. The youngest tap once to see it and again to go back.
   // Dots and mazes have none: there is nothing to suggest.
-  const peek = page.blank || page.activity || page.photo ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, icon('peek'));
+  const peek = page.blank || page.activity || page.photo ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, preview(page));
   let original = null, colours = null;
   let latched = false;      // tapped up, not held: it stays until something else is touched
   function show() {
@@ -351,7 +380,7 @@ export function painting(app, scope, page) {
     scope.on(document, 'visibilitychange', () => { if (document.hidden) unshow(); });
   }
 
-  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[peek, other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, zoom?.out, zoom?.in, ...moves, tuck].filter(Boolean));
+  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[peek, other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, mirror, zoom?.out, zoom?.in, ...moves, inHand, tuck].filter(Boolean));
   function lookView() {
     signs?.layer.fit(easel.view.z);
     if (!zoom) return;
@@ -363,7 +392,7 @@ export function painting(app, scope, page) {
   // Printing is a grown-up's job: it leaves the app for the printer.
   function askPrint() {
     stir(); audio.tap(); closeTray();
-    if (ready && !easel.busy) printSheet(scope, el, clean => easel.picture(2000, clean), stir);
+    if (ready && !easel.busy) printSheet(scope, el, clean => easel.picture(PRINTED, clean), stir);
   }
 
   // Show me
@@ -379,7 +408,7 @@ export function painting(app, scope, page) {
     saving = saving.then(async () => {
       if (easel.blank) return gallery.forget(app.who, page.id);
       const work = await easel.save();
-      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.packVersion, ...work, thumb: easel.picture(400).toDataURL('image/webp', .8) });
+      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.packVersion, ...work, thumb: easel.picture(800).toDataURL('image/webp', .8) });
     }).catch(error => { console.warn('Could not save this picture yet', error); dirty = true; });
     return saving;
   }
@@ -391,7 +420,7 @@ export function painting(app, scope, page) {
   // Puts the picture on the child's own wall, and answers with its place there.
   async function hang(shot) {
     const png = await new Promise((ok, no) => shot.toBlob(b => (b ? ok(b) : no(new Error('no picture'))), 'image/png'));
-    return gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: easel.lowRes, thumb: easel.picture(320).toDataURL('image/webp', .8) });
+    return gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: easel.lowRes, thumb: easel.picture(640).toDataURL('image/webp', .8) });
   }
 
   // A clean page. The painted one is on the wall before any colour leaves, and going back a step brings it here again.
@@ -400,7 +429,7 @@ export function painting(app, scope, page) {
     if (!ready || easel.busy) return;
     if (easel.blank) { say('The page is all clean!'); return; }
     easel.look(WHOLE); say(LINES.wash);
-    sheet(scope, el, 'Wash the page?', (sc, close) => [h('div', { class: 'framed' }, easel.picture(480)), h('div', { class: 'after' },
+    sheet(scope, el, 'Wash the page?', (sc, close) => [h('div', { class: 'framed' }, easel.picture(960)), h('div', { class: 'after' },
       button(sc, { class: 'card' }, () => { audio.tap(); close(); wash(); }, icon('wash', 'thumb'), h('span', { class: 'card-name' }, 'Wash it')),
       button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { leave: stir });
   }
@@ -410,7 +439,7 @@ export function painting(app, scope, page) {
     washing = true;
     try {
       if (!framedSame) {
-        const kept = await hang(easel.picture(Math.min(2048, easel.pageWidth)));
+        const kept = await hang(easel.picture(easel.keptWidth));
         if (!await gallery.has(kept.id)) throw new Error('the picture did not reach the wall');
       }
       if (easel.wash()) { audio.splash(); say(LINES.washed); }
@@ -424,7 +453,7 @@ export function painting(app, scope, page) {
     if (!ready) return;
     if (easel.blank) { audio.tap(); app.go('pick'); return; }
     if (easel.busy) return;
-    const shot = easel.picture(Math.min(2048, easel.pageWidth));
+    const shot = easel.picture(easel.keptWidth);
     let kept = true;
     if (!framedSame) {
       try {
@@ -445,10 +474,17 @@ export function painting(app, scope, page) {
       next.append(
         button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')),
         button(sc, { class: 'card' }, () => { audio.tap(); close(); app.go(kept ? 'gallery' : 'pick'); }, icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
-      if (studio) return [h('div', { class: 'framed' }, shot), h('div', { class: 'foot' }, next)];
+      // Save and Share hold their place while the whale swims, so that nothing jumps.
+      const keep = h('div', { class: `keep${studio ? '' : ' waiting'}` });
+      shot.toBlob(png => {
+        if (!png || !keep.isConnected) return;
+        keep.append(...keepButtons(sc, { png, title: page.title, save: () => download({ title: page.title, png }), tap: () => audio.tap(), say: app.say }));
+      }, 'image/png');
+      const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, h('div', { class: 'foot' }, ...kids), keep)];
+      if (studio) return side(next);
       const whale = h('div', { class: 'swim' }, pic('whale'));
-      sc.after(CALM, () => { whale.remove(); next.hidden = false; say(LINES.calm); });
-      return [h('div', { class: 'framed' }, shot), h('div', { class: 'foot' }, whale, next)];
+      sc.after(CALM, () => { whale.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
+      return side(whale, next);
     }, { cls: 'finale', leave: stir });
   }
 
@@ -498,6 +534,7 @@ export function painting(app, scope, page) {
       const old = await gallery.started(app.who, page.id);
       original = art;
       await easel.open(art, old && old.packVersion === page.packVersion ? old : null);
+      box.append(axis);
       easel.mode = big ? 'paint' : 'fill'; easel.brush = brush; easel.colour = held.hex;
       if (page.blank) easel.mode = 'paint';
       paper.removeAttribute('aria-busy');

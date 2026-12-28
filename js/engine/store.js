@@ -13,7 +13,7 @@ const entries = v => (isObj(v) ? Object.entries(v).filter(([k]) => SAFE.test(k) 
 
 // What each setting may hold; anything else is ignored.
 const SETTINGS = {
-  sound: v => typeof v === 'boolean', voice: v => typeof v === 'boolean', quiet: v => typeof v === 'boolean',
+  sound: v => typeof v === 'boolean', soundSet: v => typeof v === 'boolean', voice: v => typeof v === 'boolean', quiet: v => typeof v === 'boolean',
   lockSound: v => typeof v === 'boolean', calm: v => v === null || typeof v === 'boolean',
   haptics: v => v === null || typeof v === 'boolean', // null follows the sound
   perSitting: v => v === null || (Number.isInteger(v) && v >= 0 && v <= 50),
@@ -59,7 +59,7 @@ export class Store {
   #disk; #records = new Map(); #states = new Map(); #raw = new Map();
   #saved = new Set(); #unsaved = new Set(); #lost = new Set(); #gone = null;
   volatile = false;
-  settings = { sound: true, voice: true, quiet: false, lockSound: false, calm: null, haptics: null, perSitting: null };
+  settings = { sound: false, soundSet: false, voice: true, quiet: false, lockSound: false, calm: null, haptics: null, perSitting: null };
   current = null;
   constructor(disk) {
     this.#disk = disk;
@@ -92,6 +92,8 @@ export class Store {
     let idx;
     try { idx = JSON.parse(this.#disk.getItem(ROOT)) ?? {}; } catch { return; }
     for (const [k, ok] of Object.entries(SETTINGS)) if (ok(idx.settings?.[k])) this.settings[k] = idx.settings[k];
+    // Sound starts off. Older saves hold the old default of on, so only a sound somebody switched on stays on.
+    if (!this.settings.soundSet) this.settings.sound = false;
     const ids = Array.isArray(idx.ids) ? idx.ids : [];
     this.#lost.clear();
     for (const id of ids) {
@@ -131,6 +133,7 @@ export class Store {
     if (!Object.hasOwn(SETTINGS, key) || !SETTINGS[key](value)) return;
     this.#sync();
     this.settings[key] = value;
+    if (key === 'sound') this.settings.soundSet = true;
     this.#saveIndex();
   }
 

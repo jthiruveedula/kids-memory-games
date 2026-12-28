@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BRUSHES, ERASER, Path, SIZES, TOOTH, bow, finish, sized, stamper, toothAlpha, wash } from '../coloring/js/brushes.js';
-import { paintWidth } from '../coloring/js/paint.js';
+import { paintWidth, lineWidth } from '../coloring/js/paint.js';
 import { seeded } from '../js/engine/random.js';
 
 // A 2D context that only writes down what it is asked to do.
@@ -97,5 +97,14 @@ test('paint is as sharp as the screen, within what the device carries', () => {
   assert.equal(w({ artW: 1200, css: 1100, tier: 1 }), 1600);
   assert.equal(w({ artW: 1200, css: 1100, tier: 2 }), 1100);
   assert.equal(w({ artW: 1200, css: 370, dpr: 3 }), 1200);
-  assert.ok(w({ artW: 1600, css: 2000 }) <= 1600);
+  assert.ok(w({ artW: 1600, css: 2000 }) <= 2048);
+});
+
+test('lines are drawn for the screen that shows them, and never below the artwork', () => {
+  const l = o => lineWidth({ css: 900, dpr: 2, artW: 1200, tier: 0, zooms: false, ...o });
+  assert.equal(l({}), 1800);
+  assert.equal(l({ zooms: true }), 3200, 'zooming in stays sharp');
+  assert.equal(l({ zooms: true, tier: 1 }), 2048);
+  assert.equal(l({ zooms: true, tier: 2 }), 1200, 'a small device keeps the artwork size');
+  assert.equal(l({ css: 300, dpr: 1 }), 1200);
 });

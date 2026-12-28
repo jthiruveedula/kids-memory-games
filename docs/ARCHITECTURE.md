@@ -27,6 +27,8 @@ Plain ES modules. No build step, no dependencies, no third-party requests, relat
 dispose), `child()`, `dispose()`, `dead`. `random.js`: `int one shuffle sample at seeded`. `dom.js`: `h draw pic button nudge fit`.
 `keeper.js` (progress maths), `store.js` (profiles, journal), `audio.js`, `fx.js` (`initFx(canvas)`, `burst(el,n)`).
 
+Sound is off until someone switches it on: `store.set('sound', ...)` also sets `soundSet`, and a save without that mark loads with sound off.
+
 ## Art: `js/art.js` (pure strings, importable in Node)
 - `svg(name)`: complete `<svg class="art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">`. Throws on unknown name.
 - `place(name, x, y, scale = 1, flip = false)`: a `<g transform>` of the same drawing for use inside scenes.
@@ -147,12 +149,33 @@ stops only at the end of a story stop, or when the sitting is used up. A sitting
 
 ## Colouring: `coloring/`
 Its own page with its own router (`coloring/js/app.js`) and the shared engine. `docs/COLORING-PROMPTS.md` holds the prompts for the pictures.
-- Bands: `prefs.band` is A (2 to 3), B (4 to 6) or C (7 and up), and limits the tools to 4, 6 and 8. `prefs.studio` is a grown-up's
+- Bands: `prefs.band` is A (2 to 3), B (4 to 6) or C (7 and up). `prefs.studio` is a grown-up's
   switch for a quiet screen; `prefs.kit` is what the page reads, and Studio always gives the full set.
+- Tools: A has Fill, Crayon, Stamp and Eraser. B and C have Fill (flat or a pattern), a brush (crayon, marker, watercolour, pencil, spray
+  or neon, three widths) that also holds the stamps, More brushes, Eraser and colour mixing. `stamps.js` draws each stamp; for A every
+  tap of Stamp brings the next of `EASY`.
+- Colour by number (`numbers.js`, `pixels.js`): 15 pixel pictures, each a grid of paint numbers. A has the 7 easy ones, B and C all
+  15. Pick a numbered pot and fill the matching spaces; there is a hint, zoom, and arrow keys with Enter. Page ids start
+  `pixel-`, and the shelf is `numbers`, also a way in from the start screen. Unfinished work is kept as the list of filled cells.
+- Styles: `coloring.css`, then `now.css` (this time of year), `share.css`, `studio.css`, `numbers.css` and `notebook.css`, the squared
+  school-notebook look, which is loaded last and has no motion.
+- Time of year: `calendar.js` works out the season (flipped in the south, guessed from the time zone) and which festivals are close;
+  `nearby` lists them. `season.js` holds the first seasonal, festival, animal and pattern pages; a page's `when` names its times of
+  year. `catalog.js` puts those in season on the "right now" shelf and keeps the others off the daily and mixed picks. A theme's own
+  shelf still has them all year.
+- Page drawings by theme: `pages-autumn.js`, `pages-winter.js`, `pages-spring.js`, `pages-summer.js`, `pages-wonders.js`,
+  `pages-cars.js`, `pages-garage.js` (made-up car badges and things around cars), `pages-shapes.js` (pictures built from simple shapes)
+  and the animals: `pages-farm.js`, `pages-safari.js`, `pages-woods.js`, `pages-ocean.js` and `pages-birds.js`. Birds have a shelf of their own.
+- Tiles show a page already coloured (`preview` in `parts.js`). Beside the paper a small coloured picture stays to copy from: B and C
+  hold it to see the whole page coloured that way, A taps it and taps again. Blank, puzzle and photo pages have none.
 - Drawn pages come from a seed: `pen.js` (the pen and paper size), `cuttings.js` (shared outlines), `food.js`, `plates.js`. Every shape is
   a closed outline, so a fill never leaks.
 - Paint: `brushes.js` and `stamps.js` give sizes for a page 1200 wide and scale them to the real canvas. The canvas size is
   chosen when a page opens and does not change while it is open. `paint.js` keeps paint inside the part where the finger came down.
+- Sharpness (`paint.js`): `paintWidth` follows the screen, up to 1600 or 2048 by device, 1100 on slower ones; a saved page keeps its
+  width. `lineWidth` may be finer, up to 2048 or 3200, and slower devices keep the art's size. Drawn pages redraw their lines at that
+  width; starter art is enlarged by `finer` in `catalog.js`, with `crisp` sharpening the edges. A finished picture is `KEPT` (2048)
+  wide, 1200 on slower devices (`keptWidth`), and a print is `PRINTED` (3000).
 - `view.js` is the closer look: numbers only. A pinch or a zoom never leaves a mark.
 - `print.js` prints one sheet, and asks the grown-ups' sum first.
 - Colour by sign (`signs.js`): a switch on drawn pages for bands B, C and Studio. Each part gets a sign, and a key pairs each sign
@@ -161,7 +184,11 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Photo pages (`photo.js`): a photo becomes a line drawing on the device. `gallery.js` keeps it in the `photoPages` store (database
   version 3) under an id `photo-*`; `catalog.page()` reads it like any page. They have no example and no signs. Little ones need
   the grown-ups' sum to make one, and removing one always does. `sweepPhotos` at start drops pages of players who have gone.
-- Nothing is scored, timed or corrected, and no picture leaves the device.
+- Keeping a picture (`share.js`): Save downloads a PNG named after the page, never after a player. Where the device can share files,
+  Share is there too: a grown-up holds it for three seconds, then taps Send to open the device's share sheet.
+- The start screen is `hello.js`. `studio.js` draws its scene, a page that colours itself in and that a finger can recolour.
+- There is no 3D view: `models.js` and `turn.js` are gone.
+- Nothing is scored, timed or corrected, and nothing is uploaded: a picture leaves the app only when someone saves, prints or shares it.
 
 ## Level and practice rules: `js/engine/keeper.js`
 - `SPAN` gives each age its range of rounds. Only the age decides, never how well a child does, and every kind of round in the

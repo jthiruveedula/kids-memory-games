@@ -3,22 +3,68 @@ import { gate } from '../../js/gate.js';
 import { button, h, pic } from '../../js/engine/dom.js';
 import { one } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
-import { allowed, fresh, shelfOrder, THEMES, themesOf, todaysPage } from './catalog.js';
+import { nameOf } from './calendar.js';
+import { allowed, fresh, rightNow, shelfOrder, THEMES, themesOf, todaysPage, WHOLE } from './catalog.js';
+import { W } from './draw.js';
+import { colourSketch } from './example.js';
 import { icon } from './icons.js';
-import { MODELS } from './models.js';
-import { card, house, sheet } from './parts.js';
+import { card, house, sheet, tileWidth } from './parts.js';
 import { photoPanel } from './photo.js';
-import { turnCard } from './turn.js';
 
-export function pick(app, scope) {
+// Drawn thumbnails are painted only as they near the screen, one to a slice, so opening never waits.
+function painter(scope) {
+  const queue = [];
+  let busy = false;
+  const later = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 200 }) : fn => setTimeout(fn, 16);
+  function next() {
+    const c = queue.shift();
+    busy = !!c && !scope.dead;
+    if (!busy) return;
+    if (c.isConnected) colourSketch(c.getContext('2d'), c.dataset.draw, c.width / W);
+    later(next);
+  }
+  function start() { if (!busy && queue.length) { busy = true; later(next); } }
+  const seen = window.IntersectionObserver && new IntersectionObserver(entries => {
+    for (const e of entries) if (e.isIntersecting) { seen.unobserve(e.target); queue.push(e.target); }
+    start();
+  }, { rootMargin: '300px' });
+  scope.add(() => { seen?.disconnect(); queue.length = 0; });
+  return id => {
+    const wide = tileWidth(), c = h('canvas', { class: 'thumb', width: wide, height: wide * .75, 'aria-hidden': 'true', 'data-draw': id });
+    if (seen) seen.observe(c);
+    else queueMicrotask(() => { queue.push(c); start(); });
+    return c;
+  };
+}
+
+// The picture that stands for each time of year.
+const ART = {
+  spring: 'flower', summer: 'sun', autumn: 'leaf', winter: 'moon', newyear: 'star', lunar: 'lantern',
+  valentine: 'flower', earthday: 'leaf', mothers: 'flower', fathers: 'boat', school: 'book',
+  midautumn: 'moon', halloween: 'moon', thanksgiving: 'apple',
+};
+
+/** `only` is 'numbers' for the colour by number way in: that shelf and nothing else. */
+export function pick(app, scope, only) {
   const { kit: band, spooky } = app.prefs;
   const starters = app.catalog.starters.filter(p => allowed(p, app.prefs));
   let theme = null;
   let roll = app.seed;
   const going = h('section', { hidden: true });
   const made = h('div', { class: 'shelf' });
-  const madeBox = h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'New pages'),
-    button(scope, { class: 'big', 'aria-label': 'Draw me some more new pages' }, () => { app.audio.tap(); app.say('New ones!'); app.seed = roll = mix(roll, 1); fill(); }, icon('dice'))), made);
+  const madeName = h('h2', {}, 'New pages');
+  const dice = button(scope, { class: 'big', 'aria-label': 'Draw me some more new pages' }, () => { app.audio.tap(); app.say('New ones!'); app.seed = roll = mix(roll, 1); fill(); }, icon('dice'));
+  const madeBox = h('section', {}, h('div', { class: 'shelf-head' }, madeName, dice), made);
+  const thumb = painter(scope);
+  // Like card(), but a drawn page's picture waits until it is wanted.
+  function tile(page, { words = page.title, cls = '' } = {}) {
+    if (!page.drawn) return card(app, scope, page, { words, cls });
+    return button(scope, { class: `card ${cls}`, 'aria-label': words, 'data-page': page.id }, () => {
+      app.audio.tap();
+      app.say(page.say ?? page.title);
+      app.go(`page/${page.id}`);
+    }, thumb(page.id), h('span', { class: 'card-name', 'aria-hidden': 'true' }, words));
+  }
   const kept = h('div', { class: 'shelf' });
   const keptBox = h('section', {}, h('h2', {}, 'Favourite pages'), kept);
   // Pages made from this player's own photos. Making one and taking one away are for grown-ups.
@@ -44,7 +90,8 @@ export function pick(app, scope) {
   const photoName = (i, n) => `My Picture ${n - i}`;
   async function showGoing() {
     const order = (await app.gallery.photos(app.who)).map(p => p.id);
-    const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)]).filter(([, p]) => allowed(p, app.prefs)).slice(0, 6);
+    const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)])
+      .filter(([, p]) => allowed(p, app.prefs) && (only !== 'numbers' || p.pixels)).slice(0, 6);
     going.replaceChildren(h('h2', {}, 'Keep going'), h('div', { class: 'shelf' },
       mine.map(([w, p]) => card(app, scope, p, { thumb: w.thumb, words: p.photo ? photoName(order.indexOf(p.id), order.length) : p.title }))));
     going.hidden = !mine.length;
@@ -74,11 +121,22 @@ export function pick(app, scope) {
 
   function fill() {
     const ids = newIds();
-    made.replaceChildren(...ids.map(id => card(app, scope, meta(id))));
+    made.replaceChildren(...ids.map(id => tile(meta(id))));
+    // A shelf that shows every page has nothing to roll for, but a car comes back with new paint and a new number.
+    const all = WHOLE.includes(theme);
+    madeName.textContent = all ? THEMES.find(t => t.id === theme).say : 'New pages';
+    dice.hidden = all && theme !== 'cars';
     madeBox.hidden = !ids.length;
     const own = shelfOrder(starters, app.seed, band).filter(p => !theme || themesOf(p).includes(theme));
     kept.replaceChildren(...own.map(p => card(app, scope, p)));
     keptBox.hidden = !own.length;
+  }
+  if (only === 'numbers') {
+    const el = h('main', { class: 'screen pick' },
+      h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Colour by number')),
+      going,
+      h('div', { class: 'shelf' }, fresh(roll, band, { theme: 'numbers' }).map(id => tile(meta(id)))));
+    return { el, title: 'Colour by number', ready: showGoing };
   }
   const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Kinds of page' });
   // Each chip is a picture and its word, so neither has to be read alone.
@@ -88,7 +146,7 @@ export function pick(app, scope) {
     for (const other of tabs.children) other.setAttribute('aria-pressed', String(other === b));
     fill();
   }, art, h('span', { class: 'tab-word', 'aria-hidden': 'true' }, say));
-  const stocked = THEMES.filter(t => (band !== 'A' || t.few)
+  const stocked = THEMES.filter(t => (band !== 'A' || t.few || t.id === 'seasons' || t.id === 'festivals')
     && (starters.some(p => themesOf(p).includes(t.id)) || fresh(1, band, { theme: t.id, spooky, n: 1 }).length));
   tabs.append(tab(null, 'All', icon('pages')), ...stocked.map(t => tab(t.id, t.say, pic(t.art))));
 
@@ -101,11 +159,19 @@ export function pick(app, scope) {
   }, icon('box', 'thumb'), h('span', { class: 'card-name', 'aria-hidden': 'true' }, 'Surprise me!'));
   fill();
 
+  // This time of year: its own picture and name, then its pages.
+  const now = rightNow(dayOf(), band, { spooky });
+  const when = nameOf(now.keys[0]);
+  const nowBox = now.ids.length ? h('section', { class: 'now' },
+    h('div', { class: 'shelf-head' }, pic(ART[now.keys[0]]), h('h2', {}, when),
+      button(scope, { class: 'big', 'aria-label': `Say ${when}` }, () => app.say(when), pic('speaker'))),
+    h('div', { class: 'shelf' }, now.ids.map(id => tile(meta(id))))) : null;
+
   const el = h('main', { class: 'screen pick' },
     h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Pick a page')),
     going,
-    h('div', { class: 'shelf two' }, card(app, scope, today, { words: "Today's page", cls: 'today' }), surprise),
-    h('section', {}, h('h2', {}, 'Turn and paint'), h('div', { class: 'shelf two' }, Object.values(MODELS).map(m => turnCard(app, scope, m)))),
+    h('div', { class: 'shelf two' }, tile(today, { words: "Today's page", cls: 'today' }), surprise),
+    nowBox,
     tabs, madeBox, keptBox,
     h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'My photo pages'), remove), photos, photoNote));
   return {

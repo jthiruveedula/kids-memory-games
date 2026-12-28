@@ -1,0 +1,65 @@
+/* Colour by number: a crayon notebook. Colours come from css/tokens.css. */
+.screen.numbers { --line: var(--c-night); --pot: 52px; --tool: 44px; --house: 56px; display: grid; grid-template: "head" auto "tools" auto "stage" minmax(0, 1fr) "paints" auto / minmax(0, 1fr); justify-items: center; align-items: stretch; gap: var(--s-2); height: 100dvh; min-height: 0; overflow: hidden; padding: var(--s-2) max(var(--s-2), env(safe-area-inset-right)) max(var(--s-2), env(safe-area-inset-bottom)) max(var(--s-2), env(safe-area-inset-left)); background: linear-gradient(var(--c-line) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, var(--c-line) 1px, transparent 1px) 0 0 / 24px 24px, var(--c-page); }
+.screen.numbers.band-a { --pot: 72px; --tool: 72px; --house: 72px; }
+
+.nb-head { grid-area: head; display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.nb-head .big.house { width: var(--house); height: var(--house); }
+.nb-name { flex: 1; min-width: 0; }
+.nb-title { display: flex; align-items: center; gap: var(--s-2); }
+.nb-scribble { flex: none; width: 32px; height: 32px; }
+.nb-scribble svg { display: block; width: 100%; height: 100%; }
+.nb-title h1 { margin: 0; font-size: var(--t-l); font-weight: 800; line-height: 1.15; color: var(--line); overflow-wrap: anywhere; }
+.nb-progress { display: flex; align-items: center; gap: var(--s-2); }
+.nb-bar { flex: 1; height: 16px; overflow: hidden; border: 2px solid var(--line); border-radius: var(--r-pill); background: var(--c-paper); }
+.nb-fill { display: block; height: 100%; background: var(--c-good); transform-origin: left; transition: transform var(--d-mid) var(--ease-out); }
+.nb-count { margin: 0; font-size: var(--t-s); font-weight: 800; color: var(--line); white-space: nowrap; }
+
+.nb-tools { grid-area: tools; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: var(--s-2); }
+.nb-tool, .nb-paint { flex: none; position: relative; display: grid; place-items: center; padding: 0; border: 3px solid var(--line); border-radius: 50%; cursor: pointer; touch-action: manipulation; }
+.nb-tool { width: var(--tool); height: var(--tool); background: var(--c-paper); color: var(--line); box-shadow: 2px 3px 0 var(--line); }
+.screen .nb-tool .ico { width: 64%; height: 64%; }
+.nb-hint { background: var(--c-paper-2); }
+.nb-tool.asleep { opacity: .5; border-style: dashed; box-shadow: none; }
+.nb-tool:active, .nb-paint:active { translate: 0 2px; }
+
+.nb-stage { grid-area: stage; display: flex; width: 100%; min-width: 0; min-height: 0; overflow: hidden; border: 3px solid var(--line); border-radius: var(--r-l); background: var(--c-paper); box-shadow: 4px 5px 0 var(--line); }
+/* The picture's own size must never push the page around. */
+.nb-stage { contain: size; }
+.nb-stage:focus-within:has(:focus-visible) { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.nb-canvas { flex: none; margin: auto; touch-action: none; cursor: pointer; }
+.nb-canvas:focus { outline: none; }
+.nb-stage.near .nb-canvas { cursor: grab; }
+
+/* The sheet's crayon takes its colour from the text. */
+.screen.numbers .sheet .card > :first-child { color: var(--c-good); }
+
+.nb-paints { grid-area: paints; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; padding-block: 6px; }
+/* Four big pots still fit in one row on the smallest phone. */
+@media (max-width: 359px) { .screen.numbers.band-a .nb-paints { column-gap: var(--s-1); } }
+
+.nb-paint { width: var(--pot); height: var(--pot); background: var(--paint); box-shadow: 2px 3px 0 var(--line); }
+.nb-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c-paper); color: var(--line); font-size: var(--t-m); font-weight: 800; line-height: 1; }
+.nb-paint[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 7px var(--line); }
+.nb-tick { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border: 2px solid var(--c-paper); border-radius: 50%; background: var(--c-good); }
+.nb-tick::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 9px; border: solid var(--c-paper); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.nb-paint.wiggle { animation: nb-wiggle .55s var(--ease-in-out); }
+@keyframes nb-wiggle { 20% { transform: rotate(-12deg) scale(1.08); } 40% { transform: rotate(10deg) scale(1.08); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+/* Still, the right paint is shown with a dashed ring instead. */
+.calm .nb-paint.wiggle { animation: none; outline: 3px dashed var(--line); outline-offset: 5px; }
+.calm .nb-fill { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-paint.wiggle { animation: none; outline: 3px dashed var(--line); outline-offset: 5px; }
+  .nb-fill { transition: none; }
+}
+
+/* A phone on its side: tools to the left of the picture, paints to the right. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen.numbers { --pot: 48px; grid-template: "head head head" auto "tools stage paints" minmax(0, 1fr) / auto minmax(0, 1fr) auto; }
+  .nb-head { justify-self: stretch; }
+  .nb-name { display: flex; align-items: center; gap: var(--s-4); }
+  .nb-progress { flex: 1; }
+  .nb-tools { display: grid; grid-template-columns: repeat(2, var(--tool)); }
+  .screen.numbers.band-a .nb-tools { grid-template-columns: var(--tool); }
+  .nb-paints { display: grid; grid-template-columns: repeat(2, var(--pot)); padding-inline: 4px 8px; }
+  .screen.numbers.band-a .nb-paints.many { grid-template-columns: repeat(3, var(--pot)); }
+}

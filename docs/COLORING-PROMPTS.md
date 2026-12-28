@@ -75,7 +75,6 @@ SATISFIED needs all of these:
 - `color-<slug>.webp`: the twelve starters. Keep them, never rename them.
 - `color-<slug>-t1.webp` (`-t2`, `-t3`): new pages.
 - `color-<slug>-t1-v2.webp`: a regenerated page. Never overwrite the earlier one.
-- `model-<slug>-t1.glb`: reserved for 3D.
 - Slugs are lowercase with hyphens, character or object first, with no age, festival year or number.
 - `coloring/pages/<page-id>/` holds the line art, mask, facts and thumbnail. `coloring/pages/manifest.json` is generated; do not edit it by hand.
 - Rejected images stay in `_rejects/` for one release, outside the published site, then go.
@@ -85,9 +84,12 @@ SATISFIED needs all of these:
 1. Put the SATISFIED image in a folder with the other originals.
 2. Add its entry to `coloring/pages/pages.json`: `id, file, title, say, set, tier, alt, teaches, promptId, status`.
 3. Run `node scripts/coloring-pages.mjs <folder with the originals> [folder for check pictures]`. It needs ImageMagick.
-4. Look at the check pictures: every region should be one flat colour with no leaks.
-5. Run `npm test`. It checks that each mask matches its facts and that taps land where they should.
-6. Update the table below with the counted regions.
+4. Run `node scripts/coloring-thumbs.mjs` to make the small coloured pictures. It needs ImageMagick.
+5. Look at the check pictures: every region should be one flat colour with no leaks.
+6. Run `npm test`. It checks that each mask matches its facts and that taps land where they should.
+7. Update the table below with the counted regions.
+
+No new page has religious art, gods or idols of any faith. World wonders are welcome, as buildings.
 
 ## Pages in the game
 
@@ -157,23 +159,15 @@ Tier 1: outline 12px equivalent, 5–12 large regions only.
 One big sunflower facing forward with eight wide rounded petals around one large plain round centre, a thick short stem and one broad leaf.
 ```
 
-#### CP-017 · Diya Row
-
-File `color-diya-row-t1.webp` · set festivals · tier 1 · teaches counting to three · festival window: Diwali · status draft
-
-```text
-Children's colouring page, black line art on pure white background, thick clean uniform outlines, bold closed shapes, large simple fillable regions, no shading, no grey, no gradients, no colour, no text, no letters, no numbers, no logos, no watermark, cute friendly rounded forms, no scary elements, no small detail, subject centred and filling most of the frame, white background with no background elements unless specified in this prompt.
-Tier 1: outline 12px equivalent, 5–12 large regions only.
-Three large simple clay oil lamps in a row, each a plain rounded bowl with one big teardrop flame above it, standing on a single ground line, not touching each other.
-```
+CP-017 is withdrawn, and the number is not used again.
 
 ### Batch 2: tier 1, after batch 1 is SATISFIED
 
-Seashells and Starfish · My House · Bedtime Moon and Stars · Christmas Tree · Shape Garden
+Seashells and Starfish · My House · Bedtime Moon and Stars · Shape Garden
 
 ### Batch 3: tier 3, after batch 2 is SATISFIED
 
-Pip Detailed · Oona Detailed · Rangoli Mandala
+Pip Detailed · Oona Detailed · Kaleidoscope Wheel
 
 ### On its own: tier 1, for Halloween
 

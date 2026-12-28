@@ -43,12 +43,17 @@ const ICONS = {
   minus: `<path d="M10 26h44v12H10z" fill="#ffc81a" ${INK}/>`,
   swap: `<path d="M8 22h30V11l18 17-18 17V34H8z" transform="translate(0 -6) scale(1 .8)" fill="#ffc81a" ${INK}/><path d="M56 22H26V11L8 28l18 17V34h30z" transform="translate(0 22) scale(1 .8)" fill="#fffef8" ${INK}/>`,
   tuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 20l10 10 10-10" fill="none" ${INK}/>`,
+  mirror: `<path d="M26 16L8 48h18z" fill="currentColor" ${INK}/><path d="M38 16l18 32H38z" fill="#fffef8" ${INK}/><path d="M32 6v52" fill="none" ${INK} stroke-dasharray="4 8"/>`,
+  neon: `<path d="M14 50L44 20" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" opacity=".35"/><path d="M14 50L44 20" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><path d="M14 50L44 20" fill="none" stroke="#fffef8" stroke-width="3" stroke-linecap="round"/><path d="M46 8v5M56 18h-5M53 11l-3 3" fill="none" ${INK}/>`,
   untuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 30l10-10 10 10" fill="none" ${INK}/>`,
   stamp: `<path d="M24 34c4-6-2-10-2-16a10 10 0 0 1 20 0c0 6-6 10-2 16z" fill="#ffc81a" ${INK}/><rect x="10" y="34" width="44" height="12" rx="4" fill="#fffef8" ${INK}/><path d="M14 55h36" fill="none" ${INK}/>`,
   signs: `<circle cx="32" cy="32" r="26" fill="#fff" ${INK}/><path d="M25 24l9-7v30M25 47h18" fill="none" ${INK}/>`,
   camera: `<rect x="6" y="18" width="52" height="36" rx="7" fill="#c5e9ff" ${INK}/><path d="M22 18l4-8h12l4 8" fill="#fff" ${INK}/><circle cx="32" cy="36" r="11" fill="#fff" ${INK}/>`,
-  peek: `<rect x="6" y="10" width="52" height="44" rx="6" fill="#c5e9ff" ${INK}/><circle cx="43" cy="24" r="7" fill="#ffd646" ${INK}/><path d="M8 52 24 30l12 14 8-8 12 16z" fill="#5fbc68" ${INK}/>`,
   print: `<path d="M18 24V8h28v16" fill="#fffef8" ${INK}/><rect x="8" y="24" width="48" height="22" rx="6" fill="#ffc81a" ${INK}/><path d="M18 38h28v18H18z" fill="#fffef8" ${INK}/>`,
+  save: `<path d="M8 38v14a5 5 0 0 0 5 5h38a5 5 0 0 0 5-5V38" fill="#ffc81a" ${INK}/><path d="M26 6h12v20h10L32 44 16 26h10z" fill="#8fd3f2" ${INK}/>`,
+  share: `<path d="M20 32 44 16M20 32l24 16" fill="none" ${INK}/><circle cx="17" cy="32" r="10" fill="#ffc81a" ${INK}/><circle cx="47" cy="14" r="10" fill="#8fd3f2" ${INK}/><circle cx="47" cy="50" r="10" fill="#8fbf5a" ${INK}/>`,
+  bulb: `<path d="M24 42c-1-7-10-10-10-20a18 18 0 0 1 36 0c0 10-9 13-10 20z" fill="#ffc81a" ${INK}/><path d="M24 50h16M27 58h10" fill="none" ${INK}/><path d="M26 22a7 7 0 0 1 7-7" fill="none" ${INK}/>`,
+  full: `<rect x="6" y="6" width="52" height="52" rx="9" fill="#fffef8" ${INK}/><path d="M16 26V16h10M38 16h10v10M48 38v10H38M26 48H16V38" fill="none" ${INK}/>`,
 };
 export const ICON_NAMES = Object.keys(ICONS);
 export const icon = (name, cls = 'ico') => draw(svg(ICONS[name]), cls);

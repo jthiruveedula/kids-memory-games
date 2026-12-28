@@ -145,6 +145,15 @@ test('sample returns distinct entries', () => {
 const trip = { k: 'trip', t: T, g: 'shells' };
 const child = name => ({ name, avatar: 'cat', size: 'little' });
 
+test('sound starts off, and stays on only once somebody switched it on', () => {
+  const d = disk();
+  assert.equal(new Store(d).settings.sound, false);
+  d.setItem('oona:v1', JSON.stringify({ settings: { sound: true } }));
+  assert.equal(new Store(d).settings.sound, false, 'an old save only held the old default');
+  new Store(d).set('sound', true);
+  assert.equal(new Store(d).settings.sound, true);
+});
+
 test('two tabs keep each other\'s children and trips', () => {
   const d = disk();
   const a = new Store(d); a.create(child('Ann'));

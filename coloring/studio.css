@@ -1,0 +1,95 @@
+/* The way in: a colouring page as big as the screen, with an easel, a drawing pad and a washing line of pictures on it. */
+.studio { position: relative; isolation: isolate; justify-content: space-between; gap: var(--s-3); overflow: clip; }
+.studio > .studio-scene { position: absolute; inset: 0; z-index: -1; max-width: none; background: linear-gradient(var(--c-sky-top), var(--c-sky-low)); }
+.studio .studio-scene svg { display: block; width: 100%; height: 100%; }
+.studio .studio-scene .bare { fill: var(--c-paper); stroke: var(--a-navy); stroke-width: 5; stroke-linejoin: round; }
+.studio .studio-scene .paint { stroke: var(--a-navy); stroke-width: 5; stroke-linejoin: round; animation: paint-in 420ms var(--ease-out) backwards; animation-delay: calc(var(--turn, 0) * 1500ms); }
+.studio .studio-scene .line { fill: none; stroke: var(--a-navy); stroke-width: 5; stroke-linecap: round; }
+@keyframes paint-in { from { opacity: 0; } }
+
+/* Gaps between the buttons belong to the scene, so that a finger can colour through them. */
+.studio :is(.top, .desk, .line-up) { pointer-events: none; }
+.studio :is(.top, .desk, .line-up) :is(a, button) { pointer-events: auto; }
+
+.studio h1 { width: auto; padding: 0 var(--s-5); border-radius: var(--r-pill); background: var(--c-paper); font-size: var(--t-xxl); font-weight: 800; line-height: 1.25; text-align: center; }
+
+.studio .desk { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-5); max-width: min(900px, (100dvh - 400px) * 2.2); }
+.studio .desk .card { height: 100%; border: 6px solid var(--c-paper); border-radius: var(--r-l); padding: 0; background: var(--c-paper); box-shadow: 0 6px 0 var(--c-shade); overflow: hidden; }
+.studio .desk .card-name { display: grid; place-items: center; min-height: 52px; padding: var(--s-1) var(--s-2); border-radius: 0 0 var(--r-m) var(--r-m); font-weight: 800; line-height: 1.15; }
+
+/* The easel: two legs behind the picture and a ledge under it. */
+.studio .stand { position: relative; grid-row: 1 / 3; align-self: center; display: grid; padding-bottom: 44px; }
+.studio .stand::before, .studio .stand::after { content: ''; position: absolute; z-index: -1; top: 30%; bottom: 0; width: 20px; border-radius: var(--r-s); background: var(--a-wood); }
+.studio .stand::before { left: 14%; rotate: 5deg; }
+.studio .stand::after { right: 14%; rotate: -5deg; }
+.studio .stand .card { border-color: var(--a-wood); }
+.studio .stand .thumb { flex: 1; min-height: 0; border-radius: 0; background: var(--c-paper-2); }
+.studio .stand .card-name { background: var(--c-action); color: var(--c-on-action); font-size: var(--t-l); }
+
+.studio .fan { position: relative; flex: 1; min-height: 84px; background: var(--c-paper-2); border-radius: var(--r-m) var(--r-m) 0 0; }
+.studio .desk .fan .thumb { position: absolute; top: 14%; left: 27%; width: 46%; height: auto; border: 3px solid var(--c-paper); border-radius: var(--r-s); box-shadow: 0 2px 0 var(--c-shade); }
+.studio .desk .fan .thumb:nth-child(1) { rotate: -10deg; translate: -46% 8%; }
+.studio .desk .fan .thumb:nth-child(2) { rotate: 10deg; translate: 46% 8%; }
+.studio .pad { display: grid; flex: 1; min-height: 84px; place-items: center; background: var(--c-paper-2); border-radius: var(--r-m) var(--r-m) 0 0; }
+.studio .pad svg { width: 100%; height: 100%; max-height: 150px; }
+
+/* The child's own pictures, pegged out to dry. */
+.studio .line-up { display: flex; justify-content: center; align-items: stretch; gap: var(--s-4); padding-bottom: var(--s-6); }
+.studio .pegs .thumb { flex: none; width: 76px; height: 57px; object-fit: contain; border-radius: var(--r-s); background: var(--c-paper-2); }
+.studio .pegs { display: flex; align-items: center; gap: var(--s-3); min-height: 72px; padding: var(--s-2) var(--s-5) var(--s-2) var(--s-3); border: 0; border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font: inherit; font-size: var(--t-m); font-weight: 800; box-shadow: 0 6px 0 var(--c-shade); cursor: pointer; }
+.studio .pegs img { width: 84px; aspect-ratio: 4 / 3; object-fit: cover; border: 3px solid var(--c-line); border-radius: var(--r-s); }
+.studio .pegs img:nth-child(odd) { rotate: -3deg; }
+.studio .pegs img:nth-child(even) { rotate: 3deg; }
+.studio .pegs:active { translate: 0 2px; }
+
+/* Where height is short the name sits between the two corner buttons. */
+@media (max-width: 599px), (max-height: 800px) {
+  .studio h1 { position: absolute; top: var(--s-5); left: 50%; width: auto; translate: -50% 0; }
+}
+@media (min-width: 600px) and (max-height: 800px) {
+  .studio .desk { max-width: min(900px, (100dvh - 340px) * 2.2); }
+  .studio .line-up { padding-bottom: var(--s-2); }
+}
+@media (max-width: 599px) {
+  .studio h1 { padding: 0 var(--s-3); font-size: var(--t-l); }
+  .studio .desk { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; gap: var(--s-3); max-width: 480px; }
+  .studio .stand { grid-column: 1 / -1; grid-row: 1; justify-self: center; width: min(100%, 34vh); padding-bottom: 20px; }
+  .studio .desk .card { flex-direction: column; align-items: stretch; gap: 0; text-align: center; }
+  .studio .desk .stand .thumb { width: 100%; }
+  .studio .desk .fan .thumb { width: 46%; }
+  .studio .line-up { gap: var(--s-2); }
+  .studio .pegs { flex: 0 1 auto; min-width: 0; justify-content: center; gap: var(--s-2); padding: var(--s-2); text-align: left; line-height: 1.15; }
+  .studio .pegs img { width: 48px; }
+  .studio .pegs img + img { display: none; }
+  .studio .pegs .thumb { width: 48px; height: 36px; }
+  .studio .line-up { padding-bottom: var(--s-3); }
+}
+@media (max-width: 599px) and (max-height: 620px) {
+  .studio { gap: var(--s-2); padding-bottom: var(--s-2); }
+  .studio .stand { width: 32vh; padding-bottom: 12px; }
+  .studio .stand .card-name { min-height: 44px; font-size: var(--t-m); }
+  .studio .fan, .studio .pad { min-height: 60px; }
+  .studio .line-up { padding-bottom: 0; }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .studio { gap: var(--s-2); padding-bottom: var(--s-2); }
+  .studio h1 { top: var(--s-4); font-size: var(--t-l); }
+  .studio .desk { grid-template-columns: minmax(0, 1.1fr) repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); gap: var(--s-4); height: 164px; max-width: 640px; }
+  .studio .stand { grid-row: 1; align-self: stretch; padding-bottom: 12px; }
+  .studio .desk .card-name { min-height: 44px; font-size: var(--t-m); }
+  .studio .line-up { padding-bottom: 0; }
+}
+
+.calm .studio-scene .paint { animation: none; }
+@media (prefers-reduced-motion: reduce) { .studio-scene .paint { animation: none; } }
+
+/* On a narrow phone the corner buttons are a little smaller, so the name fits between them. */
+@media (max-width: 440px) {
+  .studio .top { gap: var(--s-2); }
+  .studio .top > .big.house { width: 72px; height: 72px; }
+  .studio .top > .big.parents { width: 56px; height: 56px; }
+  .studio h1 { left: 88px; right: 136px; translate: none; padding: 0; font-size: var(--t-m); }
+  .studio .pegs { font-size: var(--t-s); }
+  .studio .pegs img, .studio .pegs .thumb { width: 36px; height: 27px; }
+  .studio:has(.faces) h1 { position: static; }
+}

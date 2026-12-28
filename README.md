@@ -24,6 +24,12 @@ long as a child wants, with no results screen in between. Games for ages 4 and u
 There are no adverts, accounts, tracking, countdowns or ways to lose. Each sitting
 is six games and then goodnight, unless a grown-up picks another length or no limit.
 
+## Colouring
+
+A [colouring section](https://jthiruveedula.github.io/kids-memory-games/coloring/) sits beside the games: pages to fill and
+paint (animals, birds, cars, shapes, seasons and festivals among them) and colour by number. Sound starts off. A finished
+picture can be saved as a file, or shared from the device after a grown-up's press and hold. Nothing is uploaded.
+
 ## Run it
 
 There is nothing to install or build.

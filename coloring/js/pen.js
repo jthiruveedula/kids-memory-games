@@ -21,6 +21,8 @@ export function named(set, before = '') { for (const k of Object.keys(set)) set[
 export const shape = (g, path, fill = WHITE) => { g.beginPath(); path(g); g.closePath(); g.fillStyle = hue(fill); g.fill(); g.stroke(); };
 export const line = (g, path) => { g.beginPath(); path(g); g.stroke(); };
 export const round = (g, x, y, rx, ry = rx, turn = 0) => shape(g, p => p.ellipse(x, y, rx, ry, turn, 0, TAU));
+// The glint in an eye: bare paper on the page, and very nearly white in the coloured example.
+export const glint = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = painter ? '#fffefb' : WHITE; g.fill(); };
 export const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = INK; g.fill(); };
 export const at = (g, x, y, s, turn, fn) => { g.save(); g.translate(x, y); g.rotate(turn); fn(s); g.restore(); };
 export const box = (g, x, y, w, h, r = 14) => shape(g, p => {

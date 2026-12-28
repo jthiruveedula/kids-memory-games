@@ -1,0 +1,27 @@
+/* Save and Share, under a finished picture and in a picture's sheet. */
+.keep { display: grid; gap: var(--s-2); width: 100%; }
+.keep.waiting { visibility: hidden; }
+.keep-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-3); width: 100%; }
+.keep-row .btn { min-height: 72px; gap: var(--s-1); padding-inline: var(--s-2); font-size: var(--t-m); }
+.keep-row .btn .ico { width: 32px; height: 32px; flex: none; }
+.keep-row .keep-lock { width: 18px; height: 18px; flex: none; }
+.keep-note { margin: 0; text-align: center; font-size: var(--t-s); }
+.keep-note:empty { display: none; }
+
+/* The finished sheet: the frame gives up some height to make room. */
+.finale .side { display: grid; justify-items: center; align-content: center; gap: var(--s-3); width: 100%; }
+@media (min-height: 501px), (orientation: portrait) {
+  .sheet.finale .framed { width: min(100%, calc((100dvh - 340px) * 1.25)); }
+}
+
+/* A picture's sheet: picture, then its buttons; side by side on a short, wide screen. */
+.look-side { display: grid; justify-items: center; align-content: center; gap: var(--s-3); width: 100%; }
+.sheet.look { gap: var(--s-3); }
+.sheet.look .framed { width: min(100%, calc((100dvh - 300px) * 1.25)); }
+/* While a grown-up is at the question, it has the room. */
+.sheet.look:has(.gate) .keep { display: none; }
+@media (orientation: portrait) { .sheet.look:has(.gate) .framed { width: min(80%, calc((100dvh - 300px) * 1.25)); } }
+@media (max-height: 500px) and (orientation: landscape) {
+  .sheet.look { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; width: min(100%, 760px); }
+  .sheet.look .framed { width: min(100%, calc((100dvh - 90px) * 1.25)); }
+}

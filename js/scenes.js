@@ -1,6 +1,7 @@
 // Picture-book scenes as pure SVG strings. No inline styles: colours are f-*/s-*/sc-* classes.
 import { place } from './art.js';
 import { STORY, INTRO } from './story.js';
+import { seasonOf } from '../coloring/js/calendar.js';
 
 const P = (c, d) => `<path class="f-${c}" d="${d}"/>`;
 const K = (c, d) => `<path class="sc-${c}" d="${d}"/>`;
@@ -105,17 +106,46 @@ export const sleepingOona = () => `<svg class="art sleeper" viewBox="0 0 400 260
 // One place on its own, for a picture tile.
 export const spotArt = id => `<svg class="art spot-pic" viewBox="-75 -75 150 145" aria-hidden="true" focusable="false">${SPOT_ART[id]()}</svg>`;
 
+
+// The way into Colouring: a fan of pages (an animal, the season, a wonder) with a car half coloured in
+// on top, and the crayon still on the paper.
+const sheet = (turn, x, y, ...kids) => G(`rotate(${turn} ${x + 39} ${y + 48})`,
+  R('stone', x + 3, y + 4, 78, 96, 6), R('foam', x, y, 78, 96, 6), at(x + 39, y + 34, 1, ...kids));
+const LION = [C('amber', 0, 0, 28), C('sand', -16, -16, 7), C('sand', 16, -16, 7), C('sand', 0, 2, 19),
+  C('ink', -7, -3, 3), C('ink', 7, -3, 3), P('ink', 'M-5 6H5L0 12Z'), L('ink', 'M-8 15q8 6 16 0', 2.5)];
+const ROCKET = [P('red', 'M-13 8L-24 26H-9ZM13 8L24 26H9Z'), P('sky', 'M0-30C16-16 16 8 10 22H-10C-16 8-16-16 0-30Z'),
+  C('foam', 0, -6, 7), C('navy', 0, -6, 4), P('amber', 'M-7 22H7L0 36Z')];
+const SEASON_ART = {
+  spring: [0, 72, 144, 216, 288].map(a => E('pink', 0, -13, 9, 13).replace('/>', ` transform="rotate(${a})"/>`)).join('') + C('sun', 0, 0, 8),
+  summer: C('sun', 0, 0, 16) + L('amber', 'M0-27V-22M0 22V27M-27 0H-22M22 0H27M-19-19L-16-16M16 16L19 19M19-19L16-16M-16 16L-19 19', 5),
+  autumn: P('red', 'M-22 22C-28-6-8-26 24-26C26 4 6 26-22 22Z') + L('sand', 'M-18 18Q0 2 14-16', 3),
+  winter: L('sea', 'M0-26V26M-22-13L22 13M22-13L-22 13M-8-22L0-15L8-22M-8 22L0 15L8 22', 4),
+};
+export const colourArt = (season = 'summer') => `<svg class="art colour-pic" viewBox="0 0 200 150" aria-hidden="true" focusable="false">${
+  sheet(-16, 8, 8, ...LION)}${sheet(15, 114, 8, ...ROCKET)}${sheet(0, 61, 2, SEASON_ART[season] ?? SEASON_ART.summer)}${
+  G('translate(100 98) scale(0.82) translate(-95 -80)',
+  G('rotate(-4 100 75)', R('stone', 23, 17, 150, 120, 6), R('foam', 20, 12, 150, 120, 6),
+    C('sun', 46, 36, 11), L('ink', 'M46 18V20M28 36H30M33 23L35 25M59 23L57 25M62 36H64', 3),
+    P('foam', 'M34 82L52 78L66 54H112L128 78Q152 80 152 94V106H34Z'),
+    P('red', 'M34 82L52 78L66 54H88V106H34Z'), P('sky', 'M61 76L71 60H85V76Z'),
+    L('ink', 'M34 82L52 78L66 54H112L128 78Q152 80 152 94V106H34ZM61 76L71 60H85V76ZM93 76V60H109L119 76ZM89 54V106', 3.5),
+    C('navy', 60, 106, 14), C('foam', 60, 106, 6), C('foam', 124, 106, 14), `<circle class="s-ink" cx="124" cy="106" r="14" fill="none" stroke-width="3.5"/><circle class="s-ink" cx="124" cy="106" r="6" fill="none" stroke-width="3.5"/>`)
+  , G('translate(98 92) rotate(38)', P('red', 'M0 0L-9-20H9Z'), P('sand', 'M-9-20H9L5-11H-5Z'), R('red', -9, -78, 18, 58, 3), R('plum', -9, -66, 18, 6), R('plum', -9, -36, 18, 6))
+  )}</svg>`;
+
 // ---------------------------------------------------------------- map
 // Oona on the map, in landscape coordinates. The eye sits at (170,470).
-function mapWhale() {
+function mapWhale(big = false) {
   const lid = 'M-30-26H30V6Q0 46-30 6Z';
   return P('navy', 'M60 470C60 400 160 372 300 372H900C972 372 1060 330 1090 262C1060 250 1030 225 1025 190C1070 195 1105 215 1122 240C1135 205 1170 180 1210 178C1210 220 1180 255 1148 268C1140 380 1080 600 860 620H320C150 620 60 560 60 470Z') +
     P('sky', 'M63 500C110 545 200 540 300 556C480 586 700 576 830 560C920 548 990 505 1040 470C1000 560 940 612 860 620H320C190 620 90 578 63 500Z') +
     L('sea', 'M140 572Q300 596 520 596M200 596Q340 612 500 612M600 596Q740 596 860 578', 6) +
+    (big ? '<g transform="translate(170 470) scale(1.9) translate(-170 -470)">' : '') +
     `<g class="oona-eye">${E('foam', 170, 470, 25, 23)}${C('ink', 168, 472, 14)}${C('foam', 174, 465, 5)}` +
     `<g transform="translate(170 470)"><g class="oona-lid">${P('navy', lid)}${L('sky', 'M-24 8Q0 32 24 8', 5)}</g></g></g>` +
-    L('stone', 'M136 438Q168 418 206 434', 9) +
-    E('pink', 190, 510, 17, 10) + L('ink', 'M66 505Q130 545 232 522', 7) +
+    (big ? '</g>' : '') +
+    L('stone', big ? 'M126 392Q170 356 222 384' : 'M136 438Q168 418 206 434', 9) +
+    E('pink', big ? 248 : 190, big ? 516 : 510, big ? 30 : 17, big ? 17 : 10) + L('ink', big ? 'M64 512Q138 584 250 544' : 'M66 505Q130 545 232 522', big ? 11 : 7) +
     many([[86, 428, 6], [100, 414, 4], [1040, 372, 7], [1056, 352, 4], [1022, 396, 4]], (x, y, r) => C('stone', x, y, r)) +
     P('sky', 'M116 392C112 366 96 350 78 356C66 360 62 346 76 338C96 328 114 342 120 360C126 342 144 328 164 338C178 346 174 360 162 356C144 350 128 366 124 392Z') +
     C('sky', 66, 376, 7) + C('sky', 176, 374, 7);
@@ -130,8 +160,11 @@ function landscape() {
     K('sea', wave(432, 10, 150, -3000, 4240, 3000)) +
     L('sky', 'M20 470h50M1150 480h60M1185 520h34M22 660h46', 6) +
     mapWhale() +
-    // island: far hill, near hill, beach fringe
-    P('moss', 'M232 420C222 330 282 252 372 222C404 122 512 92 578 132C640 92 738 104 774 160C866 150 968 214 980 320C990 372 978 410 950 430Z') +
+    islandBack();
+}
+
+function islandBack() {
+  return P('moss', 'M232 420C222 330 282 252 372 222C404 122 512 92 578 132C640 92 738 104 774 160C866 150 968 214 980 320C990 372 978 410 950 430Z') +
     P('sand', 'M222 420C240 372 300 372 380 372H900C956 374 1000 380 986 430C990 470 950 494 912 482C884 514 834 508 806 490C770 516 720 510 690 492C650 520 596 514 566 494C530 518 470 516 444 492C408 516 352 510 328 486C292 506 224 480 222 420Z') +
     P('leaf', 'M226 414C224 340 300 306 382 318C440 258 560 264 622 306C692 250 800 250 858 312C928 296 984 344 978 414C970 466 936 472 908 458C876 488 832 484 806 464C768 492 724 488 692 468C654 498 598 494 566 470C530 492 476 492 448 468C412 494 356 488 332 462C290 480 232 466 226 414Z') +
     many([[300, 320, 0.700], [462, 190, 0.800], [640, 160, 0.900], [690, 290, 0.620], [462, 310, 0.660], [820, 190, 0.720], [952, 380, 0.600], [590, 300, 0.500], [375, 370, 0.500], [755, 370, 0.640]], (x, y, s) => place('tree', x, y, s)) +
@@ -149,6 +182,101 @@ export function coverScene(shape = 'land', { eye = 0 } = {}) {
   return `<svg class="map-art cover-art eye-${Math.min(3, Math.max(0, eye | 0))}" viewBox="${COVER[shape]}" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">` +
     landscape() + '<g class="spout"></g>' + front + '</svg>';
 }
+
+// ---------------------------------------------------------------- home
+// The start page follows the device's own date: its season and its time of day.
+export function skyOf(date = new Date(), where) {
+  const h = date.getHours();
+  return { season: seasonOf(date, where), time: h < 5 || h >= 20 ? 'night' : h < 10 ? 'morning' : h < 17 ? 'day' : 'dusk' };
+}
+
+// What drifts in the sky each season: blossom, birds, leaves, snow. All of it holds still.
+const DRIFT = {
+  spring: (x, y, i) => at(x, y, 1.3, E('pink', -7, 0, 9, 6, 30), E('pink', 7, -3, 9, 6, -40), C('sun', 0, -1, 3)),
+  summer: (x, y, i) => i % 2 ? '' : at(x, y, 1.2, L('navy', 'M-18 0q9-12 18 0q9-12 18 0', 4)),
+  autumn: (x, y, i) => at(x, y, 1.4, G(`rotate(${i * 55})`, P(i % 2 ? 'red' : 'wood', 'M-12 10C-14-4-2-14 14-12C14 4 4 14-12 10Z'))),
+  winter: (x, y) => C('foam', x, y, 8) + C('foam', x + 34, y + 40, 5),
+};
+const SPOTS = [[96, 128], [236, 190], [330, 72], [820, 96], [1020, 210], [1130, 130], [-90, 260], [1280, 290]];
+
+// The home sea has its own richer paint for each time of day: far water, middle, near, and the foam.
+const SEAS = {
+  morning: ['#4fc3d9', '#139fbe', '#0a6f98', '#f08fb0', '#d9709a'],
+  day: ['#3fc6e0', '#0f9ec6', '#0868a0', '#59b7a4', '#2f9483'],
+  dusk: ['#3aa6b8', '#117f9b', '#0a557c', '#c9638c', '#97477d'],
+  night: ['#2b5c8f', '#1c4576', '#122f58', '#3a4f86', '#2b3c6c'],
+};
+const paint = (hex, d) => `<path fill="${hex}" d="${d}"/>`;
+const ink = (d, w) => `<path class="s-ink" fill="none" stroke-width="${w}" stroke-linejoin="round" d="${d}"/>`;
+// The same outline mapWhale draws, so a thick ink edge can sit behind it.
+const WHALE = 'M60 470C60 400 160 372 300 372H900C972 372 1060 330 1090 262C1060 250 1030 225 1025 190C1070 195 1105 215 1122 240C1135 205 1170 180 1210 178C1210 220 1180 255 1148 268C1140 380 1080 600 860 620H320C150 620 60 560 60 470Z';
+const foamLine = (y, len, x0, x1, w = 7) => {
+  let d = `M${x0} ${y}q${len / 4} -14 ${len / 2} 0`;
+  for (let x = x0 + len; x < x1; x += len) d += `m${len / 2} 0q${len / 4} -14 ${len / 2} 0`;
+  return `<path class="s-foam" fill="none" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+};
+
+// Oona close up, with the sea around her. The box it is given frames her face and island; the sky,
+// the far islands and the water carry on past the box to the edges of the screen.
+export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1 } = {}) {
+  const night = time === 'night';
+  const [far, mid, near, hill, hill2] = SEAS[time] ?? SEAS.dusk;
+  const rays = many([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], a =>
+    `<path class="f-foam" fill-opacity="0.16" transform="rotate(${a} 480 300)" d="M480 300L440-620H520Z"/>`);
+  const light = night
+    ? P('foam', 'M180 170A75 75 0 1 0 250 262A60 60 0 0 1 180 170Z') +
+      many([[30, 90], [150, 330], [880, 60], [1000, 250], [520, 30], [1180, 80], [700, 190], [-120, 200], [400, 120]], (x, y) => sparkle(x, y, 1.6))
+    : rays + `<circle class="f-sun" cx="480" cy="310" r="230" fill-opacity="0.35"/>` + C('sun', 480, 310, 180);
+  const lighthouse = at(1150, 396, 1, paint('#ffffff', 'M-20 0L-13-92H13L20 0Z'), P('red', 'M-18-24L-16-48H16L18-24ZM-14-70L-13-92H13L14-70Z'),
+    R('navy', -17, -106, 34, 14, 3), R('sun', -10, -122, 20, 16, 3), P('red', 'M-18-122L0-142L18-122Z'), ink('M-20 0L-13-92H13L20 0Z', 4));
+  const isle = (x, y, s) => at(x, y, s,
+    ink('M-90 0C-70-58 50-70 90 0ZM-104 0Q0-16 104 0Z', 10),
+    P('moss', 'M-90 0C-70-58 50-70 90 0Z'), P('sand', 'M-104 0Q0-16 104 0Z'), place('tree', 0, -58, 0.7));
+  const glints = many([[410, 446, 140], [440, 468, 90], [180, 452, 60], [760, 458, 70]], (x, y, w) =>
+    `<rect class="f-${night ? 'foam' : 'sun'}" x="${x}" y="${y}" width="${w}" height="7" rx="3.5"/>`);
+  return `<svg class="map-art home-draw eye-${Math.min(3, Math.max(0, eye | 0))}" viewBox="50 180 860 470" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">` +
+    light + (night ? '' : cloud(110, 150, 1.5) + cloud(940, 110, 1.25) + cloud(1400, 220, 0.9) + cloud(-260, 230, 1)) +
+    many(SPOTS.map((p, i) => [...p, i]), DRIFT[season] ?? DRIFT.summer) +
+    paint(hill2, 'M-3000 470V390C-800 300-500 420-300 360C-160 310-40 330 90 400C200 440 400 430 520 450H760C860 380 1000 320 1120 370C1240 420 1330 300 1500 320C2000 340 3000 420 4240 380V470Z') +
+    paint(hill, 'M-3000 470V430C-700 390-200 450-20 400C60 380 140 390 220 430C320 460 620 440 900 446C980 400 1090 380 1190 400C1300 420 1380 440 1520 420C2200 390 3000 450 4240 420V470Z') +
+    lighthouse + paint(far, wave(432, 10, 150, -3000, 4240, 3000)) + isle(-60, 440, 1) + isle(1360, 440, 0.85) +
+    glints + foamLine(500, 120, -700, -20, 6) + foamLine(496, 120, 1240, 1900, 6) +
+    ink(WHALE, 18) + mapWhale(true) +
+    `<g class="home-isle">${islandBack()}</g>` + place('puffin', 236, 352, 0.95) + place('crab', 690, 512, 0.6) +
+    '<g class="spray">' + L('sky', 'M122 340V250M122 272q-20-52-72-26M122 272q20-52 72-26', 16) +
+    many([[40, 270, 11], [206, 270, 11], [78, 214, 8], [168, 214, 8], [122, 222, 10]], (x, y, r) => C('foam', x, y, r)) + '</g>' +
+    paint(mid, wave(586, 16, 170, -3000, 4240, 3000)) + foamLine(582, 170, -3000, 4240, 8) +
+    paint(near, wave(668, 14, 210, -3070, 4240, 3000)) + foamLine(664, 210, -3070, 4240, 6) +
+    L('sky', 'M120 628q18-10 36 0M760 630q18-10 36 0M-160 720q18-10 36 0M1100 716q18-10 36 0M430 760q18-10 36 0', 6) + '</svg>';
+}
+
+// A fish that leaps out of its splash when the water is touched.
+export const fishArt = () => `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><g class="leaper">${
+  at(60, 42, 1, ink('M-28 0C-14-24 18-22 28 0C18 22-14 24-28 0ZM26 0L46-18V18Z', 7), P('amber', 'M26 0L46-18V18Z'),
+    P('sun', 'M-28 0C-14-24 18-22 28 0C18 22-14 24-28 0Z'), P('amber', 'M-2-16Q14 0-2 16Q8 0-2-16Z'),
+    C('foam', -14, -5, 6), C('ink', -15, -5, 3.5), L('ink', 'M-25 5q6 5 12 1', 2.5))}</g>${
+  L('foam', 'M22 76q10-9 19 0t19 0t19 0t19 0', 6)}${C('foam', 30, 62, 3.5)}${C('foam', 92, 60, 4.5)}</svg>`;
+
+// The near shore, at the foot of the screen.
+const SHORE = {
+  spring: (x, y) => place('flower', x, y, 0.42),
+  summer: (x, y) => place('shell5', x, y, 0.36),
+  autumn: (x, y) => place('leaf', x, y, 0.36),
+  winter: (x, y) => C('foam', x, y + 10, 13) + C('foam', x, y - 9, 9) + C('ink', x - 3, y - 11, 2) + C('ink', x + 3, y - 11, 2) + P('red', `M${x - 9} ${y - 2}h18v5h-18z`),
+};
+export const shoreArt = (season = 'summer') =>
+  `<svg class="map-art" viewBox="0 0 1200 120" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">` +
+  P('amber', 'M-20 58C120 20 260 34 380 62C520 94 700 92 840 62C960 32 1100 24 1220 52V140H-20Z') +
+  P('sand', 'M-20 76C120 42 260 52 380 78C520 108 700 108 840 80C960 52 1100 44 1220 70V140H-20Z') +
+  many([[70, 46], [240, 52], [470, 90], [760, 92], [960, 54], [1130, 46]], SHORE[season] ?? SHORE.summer) +
+  place('rock', 150, 58, 0.5) + place('rock', 1050, 56, 0.42, true) + '</svg>';
+
+// Two things to find by touching: a cloud with a rainbow behind it, and a rock with a crab.
+export const rainbowArt = () => `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><g class="hidden-thing">${
+  L('red', 'M18 66a42 42 0 0 1 84 0', 9) + L('sun', 'M27 66a33 33 0 0 1 66 0', 9) + L('leaf', 'M36 66a24 24 0 0 1 48 0', 9)}</g>${
+  cloud(60, 68, 0.9)}</svg>`;
+export const crabArt = () => `<svg class="art" viewBox="0 0 120 90" aria-hidden="true" focusable="false"><g class="hidden-thing">${
+  place('crab', 60, 30, 0.62)}</g>${place('rock', 60, 56, 0.8)}${L('foam', 'M14 80q12-7 23 0t23 0t23 0t23 0', 5)}</svg>`;
 
 // ---------------------------------------------------------------- story pages (400x260)
 const paper = id => `<rect class="sc-paper-${id}" width="400" height="260"/>`;
