@@ -11,11 +11,11 @@ export const NAMES = Object.keys(BASE);
 export const CHIPS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'black'];
 export const BOXES = [
   { id: 'crayons', shades: ['#e23b3b', '#f58a1f', '#ffd23f', '#3fae49', '#2f6fd6', '#a264de', '#f77fb0', '#2d2a32'] },
-  { id: 'garden', shades: ['#d1384f', '#f4793b', '#f7c62f', '#5b9e2d', '#3f7fc4', '#b676d4', '#f28cab', '#3a2f2a'] },
-  { id: 'sea', shades: ['#e8505b', '#ff9a4d', '#ffe06b', '#1fa187', '#1d63b8', '#8b7ae8', '#ff97a8', '#1f3044'] },
-  { id: 'sherbet', shades: ['#f2565f', '#ffa64d', '#ffe36e', '#6cc46a', '#5b97ea', '#9150cc', '#ff9cc8', '#4a4458'] },
-  { id: 'market', shades: ['#c92f2f', '#e8730c', '#f5b915', '#2f8f4e', '#2356ab', '#9850ca', '#e8609a', '#26221f'] },
-  { id: 'evening', shades: ['#c43d57', '#e07a3a', '#efc050', '#3a8c70', '#34519e', '#875cb8', '#d673a3', '#22263a'] },
+  { id: 'garden', shades: ['#e0234e', '#ff6a1f', '#ffc800', '#46b000', '#1579e0', '#c466f0', '#ff66a8', '#3d2314'] },
+  { id: 'sea', shades: ['#ff3150', '#ff8a12', '#ffdc14', '#00b391', '#0062d6', '#8a5cff', '#ff7396', '#0b2e5c'] },
+  { id: 'sherbet', shades: ['#ff3d6e', '#ffa114', '#ffe814', '#45d63c', '#2496ff', '#a334f0', '#ff6ec7', '#4a3380'] },
+  { id: 'market', shades: ['#d90f1c', '#f56600', '#ffb200', '#009440', '#0848c4', '#9d33e0', '#ee2f86', '#2e1608'] },
+  { id: 'evening', shades: ['#cc1650', '#f26214', '#ffba14', '#008f78', '#2a3fc8', '#963dde', '#e93dab', '#141852'] },
 ];
 
 const TABLE = `

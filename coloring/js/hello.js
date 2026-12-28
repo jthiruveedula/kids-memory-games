@@ -1,42 +1,75 @@
 // The way in. Always the same three choices, so it is soon known by heart.
-import { button, h, hold, pic } from '../../js/engine/dom.js';
+import { button, draw, h, hold, pic } from '../../js/engine/dom.js';
 import { agePicker, HOW_OLD } from '../../js/ages.js';
 import { AVATARS } from '../../js/engine/store.js';
 import { dayOf } from '../../js/today.js';
-import { allowed, blankId, todaysPage } from './catalog.js';
+import { allowed, blankId, fresh, rightNow, todaysPage } from './catalog.js';
 import { grownups } from './grownups.js';
 import { icon } from './icons.js';
-import { card, house, sheet } from './parts.js';
+import { card, house, preview, sheet } from './parts.js';
+import { pixelIds } from './pixels.js';
+import { scene } from './studio.js';
 import { welcomeBack } from './voice.js';
 
 export const parentButton = (app, scope, host) => hold(scope, { class: 'big parents', 'aria-label': 'Grown-ups: press and hold for three seconds' }, 3000,
   () => grownups(app, scope, host()), pic('gear'));
 
+// Sound starts off, so the way to switch it on is always in sight, unless a grown-up hid it.
+function soundButton({ store, audio }, scope) {
+  if (store.settings.lockSound) return null;
+  const paint = b => {
+    b.replaceChildren(pic(store.settings.sound ? 'speaker' : 'mute'));
+    b.setAttribute('aria-pressed', String(store.settings.sound));
+  };
+  const b = button(scope, { class: 'big parents', 'aria-label': 'Sound on or off' }, () => {
+    store.set('sound', !store.settings.sound);
+    if (store.settings.sound) { audio.unlock(); audio.tap(); } else audio.hush();
+    paint(b);
+  });
+  paint(b);
+  return b;
+}
+
 export function hello(app, scope) {
-  const first = h('div', { class: 'first' });
-  const el = h('main', { class: 'screen hello' },
-    h('header', { class: 'top' }, house('../', 'Back to all the games'), faces(app, scope, () => el), parentButton(app, scope, () => el)),
+  const { kit: band, spooky } = app.prefs;
+  const today = app.catalog.page(todaysPage(dayOf(), band, app.catalog.starters, spooky));
+  const first = h('div', { class: 'stand' });
+  const go = (words, where) => () => { app.audio.tap(); app.say(words); app.go(where()); };
+  const el = h('main', { class: 'screen studio' },
+    scene(app, scope),
+    h('header', { class: 'top' }, house('../', 'Back to all the games'), faces(app, scope, () => el), soundButton(app, scope), parentButton(app, scope, () => el)),
     h('h1', { tabindex: '-1' }, 'Colouring'),
-    h('div', { class: 'choices' },
+    h('div', { class: 'desk' },
       first,
-      button(scope, { class: 'card' }, () => { app.audio.tap(); app.say('Pick a page!'); app.go('pick'); }, icon('pages', 'thumb'), h('span', { class: 'card-name' }, 'Pick a page')),
-      button(scope, { class: 'card' }, () => { app.audio.tap(); app.say('Your own page!'); app.go(`page/${blankId(Math.random() * 1e6)}`); }, icon('paper', 'thumb'), h('span', { class: 'card-name' }, 'Blank page'))),
-    button(scope, { class: 'btn wide' }, () => { app.audio.tap(); app.say('My pictures!'); app.go('gallery'); }, icon('frame'), 'My Pictures'));
+      button(scope, { class: 'card' }, go('Pick a page!', () => 'pick'), h('span', { class: 'fan', 'aria-hidden': 'true' }, peeks(app, today.id)), h('span', { class: 'card-name' }, 'Pick a page')),
+      button(scope, { class: 'card' }, go('Your own page!', () => `page/${blankId(Math.random() * 1e6)}`), draw(PAD, 'pad'), h('span', { class: 'card-name' }, 'Blank page'))));
+  const pegs = button(scope, { class: 'pegs' }, go('My pictures!', () => 'gallery'), icon('frame'), h('span', {}, 'My Pictures'));
+  const byNumber = button(scope, { class: 'pegs numbers' }, go('Colour by number!', () => 'pick/numbers'),
+    preview(app.catalog.page(pixelIds(band)[0])), h('span', {}, 'Colour by number'));
+  el.append(h('div', { class: 'line-up' }, byNumber, pegs));
   return {
     el, title: 'Hello',
     async ready() {
-      const mine = await app.gallery.unfinished(app.who);
+      const [mine, done] = await Promise.all([app.gallery.unfinished(app.who), app.gallery.pictures(app.who)]);
       const last = mine.find(w => allowed(app.catalog.page(w.pageId), app.prefs));
       if (last) {
         const page = app.catalog.page(last.pageId);
         first.replaceChildren(card(app, scope, { ...page, say: welcomeBack(page.title) }, { thumb: last.thumb, words: 'Keep going' }));
-      } else {
-        const today = app.catalog.page(todaysPage(dayOf(), app.prefs.kit, app.catalog.starters, app.prefs.spooky));
-        first.replaceChildren(card(app, scope, today, { words: "Today's page" }));
-      }
+      } else first.replaceChildren(card(app, scope, today, { words: "Today's page" }));
+      const shown = done.filter(a => a.thumb).slice(0, 2);
+      if (shown.length) pegs.replaceChildren(...shown.map(a => h('img', { src: a.thumb, alt: '' })), h('span', {}, 'My Pictures'));
     },
   };
 }
+
+// Three pages peeping out: two for this time of year, and always a car on top.
+function peeks(app, not) {
+  const { kit: band, spooky } = app.prefs;
+  const now = rightNow(dayOf(), band, { spooky }).ids.filter(id => id !== not).slice(0, 2);
+  const cars = fresh(dayOf(), band, { theme: 'cars', spooky }).filter(id => id !== not).slice(0, 3 - now.length);
+  return [...now, ...cars].map(id => preview(app.catalog.page(id)));
+}
+const PAD = `<svg viewBox="0 0 200 130" aria-hidden="true"><path class="f-foam s-navy" stroke-width="4" stroke-linejoin="round" d="M44 14h112v104H44Z"/><path class="s-pink" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M62 88q14 -40 26 -8t24 -6"/><g transform="rotate(38 128 60)"><path class="f-sun s-navy" stroke-width="4" stroke-linejoin="round" d="M118 20h22v58h-22Z"/><path class="f-sand s-navy" stroke-width="4" stroke-linejoin="round" d="M118 78h22l-11 22Z"/></g></svg>`;
 
 // Nobody chosen yet: ask by picture and voice before anything is kept, so work does not pile up on a
 // shelf that everyone shares. A picture, then an age; the backdrop and Escape leave the gentlest pages.

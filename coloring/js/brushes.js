@@ -9,10 +9,28 @@ export const BRUSHES = {
   water: { id: 'water', say: 'Watercolour', step: 4, size: 76, alpha: 1, note: 523, wet: true },
   pencil: { id: 'pencil', say: 'Pencil', step: 2, size: 9, alpha: 0.85, note: 392 },
   spray: { id: 'spray', say: 'Spray', step: 11, size: 72, alpha: 1, note: 294 },
+  neon: { id: 'neon', say: 'Neon', step: 4, size: 52, alpha: 1, note: 587 },
 };
 export const ERASER = { id: 'eraser', say: 'Eraser', step: 4, size: 60, alpha: 1, note: 247 };
 export const FIRST = { A: ['crayon', 'marker'], B: ['crayon', 'marker'], C: ['crayon', 'marker'] };
-export const MORE = ['water', 'pencil', 'spray'];
+export const MORE = ['water', 'pencil', 'spray', 'neon'];
+
+// What the bucket can lay besides flat colour (null).
+export const PATTERNS = ['dots', 'stripes', 'checks', 'hearts'];
+export const PATTERN_SAY = { dots: 'Dots', stripes: 'Stripes', checks: 'Checks', hearts: 'Hearts' };
+// Whether the dot (x, y) takes the full colour; `u` is how far apart the shapes sit.
+export function patternOn(id, x, y, u) {
+  const mod = n => ((n % u) + u) % u;
+  if (id === 'stripes') return mod(x + y) < u / 2;
+  if (id === 'checks') return (Math.floor(x / (u / 2)) + Math.floor(y / (u / 2))) % 2 === 0;
+  // Every other row is shifted half a step.
+  const row = Math.floor(y / u);
+  const dx = (mod(x + (row & 1 ? u / 2 : 0)) - u / 2) / u, dy = (mod(y) - u / 2) / u;
+  if (id === 'dots') return dx * dx + dy * dy < 0.07;
+  if (id !== 'hearts') return true;
+  const hx = dx / 0.34, hy = -dy / 0.34 + 0.1;
+  return (hx * hx + hy * hy - 1) ** 3 - hx * hx * hy * hy * hy <= 0;
+}
 
 // Two colours are not one colour: 'rainbow' turns as the finger travels, 'glitter' is gold with stars, 'glow' is a lamp's light.
 export const GOLD = '#e8b021';
@@ -103,7 +121,7 @@ export const wash = colour => colour === 'glitter' ? { body: 0.8, rim: 0.5 } : {
 
 // Turns the bare marks of one stroke into what lies on the paper, inside one rectangle. The stroke in progress
 // and the stroke laid down both come from here, so nothing changes when the finger lifts.
-export function finish(g, raw, [x, y, w, h], { clip, tooth, core, body, rim } = {}) {
+export function finish(g, raw, [x, y, w, h], { clip, tooth, core, body, rim, lit } = {}) {
   const over = layer => g.drawImage(layer, x, y, w, h, x, y, w, h);
   g.save();
   g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -114,6 +132,7 @@ export function finish(g, raw, [x, y, w, h], { clip, tooth, core, body, rim } = 
     g.globalCompositeOperation = 'destination-in'; g.fillStyle = `rgba(0,0,0,${rim})`; g.fillRect(x, y, w, h);
     g.globalCompositeOperation = 'destination-over'; g.globalAlpha = body; over(raw); g.globalAlpha = 1;
   }
+  if (lit) { g.globalCompositeOperation = 'source-atop'; over(lit); }
   g.globalCompositeOperation = 'destination-in';
   if (clip) over(clip);
   if (tooth) { g.fillStyle = tooth; g.fillRect(x, y, w, h); }
@@ -171,6 +190,19 @@ export function stamper(brush, colour, k, rng) {
     g.save(); g.globalCompositeOperation = 'destination-over'; draw(); g.restore();
   };
   const near = by => (rng() - 0.5) * by * k;
+  // A soft halo slips under what is there; the bright middle goes to its own layer and is laid on top.
+  if (brush.id === 'neon') {
+    const halos = new Map();
+    return (g, x, y, dist, speed, core) => {
+      const hue = tint(dist);
+      if (!halos.has(hue)) halos.set(hue, soft(size, hue));
+      g.save(); g.globalCompositeOperation = 'destination-over';
+      g.globalAlpha = 0.07; g.drawImage(halos.get(hue), x - r, y - r);
+      g.restore();
+      g.fillStyle = hue; dot(g, x, y, size * 0.24);
+      if (core) { core.fillStyle = 'rgba(255,255,255,.9)'; dot(core, x, y, size * 0.09); }
+    };
+  }
   if (brush.id === 'crayon') {
     return (g, x, y, dist) => under(g, () => {
       g.fillStyle = tint(dist);
@@ -274,14 +306,31 @@ export function sample(id, colour, d = Math.min(3, globalThis.devicePixelRatio |
   });
   const wet = brush.wet && colour !== 'glow';
   const stamp = stamper(brush, colour, k, seeded(1));
-  const path = new Path(brush.step * k, (x, y, dist, speed) => stamp(marks, x, y, dist, speed, wet ? middle : null));
+  const lit = brush.id === 'neon' && colour !== 'glow';
+  const path = new Path(brush.step * k, (x, y, dist, speed) => stamp(marks, x, y, dist, speed, wet || lit ? middle : null));
   // Watercolour is the widest mark, so its line bends less to stay inside the card.
   const line = brush.wet ? [44, 30, 37, 44, 31] : [50, 20, 40, 56, 24];
   line.forEach((y, i) => path.add((16 + 28 * i) * d, y * d));
   path.end();
   const spec = toothOf(brush, colour);
-  finish(g, raw, [0, 0, w, h], { tooth: spec && g.createPattern(toothTile(k, spec), 'repeat'), ...(wet && { core, ...wash(colour) }) });
+  finish(g, raw, [0, 0, w, h], { tooth: spec && g.createPattern(toothTile(k, spec), 'repeat'), ...(wet && { core, ...wash(colour) }), lit: lit ? core : null });
   out.style.opacity = brush.alpha;
   raw.width = core.width = 0;
   return out;
+}
+
+// A square of a pattern for its button: the colour on a pale ground of itself.
+export function patternSample(id, colour, d = Math.min(3, globalThis.devicePixelRatio || 1)) {
+  const side = Math.round(48 * d);
+  const c = document.createElement('canvas');
+  c.width = c.height = side;
+  const g = c.getContext('2d');
+  g.fillStyle = colour;
+  g.fillRect(0, 0, side, side);
+  if (id) {
+    g.fillStyle = 'rgba(255,255,255,.62)';
+    for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (!patternOn(id, x, y, side / 2)) g.fillRect(x, y, 1, 1);
+  }
+  c.className = 'ico';
+  return c;
 }

@@ -71,6 +71,7 @@ const PAGES = {
   halved: { '': [deepRed, red, cream, cream, deepRed, red], wedge: [blush], seed: [deepRed] },
   rosette: { '': [leafy, cream, lemon], wedge: [amber] },
   night: { cloud: ['#e9e6fa'] },
+  longbridge: { hill: [aqua] },
 };
 const NIGHT = ['night', 'pumpkins', 'ghosts', 'bats'];
 const BOWL = [wood, blue, lemon];
@@ -108,6 +109,47 @@ function painter(kind) {
 
 const newCanvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
+// What shows where nothing is painted: night, a table top or the sky.
+const behindOf = kind => kind.behind ?? (NIGHT.includes(kind.id) ? dusk : kind.plate || kind.set === 'food' ? cream : sky);
+
+/** A drawn page in its example colours, for a preview. Same page, same colours as the full example. */
+export function colourSketch(g, id, k = 1) {
+  const { kind } = readId(id);
+  tinted(painter(kind), () => sketch(g, id, k, behindOf(kind)));
+}
+
+/** Every pixel of the coloured example, without its lines: red, green, blue, alpha packed in 32 bits. */
+export function tintPixels(map, w, h, colours) {
+  const shade = [];
+  for (const [id, hex] of colours) {
+    const n = parseInt(hex.slice(1), 16);
+    shade[id] = (255 << 24 | (n & 255) << 16 | (n & 0xff00) | n >> 16) >>> 0;
+  }
+  const words = new Uint32Array(w * h), queue = new Int32Array(w * h);
+  let end = 0;
+  for (let i = 0; i < words.length; i++) if (map[i] && shade[map[i]]) { words[i] = shade[map[i]]; queue[end++] = i; }
+  // Colour runs on under the lines, so that no pale edge shows beside them.
+  const spread = (to, from) => { if (!words[to]) { words[to] = words[from]; queue[end++] = to; } };
+  for (let n = 0; n < end; n++) {
+    const i = queue[n], x = i % w;
+    if (x) spread(i - 1, i);
+    if (x < w - 1) spread(i + 1, i);
+    if (i >= w) spread(i - w, i);
+    if (i < words.length - w) spread(i + w, i);
+  }
+  return words;
+}
+
+/** The same on a canvas as large as the map of places. Null when the device has no room for one. */
+export function tintMap(map, w, h, colours) {
+  const sheet = newCanvas(w, h), g = sheet.getContext('2d');
+  if (!g) return null;
+  const pixels = g.createImageData(w, h);
+  new Uint32Array(pixels.data.buffer).set(tintPixels(map, w, h, colours));
+  g.putImageData(pixels, 0, 0);
+  return sheet;
+}
+
 // Draws the page again in colour, then gives each place of the mask the colour it mostly shows.
 function drawn(page, art, canvas) {
   const { kind } = readId(page.id), brush = painter(kind);
@@ -127,7 +169,7 @@ function drawn(page, art, canvas) {
       if (c) { const v = votes[id] ??= new Map(); v.set(c, (v.get(c) ?? 0) + 1); }
     }
   }
-  const behind = kind.behind ?? (NIGHT.includes(kind.id) ? dusk : kind.plate || kind.set === 'food' ? cream : sky);
+  const behind = behindOf(kind);
   const colours = new Map();
   sizes.forEach((size, id) => {
     let best = behind, most = size * 0.3;

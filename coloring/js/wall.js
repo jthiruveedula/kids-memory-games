@@ -4,6 +4,7 @@ import { gate } from '../../js/gate.js';
 import { allowed } from './catalog.js';
 import { icon } from './icons.js';
 import { download, hang, house, sheet } from './parts.js';
+import { keepButtons } from './share.js';
 
 export function gallery(app, scope) {
   const wall = h('div', { class: 'wall' });
@@ -37,11 +38,12 @@ export function gallery(app, scope) {
         const body = h('div', { class: 'grown' });
         tools.replaceChildren(body);
         gate(body, sc, () => tools.replaceChildren(
-          button(sc, { class: 'btn' }, () => download(a), 'Save a copy'),
           button(sc, { class: 'btn quiet' }, async () => { try { await app.gallery.remove(a.id); } catch (e) { console.warn(e); } close(); load(); }, pic('trash'), 'Take down')));
       }, pic('lock'), 'Grown-ups: hold'));
-      return [h('div', { class: 'framed' }, view), h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart), tools];
-    });
+      const keep = keepButtons(sc, { png: a.png, title: a.title, save: () => download(a), tap: () => app.audio.tap(), say: app.say });
+      return [h('div', { class: 'framed' }, view), h('div', { class: 'look-side' }, h('div', { class: 'keep' }, ...keep),
+        h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart), tools)];
+    }, { cls: 'look' });
   }
   return { el, title: 'My Pictures', ready: load };
 }

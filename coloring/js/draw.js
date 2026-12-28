@@ -4,6 +4,19 @@ import { seeded, int, one, shuffle } from '../../js/engine/random.js';
 import { findParts } from './mask.js';
 import { FOOD } from './food.js';
 import { SEASONS } from './season.js';
+import { WINTER } from './pages-winter.js';
+import { SPRING } from './pages-spring.js';
+import { SUMMER } from './pages-summer.js';
+import { AUTUMN } from './pages-autumn.js';
+import { WONDERS } from './pages-wonders.js';
+import { CARS } from './pages-cars.js';
+import { GARAGE } from './pages-garage.js';
+import { SHAPES } from './pages-shapes.js';
+import { FARM } from './pages-farm.js';
+import { SAFARI } from './pages-safari.js';
+import { WOODS } from './pages-woods.js';
+import { OCEAN } from './pages-ocean.js';
+import { BIRDS } from './pages-birds.js';
 import { ACTIVITIES } from './activities.js';
 import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, named, part, placer, round, shape } from './pen.js';
 
@@ -246,7 +259,7 @@ export const KINDS = [
     for (const x of [320, 600, 880]) { box(g, x - 26, 455, 52, 210, 6); round(g, x, 590, 95, 62); }
     across(g, 'fish', mix2(big, 1, 2), 790, 130, rng, { from: 240, to: W - 240 }); } },
   ...FOOD,
-  ...SEASONS,
+  ...SEASONS, ...WINTER, ...SPRING, ...SUMMER, ...AUTUMN, ...WONDERS, ...GARAGE, ...CARS, ...SHAPES, ...FARM, ...SAFARI, ...WOODS, ...OCEAN, ...BIRDS,
   // Too fiddly for the smallest hands.
   ...ACTIVITIES.map(k => ({ ...k, from: 'B' })),
 ];
@@ -277,11 +290,11 @@ export function swapOf(id) {
 }
 
 // Just the picture, for a small preview: `g` is a 2D context, k its size against W.
-export function sketch(g, id, k = 1) {
+export function sketch(g, id, k = 1, paper = WHITE) {
   const { kind, big, fine, seed } = readId(id);
   g.save();
   g.scale(k, k);
-  g.fillStyle = WHITE; g.fillRect(0, 0, W, H);
+  g.fillStyle = paper; g.fillRect(0, 0, W, H);
   g.strokeStyle = INK; g.lineWidth = big ? 11 : fine ? 5 : kind.plate ? 7 : 9; g.lineJoin = g.lineCap = 'round';
   kind.draw(g, seeded(seed), big, fine);
   g.restore();

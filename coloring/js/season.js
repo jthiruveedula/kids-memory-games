@@ -136,7 +136,7 @@ function pine(g, x, y, s) {
   flat(brown, g, x - s * 0.13, y - s * 0.05, s * 0.26, s * 0.45, 4);
   for (const [dy, w] of [[0, 0.75], [-0.5, 0.62], [-1, 0.48]]) sides(forest, g, x, y + (dy - 0.85) * s, x + w * s, y + dy * s, x - w * s, y + dy * s);
 }
-function flake(g, x, y, r) { star(pale, g, x, y, r, 6, 0.42); fill(snow, g, x, y, r * 0.24); }
+function flake(g, x, y, r) { star(pale, g, x, y, r, 8, 0.42); fill(snow, g, x, y, r * 0.24); }
 function snowman(g, x, y, s, fine) {
   for (const d of [-1, 1]) line(g, p => { p.moveTo(x + d * s * 0.6, y - s * 0.1); p.lineTo(x + d * s * 1.45, y - s * 0.55); p.lineTo(x + d * s * 1.55, y - s * 0.8); p.moveTo(x + d * s * 1.45, y - s * 0.55); p.lineTo(x + d * s * 1.7, y - s * 0.5); });
   fill(snow, g, x, y + s * 0.45, s); fill(snow, g, x, y - s * 0.95, s * 0.66);
@@ -339,7 +339,7 @@ function christmas(g, rng, big, fine) {
   tree(g, 600, 730, 310, rng, fine);
   present(g, 210, 830, 180, 140, red, sun); present(g, 380, 860, 110, 90, violet, lime); present(g, 950, 840, 200, 120, blue, rose);
   for (const [x, y, c] of [[190, 330, red], [1010, 330, teal]]) { line(g, p => { p.moveTo(x, 24); p.lineTo(x, y - 110); }); flat(sun, g, x - 26, y - 110, 52, 34, 6); fill(c, g, x, y, 80); form(snow, g, p => { p.moveTo(x - 78, y - 12); p.quadraticCurveTo(x, y + 12, x + 78, y - 12); p.lineTo(x + 78, y + 18); p.quadraticCurveTo(x, y + 44, x - 78, y + 18); }); }
-  if (fine) for (const [x, y, r] of [[90, 130, 45], [350, 180, 36], [850, 170, 36], [1110, 140, 45], [120, 540, 40], [1080, 540, 40]]) star(pale, g, x, y, r, 6, 0.42);
+  if (fine) for (const [x, y, r] of [[90, 130, 45], [350, 180, 36], [850, 170, 36], [1110, 140, 45], [120, 540, 40], [1080, 540, 40]]) star(pale, g, x, y, r, 8, 0.42);
 }
 function egg(g, x, y, s, kind, a, b, fine) {
   const edge = p => { p.moveTo(x, y - s * 1.25); p.bezierCurveTo(x + s * 0.7, y - s * 1.25, x + s * 1.05, y - s * 0.2, x + s, y + s * 0.2); p.bezierCurveTo(x + s * 0.95, y + s * 1.2, x - s * 0.95, y + s * 1.2, x - s, y + s * 0.2); p.bezierCurveTo(x - s * 1.05, y - s * 0.2, x - s * 0.7, y - s * 1.25, x, y - s * 1.25); };
@@ -505,21 +505,25 @@ function quilt(g, rng, big, fine) {
 }
 
 // `themes` puts a page on the picker's shelves; `behind` colours the paper in the example.
-const page = (id, title, say, themes, behind, draw, more) => ({ id, title, say, themes, behind, draw, set: themes[0], plate: true, ...more });
+// `when` in `more` names the times of year it belongs to, as calendar.js knows them.
+export const page = (id, title, say, themes, behind, draw, more) => ({ id, title, say, themes, behind, draw, set: themes[0], plate: true, ...more });
+// The shapes the pages for each time of year share.
+export { poly, fill, flat, sides, form, smile, star, petal, bloom, leaf, ground, cloud, sunny, slice, ball, balloon, present,
+  tulip, chick, daisy, ladybird, bee, pine, flake, snowman, oak, acorn, hedgehog, mushroom, palm, crab, bunny, egg, diya, flowerRings, moonAndStar, redLantern, cake };
 export const SEASONS = [
-  page('spring', 'Spring', 'Spring is here!', ['seasons', 'nature'], sky, spring),
-  page('summer', 'Summer by the Sea', 'Off to the sea!', ['seasons'], sky, summer),
-  page('autumn', 'Autumn', 'Falling leaves!', ['seasons', 'nature', 'animals'], sky, autumn),
-  page('winter', 'Winter', 'A snowman!', ['seasons'], '#b9c8f0', winter),
-  page('garden', 'In the Garden', 'In the garden!', ['nature'], sky, garden),
+  page('spring', 'Spring', 'Spring is here!', ['seasons', 'nature'], sky, spring, { when: ['spring'] }),
+  page('summer', 'Summer by the Sea', 'Off to the sea!', ['seasons'], sky, summer, { when: ['summer'] }),
+  page('autumn', 'Autumn', 'Falling leaves!', ['seasons', 'nature', 'animals'], sky, autumn, { when: ['autumn'] }),
+  page('winter', 'Winter', 'A snowman!', ['seasons'], '#b9c8f0', winter, { when: ['winter'] }),
+  page('garden', 'In the Garden', 'In the garden!', ['nature'], sky, garden, { when: ['spring', 'summer'] }),
   page('dino', 'Dinosaurs', 'A dinosaur!', ['animals'], sky, dino),
-  page('sealife', 'Under the Sea', 'Under the sea!', ['animals', 'nature'], aqua, sea),
+  page('sealife', 'Under the Sea', 'Under the sea!', ['animals', 'nature'], aqua, sea, { when: ['summer'] }),
   page('space', 'Out in Space', 'Blast off!', ['vehicles', 'nature'], night, space),
   page('diwali', 'Diwali Lamps', 'Diwali lamps and rangoli.', ['festivals'], dusk, diwali),
   page('christmas', 'Christmas Tree', 'A Christmas tree!', ['festivals'], '#cfe0ff', christmas),
   page('easter', 'Easter Eggs', 'Easter eggs!', ['festivals'], sky, easter),
   page('eid', 'Eid Lanterns', 'Eid lanterns and the moon.', ['festivals'], dusk, eid),
-  page('lunar', 'Lunar New Year', 'Lanterns for Lunar New Year.', ['festivals'], cream, lunar),
+  page('lunar', 'Lunar New Year', 'Lanterns for Lunar New Year.', ['festivals'], cream, lunar, { when: ['lunar'] }),
   page('holi', 'Holi', 'Holi colours!', ['festivals'], cream, holi),
   page('birthday', 'Birthday Party', 'A birthday party!', ['festivals'], cream, birthday),
   page('mandala', 'Flower Mandala', 'Round and round.', ['patterns'], cream, mandala, { from: 'B' }),

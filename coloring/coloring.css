@@ -39,6 +39,8 @@
 .btn.wide { align-self: center; width: auto; min-height: var(--tap); padding-inline: var(--s-6); font-size: var(--t-m); }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(136px, 100%), 1fr)); gap: var(--s-3); }
 .shelf.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* A phone on its side: the two big cards stay small enough to see whole, names and all. */
+@media (max-height: 480px) { .pick .shelf.two { max-width: 420px; margin-inline: auto; } }
 .shelf-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-3); }
 .shelf-head h2 { margin: 0; }
 .tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
@@ -57,6 +59,11 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
   .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .shelf.two { max-width: 640px; }
+}
+/* On an upright tablet the first card takes the whole row, so the page is not half empty. */
+@media (min-width: 600px) and (min-height: 900px) and (orientation: portrait) {
+  .choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .choices > :first-child:not(:only-child) { grid-column: 1 / -1; justify-self: center; max-width: 560px; }
 }
 
 /* Painting */
@@ -78,9 +85,14 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .ghost { position: absolute; left: 0; top: 0; z-index: 2; width: 72px; height: 72px; pointer-events: none; }
 /* Opens at the foot of the room, so on a tall screen it uses the space under the paper. */
 .over { position: absolute; inset: auto 0 0; place-self: end stretch; border-radius: var(--r-m); z-index: 3; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); max-height: 100%; padding: var(--s-2); overflow-y: auto; overscroll-behavior: contain; background: var(--c-paper-2); border-top: 3px solid var(--c-line); }
+/* Stamps are many: they scroll in the foot of the room, so the picture still shows above them. */
+.over:not(:has([data-brush], [data-pattern], .sizes, .chip, .fam)) { max-height: max(50%, 84px); padding-top: var(--s-1); }
+@media (max-width: 359px) { .over:not(:has([data-brush], [data-pattern], .sizes, .chip, .fam)) .tool { width: 56px; height: 56px; min-width: 56px; min-height: 56px; } }
 /* A brush shows its own mark in the colour in hand; a size shows its own dot. */
 .over .tool[data-brush] { flex: 1 1 100px; width: auto; max-width: 152px; overflow: hidden; }
 .over .tool[data-brush] > canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.over:has([data-pattern]) { flex-wrap: nowrap; gap: var(--s-1); padding-inline: var(--s-1); }
+.over .tool[data-pattern] { flex: 1 1 0; min-width: 44px; max-width: 72px; }
 .over .sizes { display: flex; gap: var(--s-2); }
 .over .split { flex-basis: 100%; height: 0; }
 .nib { display: block; border-radius: var(--r-pill); background: currentColor; }
@@ -190,29 +202,6 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .swim { animation: swim 5s var(--ease-in-out) 1; }
 @keyframes swim { from { transform: translateX(-24px); } to { transform: none; } }
 
-/* Turning a friend round. The buttons under it are as big as they get: they are the way round for hands that cannot swipe. */
-.card.turning span.thumb > svg { width: 88%; height: 88%; }
-.stage { width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.stage > svg { display: block; width: 100%; height: 100%; }
-.stage .still { pointer-events: none; }
-.stage .part { cursor: pointer; transform-box: fill-box; transform-origin: center; outline: none; }
-.stage .part:focus-visible { stroke: var(--c-action); stroke-width: 14; }
-.stage .part.boop { animation: boop 200ms var(--ease-in-out) 1; }
-.stage.came-left > svg { animation: came-left 240ms var(--ease-in-out) 1; }
-.stage.came-right > svg { animation: came-right 240ms var(--ease-in-out) 1; }
-@keyframes boop { 50% { transform: scale(1.04); } }
-@keyframes came-left { from { transform: translateX(-9%) scaleX(.86); } }
-@keyframes came-right { from { transform: translateX(9%) scaleX(.86); } }
-.turns { flex: none; display: flex; justify-content: center; gap: var(--s-5); }
-.painting .turns .big { width: 88px; height: 88px; }
-.turner .other > .pic { width: 90%; }
-@media (orientation: landscape) {
-  .turner { grid-template-rows: minmax(0, 1fr) auto; }
-  .turner > .bar, .turner > .dock { grid-row: 1 / 3; }
-  .turner > .dock { grid-column: 3; }
-  .turner > .turns { grid-area: 2 / 2; }
-}
-
 /* Gallery */
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); align-items: start; gap: var(--s-5); }
 .wall > .lost, .wall > .btn { grid-column: 1 / -1; justify-self: center; }
@@ -270,13 +259,42 @@ html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap);
 /* Held down to see a page coloured: a long press must not select or call up a menu. */
 .peek { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .peek[aria-pressed='true'] { background: var(--c-action); }
+/* The picture to copy from: small where the paper needs the room, large where there is room to spare. */
+.small.peek { width: 88px; height: 72px; padding: 4px; }
+.peek > .thumb { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: var(--r-s, 8px); pointer-events: none; }
+@media (min-width: 700px) and (min-height: 900px) and (orientation: portrait) { .small.peek { width: 232px; height: 176px; padding: 6px; } }
+@media (min-width: 1000px) and (min-height: 700px) and (orientation: landscape) { .small.peek { width: 120px; height: 92px; } }
+@media (orientation: landscape) and (max-height: 519px) { .small.peek { width: 72px; height: 56px; padding: 2px; } }
 .tucked > .bar, .tucked > .dock { display: none; }
 .painting.tucked { grid-template-columns: minmax(0, 1fr); padding: max(4px, env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left)); }
 .tucked .tuck { background: var(--c-action); }
 html.baby .tuck { width: var(--tap); height: var(--tap); }
 html.baby .tuck > .pic { width: 40px; height: 40px; }
-html.baby .peek { width: var(--tap); height: var(--tap); }
-html.baby .peek > .pic { width: 40px; height: 40px; }
+.band-a .tuck { min-width: 72px; height: 72px; }
+.band-a .tuck > .pic { width: 40px; height: 40px; }
+
+/* What is in hand: the pressed tool has a dark rim and a bar under it, so colour is never the only sign. */
+.painting .tool { position: relative; }
+.painting .tool[data-tool] .pic, .painting .tool[aria-expanded] .pic, .in-hand .pic { color: var(--held); }
+.painting .tool[aria-pressed="true"]:not([data-pattern], [data-brush]) { border-color: var(--c-ink); box-shadow: inset 0 0 0 3px var(--c-ink); }
+.painting .tool[aria-pressed="true"]::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 3px; height: 5px; border-radius: 3px; background: var(--c-ink); }
+.painting .tool[data-pattern] > .ico, .painting .tool[data-brush][aria-pressed="true"] { border-radius: var(--r-m); }
+.painting .tool[data-pattern][aria-pressed="true"], .painting .tool[data-brush][aria-pressed="true"] { box-shadow: 0 0 0 4px var(--c-ink); }
+.painting .tool > .mark { position: absolute; right: 3px; top: 3px; pointer-events: none; }
+.painting .tool > .nib.mark { transform: scale(.55); transform-origin: top right; }
+.painting .tool > canvas.laid { width: 20px; height: 20px; border: 2px solid var(--c-ink); border-radius: 50%; }
+.painting .chip[aria-pressed="true"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 3px solid var(--c-ink); border-radius: 50%; background: var(--c-paper); }
+.painting .chip { position: relative; }
+.small.mirror[aria-pressed="true"] { background: var(--c-action); box-shadow: inset 0 0 0 3px var(--c-ink); }
+.easel > .axis { left: 50%; right: auto; width: 0; margin-left: -1px; border-left: 2px dashed var(--c-ink); opacity: .4; z-index: 1; }
+.easel > .axis[hidden] { display: none; }
+
+/* The full page: only the picture, what is in hand, and the way back */
+.in-hand { display: none; }
+.tucked .in-hand { flex: none; display: inline-flex; align-items: center; gap: var(--s-1); height: 48px; padding: 0 var(--s-1); border-radius: var(--r-m); background: var(--c-paper); }
+.in-hand .pic, .in-hand .ico { width: 36px; height: 36px; }
+.in-hand i { width: 28px; height: 28px; border: 3px solid var(--c-ink); border-radius: 50%; background: var(--held-look, var(--held)); }
+.tucked .under > :not(.tuck, .in-hand), .tucked .over { display: none; }
 
 /* Studio: the same tools, quieter */
 .studio .big, .studio .small { border-bottom-width: 1px; box-shadow: none; }

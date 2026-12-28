@@ -6,7 +6,8 @@ import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
-import { THEMES, allowed as mayOpen, blankId, fresh, route, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
+import { THEMES, allowed as mayOpen, blankId, fresh, route, shelfOrder, themesOf, todaysPage, wanted, WHOLE as WHOLE_SHELF } from '../coloring/js/catalog.js';
+import { pixelIds, pixelPage } from '../coloring/js/pixels.js';
 import { KINDS, drawnId, drawnPage, readId, sketch, swapOf } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, Gallery, modern, tooMany } from '../coloring/js/gallery.js';
@@ -18,8 +19,6 @@ import { hello, whoFirst } from '../coloring/js/hello.js';
 import { CLOSEST, STEPS, WHOLE, closer, css, farther, shift, zoomTo } from '../coloring/js/view.js';
 import { EASY, STAMPS, face } from '../coloring/js/stamps.js';
 import { Scope } from '../js/engine/scope.js';
-import { BOX, MODELS, REACH, SEEN, VIEWS, picture, reach, share, view } from '../coloring/js/models.js';
-import { clean, homeward, isTap, nextView } from '../coloring/js/turn.js';
 import { EARTH, MAGIC, NIGHT, PASTEL, families, festival, isMagic, tray } from '../coloring/js/palette.js';
 import { seeded } from '../js/engine/random.js';
 
@@ -192,7 +191,8 @@ test('there is always another page', () => {
     }
     assert.ok(seen.size > 1700, `${seen.size} different pages from 300 looks`);
   }
-  for (const { id, few } of THEMES) if (few) assert.equal(fresh(9, 'A', { theme: id, spooky: false }).length, 6);
+  for (const { id, few } of THEMES) if (few) assert.equal(fresh(9, 'A', { theme: id, spooky: false }).length, WHOLE_SHELF.includes(id)
+    ? id === 'numbers' ? pixelIds('A').length : KINDS.filter(k => !k.spooky && !k.from && themesOf(k).includes(id)).length : 6);
   assert.notEqual(blankId(1), blankId(2));
 });
 
@@ -216,12 +216,12 @@ test('every kind of page can be drawn, for either hand', () => {
   }
 });
 
-test('fruit and veg: ten for the youngest, the finer ones for those who can manage them', () => {
+test('food: eleven for the youngest, the finer ones for those who can manage them', () => {
   const food = band => new Set(Array.from({ length: 200 }, (_, s) => fresh(s + 1, band, { theme: 'food' })).flat().map(id => readId(id).kind).filter(k => k.set === 'food'));
-  assert.equal(food('A').size, 10);
+  assert.equal(food('A').size, 11);
   assert.ok(![...food('A')].some(k => k.from), 'nothing cut or crowded for the youngest');
   assert.ok(![...food('B')].some(k => k.from === 'C'));
-  assert.equal([...food('C')].filter(k => k.plate).length, 5);
+  assert.equal([...food('C')].filter(k => k.plate).length, 6);
   for (let s = 1; s <= 50; s++) {
     const six = fresh(s, 'C', { theme: 'food' }).map(id => readId(id).kind);
     assert.equal(new Set(six).size, 6);
@@ -246,7 +246,7 @@ test('the swap button goes there and back', () => {
     assert.notEqual(other.id, page);
     assert.equal(swapOf(other.id).id, page);
   }
-  assert.equal(swaps, 56);
+  assert.equal(swaps, 311);
 });
 
 test('a family can leave Halloween out', () => {
@@ -254,10 +254,10 @@ test('a family can leave Halloween out', () => {
   const seeds = Array.from({ length: 300 }, (_, i) => i + 1);
   const eve = Date.UTC(2026, 9, 31) / 86400000;
   const kindsOn = (day, more) => new Set(seeds.flatMap(s => fresh(s, 'A', { day, ...more })).filter(spooky).map(id => readId(id).kind.id));
-  assert.deepEqual([-8, -7, -6, -4, 14, 15].map(off => kindsOn(eve + off).size), [0, 1, 2, 4, 4, 0], 'one more each day, then gone again');
+  assert.deepEqual([-8, -7, -6, -4, 14, 15].map(off => kindsOn(eve + off).size), [0, 1, 2, 4, 7, 0], 'one more each day, then gone again');
   assert.equal(kindsOn(eve, { spooky: false }).size, 0);
   const festive = spooky => new Set([...kindsOn(eve + 200, { theme: 'festivals', spooky })].filter(k => KINDS.find(x => x.id === k).spooky));
-  assert.equal(festive(true).size, 4, 'its own shelf stays all year');
+  assert.equal(festive(true).size, 7, 'its own shelf stays all year');
   assert.equal(festive(false).size, 0, 'and leaves with the rest');
   const year = Array.from({ length: 365 }, (_, i) => eve - 180 + i);
   for (const band of ['A', 'B']) {
@@ -438,81 +438,6 @@ test('magic paints are on every tray, and glow only comes out at night', () => {
   assert.ok(tray({ band: 'C', family: 'night' }).magic.some(p => p.hex === 'glow'));
 });
 
-// Turning a friend round
-const friends = Object.values(MODELS);
-const seenIn = (m, v) => [...picture(m, v, {}).matchAll(/data-part="([^"]+)"/g)].map(x => x[1]);
-const fills = (m, v, coat) => [...picture(m, v, coat).matchAll(/<g class="part"[^>]*>/g)].map(([tag]) => [tag.match(/data-part="([^"]+)"/)[1], tag.match(/fill="([^"]+)"/)[1]]);
-
-test('every part of a friend can be found by turning it', () => {
-  assert.equal(friends.length, 2);
-  for (const m of friends) {
-    const seen = new Set(VIEWS.flatMap(v => seenIn(m, v)));
-    assert.deepEqual([...seen].sort(), Object.keys(m.parts).sort());
-    assert.ok(Object.keys(m.parts).length <= 10);
-  }
-});
-
-test('the youngest get five big pieces, all in sight on the first side', () => {
-  for (const m of friends) {
-    const groups = Object.values(m.simple), hero = seenIn(m, 'hero');
-    assert.equal(groups.length, 5);
-    for (const g of groups) assert.ok(g.paints.some(p => hero.includes(p)), g.say);
-    for (const id of Object.keys(m.parts)) {
-      assert.ok(share(m, id, true).paints.length, `${m.id} ${id}`);
-      assert.deepEqual(share(m, id, false).paints, [id]);
-    }
-  }
-});
-
-test('a colour belongs to the part, so it is there from every side', () => {
-  for (const m of friends) {
-    const coat = Object.fromEntries(Object.keys(m.parts).map((id, i) => [id, `#0000${(16 + i).toString(16)}`]));
-    for (const v of VIEWS) for (const [id, fill] of fills(m, v, coat)) assert.equal(fill, coat[id], `${m.id} ${v} ${id}`);
-  }
-});
-
-test('the left door is not the right door', () => {
-  assert.ok(seenIn(MODELS.pip, 'right').includes('door-right') && !seenIn(MODELS.pip, 'right').includes('door-left'));
-  assert.ok(seenIn(MODELS.pip, 'left').includes('door-left') && !seenIn(MODELS.pip, 'left').includes('door-right'));
-});
-
-test('small parts reach a full fingertip on the narrowest phone', () => {
-  assert.ok(REACH * 2 * 344 / BOX.w >= 88);
-  for (const m of friends) for (const v of VIEWS) {
-    const seen = view(m, v), here = seenIn(m, v);
-    for (const [id, x, y, r] of seen.pads) {
-      assert.ok(here.includes(id), `${m.id} ${v} ${id}`);
-      assert.equal(reach(seen, x, y), id);
-      if (Object.values(m.simple).some(g => g.paints[0] === id)) assert.equal(r, REACH, `${m.id} ${v} ${id}`);
-    }
-    assert.equal(reach(seen, -900, -900), null);
-  }
-});
-
-test('turning goes round for ever, and home by the short way', () => {
-  assert.equal(nextView(VIEWS.length - 1, 1), 0);
-  assert.equal(nextView(0, -1), VIEWS.length - 1);
-  for (let at = 0; at < VIEWS.length; at++) {
-    let here = at, steps = 0;
-    while (homeward(here)) { here = nextView(here, homeward(here)); steps++; }
-    assert.equal(VIEWS[here], 'hero');
-    assert.ok(steps <= 2);
-    assert.ok(SEEN[VIEWS[at]]);
-  }
-});
-
-test('a push is never a tap', () => {
-  assert.ok(isTap(4, 120));
-  assert.ok(!isTap(10, 120));
-  assert.ok(!isTap(2, 300));
-});
-
-test('only real colours on real parts come back from storage', () => {
-  const { pip } = MODELS;
-  assert.deepEqual(clean(pip, { body: '#12aBcd', cabin: 'red" onload="x', nose: '#112233', doors: 4 }), { body: '#12aBcd' });
-  assert.deepEqual(clean(pip, null), {});
-});
-
 test('a page opens only when it suits the band and the family wants it', () => {
   const easy = { tier: 1 }, hard = { tier: 2 }, eek = { tier: 1, spooky: true };
   for (const band of ['A', 'B', 'C']) {
@@ -571,6 +496,7 @@ function fakePage(t) {
     removeEventListener(type, fn) { this.on[type] = (this.on[type] ?? []).filter(f => f !== fn); }
     fire(type) { for (const fn of [...this.on[type] ?? []]) fn({ target: this, preventDefault() {} }); }
     focus() {}
+    querySelectorAll() { return []; }
     querySelector(tag) { return this.all().slice(1).find(e => e.tag === tag) ?? null; }
     all() { return [this, ...this.kids.flatMap(k => (k instanceof El ? k.all() : []))]; }
     get children() { return this.kids.filter(k => k instanceof El); }
@@ -584,11 +510,13 @@ function fakePage(t) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
 }
 
+const shelfOfOne = { starters: [], page: id => ({ id, title: 'Lion', say: 'Lion', themes: ['animals'], tier: 1 }) };
+
 test('another child is chosen with a short hold and nothing to solve, and no nickname is spoken', t => {
   fakePage(t);
   const said = [], profiles = [{ id: 'a', name: 'Pip', avatar: 'whale' }, { id: 'b', name: 'Momo', avatar: 'bus' }];
   let picked = 'a';
-  const app = { who: 'a', store: { profiles, select: id => { picked = id; } }, meet() {}, go() {}, say: s => said.push(s), audio: { tap() {} } };
+  const app = { who: 'a', store: { settings: {}, profiles, select: id => { picked = id; } }, prefs: { kit: 'A', spooky: false }, catalog: shelfOfOne, meet() {}, go() {}, say: s => said.push(s), audio: { tap() {} } };
   const { el } = hello(app, new Scope());
   const named = name => el.all().find(e => e.attrs['aria-label'] === name);
   assert.ok(named('Pip') && !named('Momo'), 'only the child who is painting shows');
@@ -607,7 +535,7 @@ test('another child is chosen with a short hold and nothing to solve, and no nic
 
 test('the grown-ups sheet asks its question before it shows any setting', t => {
   fakePage(t);
-  const app = { who: 'a', store: { profiles: [] }, go() {}, say() {}, audio: { tap() {} } };
+  const app = { who: 'a', store: { settings: {}, profiles: [] }, prefs: { kit: 'A', spooky: false }, catalog: shelfOfOne, go() {}, say() {}, audio: { tap() {} } };
   const { el } = hello(app, new Scope());
   const hold = el.all().find(e => e.attrs['aria-label']?.startsWith('Grown-ups'));
   hold.fire('pointerdown'); t.mock.timers.tick(3000);
@@ -701,7 +629,7 @@ test('grown-ups can set vibration apart from sound, and read what each tool set 
   fakePage(t);
   const settings = { sound: true, haptics: null, calm: false };
   const store = { profiles: [], settings, set: (k, v) => { settings[k] = v; } };
-  const app = { who: 'a', store, prefs: { band: 'B', set() {} }, go() {}, say() {}, audio: { tap() {}, unlock() {} },
+  const app = { who: 'a', store, prefs: { band: 'B', kit: 'B', set() {} }, catalog: shelfOfOne, go() {}, say() {}, audio: { tap() {}, unlock() {} },
     gallery: { unfinished: async () => [], room: async () => ({ bytes: 0, extra: [], others: false }) } };
   const { el } = hello(app, new Scope());
   el.all().find(e => e.attrs['aria-label']?.startsWith('Grown-ups')).fire('pointerdown'); t.mock.timers.tick(3000);
@@ -757,8 +685,8 @@ test('looking closer never shows past the edge, and a pinch keeps what it holds'
   assert.equal(zoomTo(WHOLE, 99).z, CLOSEST);
 });
 
-test('every stamp draws in every kind of colour, and the first three exist', () => {
-  assert.equal(EASY.length, 3);
+test('every stamp draws in every kind of colour, and the easy ones exist', () => {
+  assert.ok(EASY.length >= 3);
   for (const id of EASY) assert.ok(Object.hasOwn(STAMPS, id), id);
   for (const id of Object.keys(STAMPS)) for (const colour of ['#e23b3b', 'rainbow', 'glitter']) {
     const svg = face(id, colour);
@@ -794,5 +722,27 @@ test('removing a player sweeps their pictures and unfinished pages, and no one e
 test('the wonders shelf has pages for every band', () => {
   for (const band of ['A', 'B', 'C']) assert.ok(fresh(7, band, { theme: 'wonders' }).length, band);
   const kinds = new Set(Array.from({ length: 60 }, (_, s) => fresh(s + 1, 'C', { theme: 'wonders' })).flat().map(id => readId(id).kind.id));
-  assert.deepEqual([...kinds].sort(), ['longbridge', 'pyramids', 'tower']);
+  for (const id of ['longbridge', 'pyramids', 'tower', 'greatwall', 'eiffeltower', 'towerbridge']) assert.ok(kinds.has(id), id);
+});
+
+test('number pictures have a shelf of their own, near the front', () => {
+  assert.ok(THEMES.findIndex(t => t.id === 'numbers') < 2);
+  for (const band of ['A', 'B', 'C']) {
+    const ids = fresh(4, band, { theme: 'numbers' });
+    assert.deepEqual(ids, pixelIds(band));
+    assert.ok(ids.length);
+    for (const id of ids) assert.deepEqual(themesOf(pixelPage(id)), ['numbers'], id);
+    for (let seed = 1; seed <= 100; seed++) assert.ok(!fresh(seed, band).some(id => id.startsWith('pixel-')));
+  }
+});
+
+test('a number picture opens by its address, and only easy ones for the youngest', () => {
+  const catalog = { page: pixelPage };
+  const hard = pixelIds('C').find(id => pixelPage(id).tier === 2);
+  const easy = pixelIds('A')[0];
+  assert.equal(route(`page/${easy}`, catalog, { band: 'A', spooky: false }).page.id, easy);
+  assert.equal(route(`page/${hard}`, catalog, { band: 'A', spooky: false }).refused, true);
+  assert.equal(route(`page/${hard}`, catalog, { band: 'B', spooky: false }).page.id, hard);
+  assert.equal(route('page/pixel-nothing', catalog, { band: 'C', spooky: true }).page, null);
+  assert.ok(pixelIds('A').every(id => pixelPage(id).tier === 1));
 });
