@@ -431,7 +431,7 @@ export function painting(app, scope, page) {
     easel.look(WHOLE); say(LINES.wash);
     sheet(scope, el, 'Wash the page?', (sc, close) => [h('div', { class: 'framed' }, easel.picture(960)), h('div', { class: 'after' },
       button(sc, { class: 'card' }, () => { audio.tap(); close(); wash(); }, icon('wash', 'thumb'), h('span', { class: 'card-name' }, 'Wash it')),
-      button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { leave: stir });
+      button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')))], { cls: 'finale', leave: stir });
   }
   let washing = false;
   async function wash() {

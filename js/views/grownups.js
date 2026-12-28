@@ -170,7 +170,7 @@ function dashboard(body, scope, app, who) {
       const asked = h('div', { class: 'adder' });
       const keep = button(sc, { class: 'btn quiet' }, show, 'Keep');
       const spare = h('textarea', { readonly: true, rows: '3', hidden: true, 'aria-label': `Backup code for ${p.name}` });
-      row.replaceChildren(h('p', {}, `Remove ${p.name}? Their memory book is deleted and cannot come back without a backup code.`),
+      row.replaceChildren(h('p', {}, `Remove ${p.name}? Their memory book and coloured pictures are deleted for good. A backup code can bring back the book, but not the pictures.`),
         button(sc, { class: 'btn quiet' }, () => agree(asked, p, () => { spare.value = codeFor(p.id); spare.hidden = false; spare.select(); }), 'Show backup code first'),
         asked, spare,
         hold(sc, { class: 'btn' }, 1500, () => {

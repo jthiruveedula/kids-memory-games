@@ -40,7 +40,7 @@ a.btn { text-decoration: none; }
 .age[aria-pressed="true"], .age.picked { background: var(--c-action); border-color: var(--c-action-2); color: var(--c-on-action); }
 .age:is([aria-pressed="true"], .picked) i { background: var(--c-on-action); }
 .age:active { translate: 0 3px; }
-@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } }
+@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } .age-digits { font-size: var(--t-l); } }
 .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-3); }
 .row.start { justify-content: flex-start; }
 .pic { display: inline-block; line-height: 0; }

@@ -96,6 +96,25 @@ test('the island and the trip route read the same adventure', async () => {
   const { readFileSync } = await import('node:fs');
   const island = readFileSync(new URL('../js/views/island.js', import.meta.url), 'utf8');
   const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
-  assert.ok(/adventure\(day, state\.size, games, PLAYS, chapter, state\)/.test(island), 'island passes memory state');
-  assert.ok(/adventure\(day, store\.state\.size, GAMES, PLAYS, stop\.chapter, store\.state\)/.test(main), 'trip route passes the same memory state');
+  assert.ok(/todaysStops\(store\.current, day, chapter, state, games, PLAYS\)/.test(island), 'island passes memory state');
+  assert.ok(/todaysStops\(store\.current, day, stop\.chapter, store\.state, GAMES, PLAYS\)/.test(main), 'trip route passes the same memory state');
+});
+
+test('finishing a stop does not swap the story\'s stops, even after a reload', async () => {
+  const { todaysStops } = await import('../js/today.js');
+  const { blank, apply } = await import('../js/engine/keeper.js');
+  const m = new Map();
+  const disk = new Proxy({ getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) },
+    { ownKeys: () => [...m.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
+  for (const size of SIZES) {
+    let state = blank(size);
+    const who = `steady-${size}`, ids = () => todaysStops(who, 9, 0, state, GAMES, PLAYS, disk).map(g => g.id);
+    const first = ids();
+    for (const g of first) {
+      state = apply(state, { k: 'trip', t: Date.now(), g });
+      assert.deepEqual(ids(), first, `${size}: the stops stay put after ${g}`);
+    }
+    todaysStops(who, 10, 0, state, GAMES, PLAYS, disk);
+    assert.deepEqual([...m.keys()].filter(k => k.includes(who)), [`whale:stops:${who}:10`], 'yesterday is cleared');
+  }
 });

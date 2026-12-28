@@ -63,3 +63,9 @@ test('the welcome banner waits for a finished stop, and both reports count them'
 test('large pictures on the island and the places page load when needed', () => {
   for (const f of ['js/views/island.js', 'js/views/places.js']) assert.match(read(f), /loading: 'lazy'/, f);
 });
+
+test('small screens keep every choice in view, and quick colouring is kept', () => {
+  assert.match(read('coloring/js/painting.js'), /'Wash the page\?'[\s\S]{0,600}cls: 'finale'/);
+  assert.match(read('coloring/coloring.css'), /\.small\.worded > span:not\(\.pic\)/);
+  assert.match(read('coloring/js/numbers.js'), /saveTimer \|\|= setTimeout\(save, 400\)/);
+});

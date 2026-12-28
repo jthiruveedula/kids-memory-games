@@ -15,7 +15,7 @@ import { grownups } from './views/grownups.js';
 import { restView } from './views/rest.js';
 import { resting } from './rest.js';
 import { reloadOnUpdate } from './update.js';
-import { adventure, allowed, chapterOf, dayOf, STOPS } from './today.js';
+import { allowed, chapterOf, dayOf, STOPS, todaysStops } from './today.js';
 import { trip } from './trip.js';
 
 // Reading the property itself throws where storage is blocked; the store then plays from memory.
@@ -116,7 +116,7 @@ function render(focus) {
   }
   const day = dayOf(), n = Number(id ?? 0);
   const stop = name === 'today' && n in Array(STOPS).fill(0) ? { day, n, chapter: chapterOf(store.current, day) } : null;
-  const found = stop ? adventure(day, store.state.size, GAMES, PLAYS, stop.chapter, store.state)[n]
+  const found = stop ? todaysStops(store.current, day, stop.chapter, store.state, GAMES, PLAYS)[n]
     : name === 'play' ? [...GAMES, ...PLAYS].find(g => g.id === id) : null;
   const game = found && allowed(store.state.size)(found.id) ? found : null;
   // Enough for one sitting: the island is asleep until a grown-up says otherwise, or a while has passed.
