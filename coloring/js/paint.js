@@ -149,7 +149,7 @@ export class Easel {
   nib = 0;
   thick = { brush: 1, rub: 1 };
   #colour = '#e23b3b'; #box; #on; #rng; #page = null; #pointer = null; #stroke = null; #frame = 0; #clips = new Map(); #history = new History(); #demo = 0;
-  #held = new Map(); #lock = 0; #wait = null; #pinch = null; #view = WHOLE;
+  #example = null; #held = new Map(); #lock = 0; #wait = null; #pinch = null; #view = WHOLE;
 
   // `on` hears: change(kind), fill(id, colour), start(), end(brush), sound(speed), touch(), slow(), stamp(), view().
   constructor(box, on, rng = Math.random) {
@@ -174,6 +174,7 @@ export class Easel {
   get canUndo() { return this.#history.canUndo; }
   get canRedo() { return this.#history.canRedo; }
   get busy() { return Boolean(this.#stroke); }
+  get showing() { return Boolean(this.#example); }
   get filled() { return this.#page?.regions.size ?? 0; }
   get blank() { return !this.#page || (!this.#page.regions.size && !this.#page.painted); }
   get tier() { return Math.max(modest(), this.level); }
@@ -181,6 +182,8 @@ export class Easel {
   get pageWidth() { return Math.max(1200, this.#page?.w ?? 0); }
   get lowRes() { return Boolean(this.#page?.lowRes); }
   get parts() { return this.#page?.parts ?? []; }
+  // The size of the map the parts are measured on.
+  get mapSize() { return this.#page ? [this.#page.mw, this.#page.mh] : [0, 0]; }
   fillOf(id) { return this.#page?.regions.get(id)?.colour; }
 
   // '#rrggbb', 'rainbow' or 'glitter'. A second finger may change it while the first still draws.
@@ -241,9 +244,47 @@ export class Easel {
     return null;
   }
 
+  // The coloured example lies over the paint and under the lines, and only while it is asked for.
+  // It is not part of the picture: nothing is saved from it, and painting waits until it goes.
+  showExample(colours) {
+    const page = this.#page;
+    if (!page || this.#example) return;
+    this.stopDemo();
+    const { mw: w, mh: h, map } = page, sheet = canvas(w, h);
+    if (!sheet.ctx) return;
+    const shade = [];
+    for (const [id, hex] of colours) shade[id] = rgba(hex);
+    const pixels = sheet.ctx.createImageData(w, h), words = new Uint32Array(pixels.data.buffer);
+    const queue = new Int32Array(w * h);
+    let end = 0;
+    for (let i = 0; i < words.length; i++) if (map[i] && shade[map[i]]) { words[i] = shade[map[i]]; queue[end++] = i; }
+    // Colour runs on under the lines, so that no pale edge shows beside them.
+    const spread = (to, from) => { if (!words[to]) { words[to] = words[from]; queue[end++] = to; } };
+    for (let n = 0; n < end; n++) {
+      const i = queue[n], x = i % w;
+      if (x) spread(i - 1, i);
+      if (x < w - 1) spread(i + 1, i);
+      if (i >= w) spread(i - w, i);
+      if (i < words.length - w) spread(i + w, i);
+    }
+    sheet.ctx.putImageData(pixels, 0, 0);
+    sheet.className = 'example';
+    sheet.style.background = PAPER;
+    this.#example = sheet;
+    this.#box.insertBefore(sheet, page.lines);
+  }
+
+  hideExample() {
+    if (!this.#example) return;
+    this.#example.width = 0;
+    this.#example.remove();
+    this.#example = null;
+  }
+
   close() {
     cancelAnimationFrame(this.#frame);
     this.stopDemo();
+    this.hideExample();
     // Zero-size canvases hand their memory back at once on phones.
     if (this.#page) {
       for (const c of LAYERS) this.#page[c].width = 0;
@@ -459,7 +500,7 @@ export class Easel {
   }
 
   #down(e) {
-    if (!this.#page || e.button > 0 || e.target.closest('button')) return;
+    if (!this.#page || this.#example || e.button > 0 || e.target.closest('button')) return;
     const touch = e.pointerType === 'touch';
     if (touch && e.width > PALM) return;
     e.preventDefault();
@@ -596,7 +637,7 @@ export class Easel {
     const p = this.#page;
     const brush = this.#tool();
     const wiping = brush.id === ERASER.id;
-    const ids = wiping ? null : allowed(this.stage, id, p.near, p.parts.map(q => q.id));
+    const ids = wiping || p.art.free ? null : allowed(this.stage, id, p.near, p.parts.map(q => q.id));
     if (ids) this.#useClip(ids);
     const r = brush.size * p.k * 0.6 + 2;
     const s = { brush, wiping, ids, dirty: null, all: null, from: [x, y], last: [x, y, time], seen: [] };

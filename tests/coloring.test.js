@@ -6,7 +6,7 @@ import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
 import { allowed, neighbours } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
-import { SETS, allowed as mayOpen, blankId, fresh, route, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
+import { THEMES, allowed as mayOpen, blankId, fresh, route, shelfOrder, todaysPage, wanted } from '../coloring/js/catalog.js';
 import { KINDS, drawnId, drawnPage, readId, sketch, swapOf } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, Gallery, modern, tooMany } from '../coloring/js/gallery.js';
@@ -192,7 +192,7 @@ test('there is always another page', () => {
     }
     assert.ok(seen.size > 1700, `${seen.size} different pages from 300 looks`);
   }
-  for (const { id } of SETS) if (KINDS.some(k => k.set === id && !k.spooky)) assert.equal(fresh(9, 'A', { set: id, spooky: false }).length, 6);
+  for (const { id, few } of THEMES) if (few) assert.equal(fresh(9, 'A', { theme: id, spooky: false }).length, 6);
   assert.notEqual(blankId(1), blankId(2));
 });
 
@@ -217,13 +217,13 @@ test('every kind of page can be drawn, for either hand', () => {
 });
 
 test('fruit and veg: ten for the youngest, the finer ones for those who can manage them', () => {
-  const food = band => new Set(Array.from({ length: 200 }, (_, s) => fresh(s + 1, band, { set: 'food' })).flat().map(id => readId(id).kind));
+  const food = band => new Set(Array.from({ length: 200 }, (_, s) => fresh(s + 1, band, { theme: 'food' })).flat().map(id => readId(id).kind).filter(k => k.set === 'food'));
   assert.equal(food('A').size, 10);
   assert.ok(![...food('A')].some(k => k.from), 'nothing cut or crowded for the youngest');
   assert.ok(![...food('B')].some(k => k.from === 'C'));
   assert.equal([...food('C')].filter(k => k.plate).length, 5);
   for (let s = 1; s <= 50; s++) {
-    const six = fresh(s, 'C', { set: 'food' }).map(id => readId(id).kind);
+    const six = fresh(s, 'C', { theme: 'food' }).map(id => readId(id).kind);
     assert.equal(new Set(six).size, 6);
     assert.equal(six.slice(0, 3).filter(k => k.plate).length, 3, 'plates come first on their own shelf');
   }
@@ -246,7 +246,7 @@ test('the swap button goes there and back', () => {
     assert.notEqual(other.id, page);
     assert.equal(swapOf(other.id).id, page);
   }
-  assert.equal(swaps, 25);
+  assert.equal(swaps, 56);
 });
 
 test('a family can leave Halloween out', () => {
@@ -256,8 +256,9 @@ test('a family can leave Halloween out', () => {
   const kindsOn = (day, more) => new Set(seeds.flatMap(s => fresh(s, 'A', { day, ...more })).filter(spooky).map(id => readId(id).kind.id));
   assert.deepEqual([-8, -7, -6, -4, 14, 15].map(off => kindsOn(eve + off).size), [0, 1, 2, 4, 4, 0], 'one more each day, then gone again');
   assert.equal(kindsOn(eve, { spooky: false }).size, 0);
-  assert.equal(kindsOn(eve + 200, { set: 'party' }).size, 4, 'its own shelf stays all year');
-  assert.deepEqual(fresh(1, 'A', { day: eve, set: 'party', spooky: false }), [], 'and leaves with the rest');
+  const festive = spooky => new Set([...kindsOn(eve + 200, { theme: 'festivals', spooky })].filter(k => KINDS.find(x => x.id === k).spooky));
+  assert.equal(festive(true).size, 4, 'its own shelf stays all year');
+  assert.equal(festive(false).size, 0, 'and leaves with the rest');
   const year = Array.from({ length: 365 }, (_, i) => eve - 180 + i);
   for (const band of ['A', 'B']) {
     assert.deepEqual(year.filter(d => spooky(todaysPage(d, band, pages))).map(d => d - eve), [-4, -2, 0]);

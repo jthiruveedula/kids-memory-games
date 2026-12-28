@@ -1,0 +1,24 @@
+/* There are no other games inside this app, so no button leads to them. */
+a.house[href="../"] { display: none; }
+
+/* An older web view (before version 108) drops the lines in coloring.css that use dvh, which leaves
+   the painting screen with no height. These say the same in vh, which is equal inside an app.
+   Keep them in step with coloring.css. */
+@supports not (height: 100dvh) {
+  #coloring, .screen:not(.painting) { min-height: 100vh; }
+  .painting { height: 100vh; }
+  @media (orientation: landscape) {
+    .painting { --big: min(76px, calc((100vh - 48px) / 5)); }
+    .painting .house, .painting .big.done { width: min(88px, calc((100vh - 48px) / 5)); height: min(88px, calc((100vh - 48px) / 5)); }
+    .chips.many { max-height: calc(100vh - 16px); }
+  }
+}
+
+/* Before version 104 there is no translate or scale of its own, so what is centred by them drifts. */
+@supports not (translate: 0) {
+  .signs .sign { transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1))); }
+  .cheer { transform: translateX(-50%); }
+}
+
+/* update.html, for a web view too old to run the pages. It loads this file only. */
+.update-first { margin: 0; padding: 12vh 8vw; font: 24px/1.5 sans-serif; text-align: center; color: #1d3461; background: #fff; }

@@ -1,10 +1,10 @@
 // Garden plates: larger drawings for an unhurried hour. Each comes with larger shapes or finer ones.
 import { int } from '../../js/engine/random.js';
-import { H, W, at, dot, line, round, shape } from './pen.js';
+import { H, W, at, dot, line, part, round, shape } from './pen.js';
 import { blob, both, curve, pip, polar, ring, tube, wedge } from './cuttings.js';
 
 // A leaf whose middle line runs right through it, so each side is a place of its own. Finer ones have side veins too.
-const blade = (g, x, y, long, turn, fine, fat = 0.36) => at(g, x, y, long, turn, l => {
+const blade = part('blade', (g, x, y, long, turn, fine, fat = 0.36) => at(g, x, y, long, turn, l => {
   const edge = p => { p.moveTo(0, 0); p.bezierCurveTo(l * 0.2, -l * fat * 1.3, l * 0.75, -l * fat * 1.1, l, 0); p.bezierCurveTo(l * 0.75, l * fat * 1.1, l * 0.2, l * fat * 1.3, 0, 0); };
   shape(g, edge);
   g.save(); g.beginPath(); edge(g); g.clip();
@@ -12,7 +12,7 @@ const blade = (g, x, y, long, turn, fine, fat = 0.36) => at(g, x, y, long, turn,
   if (fine) for (const d of [-1, 1]) for (const k of l > 210 ? [0.24, 0.5] : [0.36]) line(g, p => { p.moveTo(l * k, 0); p.quadraticCurveTo(l * (k + 0.1), d * l * 0.14, l * (k + 0.24), d * l * 0.5); });
   g.restore();
   line(g, edge);
-});
+}));
 const tilt = rng => (rng() - 0.5) * 0.16;
 // The whole plate may be turned to face the other way.
 const facing = (g, rng, fn) => { g.save(); if (rng() < 0.5) { g.translate(W, 0); g.scale(-1, 1); } fn(); g.restore(); };
@@ -22,6 +22,7 @@ function fig(g, s, fine) {
   blob(g, s, FIG);
   for (const x of fine ? [-0.46, 0.46] : [-0.3]) curve(g, s, fine ? [[x * 0.16, -0.95], [x * 0.7, -0.3, x * 1.7, 0.2, x * 0.5, 0.94]] : [[x, -0.1], [x * 1.7, 0.2, x * 1.5, 0.5]]);
 }
+fig = part('fig', fig);
 function figOpen(g, s, fine) {
   blob(g, s, FIG);
   at(g, 0, s * 0.1, s, 0, () => blob(g, s * 0.82, FIG));
@@ -32,8 +33,9 @@ function figOpen(g, s, fine) {
     round(g, 0, 0, s * 0.14);
   });
 }
+figOpen = part('figOpen', figOpen);
 // A fig leaf has five fingers.
-const hand = (g, x, y, s, turn, fine) => at(g, x, y, s, turn, () => {
+const hand = part('hand', (g, x, y, s, turn, fine) => at(g, x, y, s, turn, () => {
   const tips = [[-0.62, 0.02], [-0.78, -0.62], [0, -1.12], [0.78, -0.62], [0.62, 0.02]];
   const edge = p => {
     p.moveTo(0, 0.12 * s);
@@ -46,7 +48,7 @@ const hand = (g, x, y, s, turn, fine) => at(g, x, y, s, turn, () => {
   };
   shape(g, edge);
   for (const [tx, ty] of tips) { const k = fine ? 1 : 0.7; line(g, p => { p.moveTo(0, 0.1 * s); p.lineTo(tx * k * s, (0.1 + (ty - 0.1) * k) * s); }); }
-});
+}));
 function figs(g, rng, big, fine) {
   facing(g, rng, () => {
     tube(g, 1, [[24, 250], [420, 120, 760, 330, 1150, 170]], 46);
@@ -58,17 +60,19 @@ function figs(g, rng, big, fine) {
   });
 }
 
-const star = (g, s, n = 5) => shape(g, p => { for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, d = s * (i % 2 ? 0.36 : 1); p.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.7); } });
+const star = part('calyx', (g, s, n = 5) => shape(g, p => { for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, d = s * (i % 2 ? 0.36 : 1); p.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.7); } }));
 function tomato(g, s, fine) {
   polar(g, a => s * (0.96 + 0.03 * Math.cos(a * 5)));
   if (fine) for (const d of [-1, 1]) curve(g, s, [[d * 0.1, -0.6], [d * 0.72, -0.1, d * 0.12, 0.96]]);
   else curve(g, s, [[-0.68, 0.1], [-0.62, 0.42, -0.36, 0.6]]);
   at(g, 0, -s * 0.66, s, 0, () => star(g, s * 0.5));
 }
+tomato = part('vine-tomato', tomato);
 function blossom(g, s) {
   ring(g, 5, () => shape(g, p => { p.moveTo(0, 0); p.bezierCurveTo(-s * 0.5, -s * 0.5, -s * 0.3, -s, 0, -s); p.bezierCurveTo(s * 0.3, -s, s * 0.5, -s * 0.5, 0, 0); }));
   round(g, 0, 0, s * 0.32);
 }
+blossom = part('blossom', blossom);
 function vine(g, rng, big, fine) {
   facing(g, rng, () => {
     tube(g, 1, [[150, H - 24], [90, 500, 260, 110, 620, 120], [900, 130, 1060, 60, 1150, 60]], 42);
@@ -87,6 +91,7 @@ function pod(g, s, fine) {
   tube(g, s, [[0, -0.66], [0, -0.9, 0.08, -1.05]], 0.13);
   blob(g, s, both([[0, -0.82], [0.32, -0.8, 0.34, -0.5], [0.16, -0.42, 0, -0.44]]));
 }
+pod = part('pod', pod);
 function chillies(g, rng, big, fine) {
   facing(g, rng, () => {
     shape(g, p => { p.moveTo(400, 720); p.lineTo(800, 720); p.lineTo(755, H - 26); p.lineTo(445, H - 26); });
@@ -126,14 +131,15 @@ function halved(g, rng, big, fine) {
 
 function rosette(g, rng, big, fine) {
   const n = int(rng, 4, 5) * 2;
-  const okra = s => {
+  const okra = part('ring-okra', s => {
     const five = r => polar(g, a => s * r * (1 + 0.07 * Math.cos((a + Math.PI / 2) * 5)));
     five(0.95);
     if (s > 80) { ring(g, 5, () => wedge(g, s * 0.2, s * 0.78, s * 0.26)); ring(g, 5, () => dot(g, 0, -s * 0.54, s * 0.07)); }
     else ring(g, 5, () => dot(g, 0, -s * 0.5, s * 0.11));
-  };
+  });
   at(g, W / 2, H / 2, 1, tilt(rng), () => {
-    ring(g, n, () => shape(g, p => { p.moveTo(0, -230); p.bezierCurveTo(-120, -300, -80, -400, 0, -422); p.bezierCurveTo(80, -400, 120, -300, 0, -230); }));
+    const petal = part('petal', shape);
+    ring(g, n, () => petal(g, p => { p.moveTo(0, -230); p.bezierCurveTo(-120, -300, -80, -400, 0, -422); p.bezierCurveTo(80, -400, 120, -300, 0, -230); }));
     if (fine) ring(g, n, () => line(g, p => { p.moveTo(0, -230); p.lineTo(0, -422); }));
     round(g, 0, 0, 272); round(g, 0, 0, 240);
     ring(g, n, () => wedge(g, 78, 226, Math.tan(Math.PI / n) * 150));

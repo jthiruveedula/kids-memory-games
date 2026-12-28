@@ -1,7 +1,7 @@
 // Pictures kept on this device only. Every record carries a `profileId`, so each child has their own
 // shelf, their own unfinished pages, their own mixed colours and their own recent colours.
 // Whoever plays without a profile is the guest, who has a record like anyone else.
-const NAME = 'kids-coloring', VERSION = 2, PATIENCE = 4000;
+const NAME = 'kids-coloring', VERSION = 3, PATIENCE = 4000;
 export const GUEST = 'me';
 export const BUDGET = 50e6;   // past this, grown-ups are asked to make room. Saving never stops.
 
@@ -59,6 +59,7 @@ function upgrade(db, tx, from) {
     db.createObjectStore('mixes', { keyPath: ['profileId', 'hex'] }).createIndex('byProfile', 'profileId');
     db.createObjectStore('settings', { keyPath: 'profileId' });
   }
+  if (from < 3) db.createObjectStore('photoPages', { keyPath: ['profileId', 'id'] }).createIndex('byProfile', 'profileId');
 }
 
 export class Gallery {
@@ -124,6 +125,26 @@ export class Gallery {
       await wait((await this.#store('workInProgress', 'readwrite')).put({ ...w, profileId: to }));
       await this.forget(from, w.pageId);
     }
+    for (const p of await this.photos(from)) {
+      await this.keepPhoto(to, p);
+      await wait((await this.#store('photoPages', 'readwrite')).delete([from, p.id]));
+    }
+  }
+
+  // Pages made from photos. They hold a likeness of the photo, so they never leave this device.
+  async photos(who) { return (await this.#mine('photoPages', who)).sort((a, b) => b.created - a.created); }
+  photo(who, id) { return this.#get('photoPages', [who, id]); }
+  async keepPhoto(who, page) { await wait((await this.#store('photoPages', 'readwrite')).put({ ...page, profileId: who })); }
+  async dropPhoto(who, id) {
+    await wait((await this.#store('photoPages', 'readwrite')).delete([who, id]));
+    await this.forget(who, id);
+  }
+  /** Takes away the photo pages, and their paint, of players who have been removed. */
+  async sweepPhotos(gone) {
+    try {
+      const all = await wait((await this.#store('photoPages')).getAll());
+      for (const p of all) if (gone(p.profileId)) await this.dropPhoto(p.profileId, p.id);
+    } catch { /* no storage, nothing kept */ }
   }
 
   async unfinished(who) { return (await this.#mine('workInProgress', who)).sort((a, b) => b.touched - a.touched); }

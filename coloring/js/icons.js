@@ -45,6 +45,9 @@ const ICONS = {
   tuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 20l10 10 10-10" fill="none" ${INK}/>`,
   untuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 30l10-10 10 10" fill="none" ${INK}/>`,
   stamp: `<path d="M24 34c4-6-2-10-2-16a10 10 0 0 1 20 0c0 6-6 10-2 16z" fill="#ffc81a" ${INK}/><rect x="10" y="34" width="44" height="12" rx="4" fill="#fffef8" ${INK}/><path d="M14 55h36" fill="none" ${INK}/>`,
+  signs: `<circle cx="32" cy="32" r="26" fill="#fff" ${INK}/><path d="M25 24l9-7v30M25 47h18" fill="none" ${INK}/>`,
+  camera: `<rect x="6" y="18" width="52" height="36" rx="7" fill="#c5e9ff" ${INK}/><path d="M22 18l4-8h12l4 8" fill="#fff" ${INK}/><circle cx="32" cy="36" r="11" fill="#fff" ${INK}/>`,
+  peek: `<rect x="6" y="10" width="52" height="44" rx="6" fill="#c5e9ff" ${INK}/><circle cx="43" cy="24" r="7" fill="#ffd646" ${INK}/><path d="M8 52 24 30l12 14 8-8 12 16z" fill="#5fbc68" ${INK}/>`,
   print: `<path d="M18 24V8h28v16" fill="#fffef8" ${INK}/><rect x="8" y="24" width="48" height="22" rx="6" fill="#ffc81a" ${INK}/><path d="M18 38h28v18H18z" fill="#fffef8" ${INK}/>`,
 };
 export const ICON_NAMES = Object.keys(ICONS);

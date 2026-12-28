@@ -3,7 +3,9 @@
 import { seeded, int, one, shuffle } from '../../js/engine/random.js';
 import { findParts } from './mask.js';
 import { FOOD } from './food.js';
-import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, placer, round, shape } from './pen.js';
+import { SEASONS } from './season.js';
+import { ACTIVITIES } from './activities.js';
+import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, named, part, placer, round, shape } from './pen.js';
 
 export { H, W };
 export const DRAWN_VERSION = 1; // raise it when a drawing below changes: old half-done pages start fresh
@@ -22,11 +24,13 @@ const heart = (g, s) => shape(g, p => {
 });
 
 // Motifs: drawn around 0,0, about `s` from middle to edge.
+// Named only so the coloured example can tell them from what they sit on.
+const fruit = part('fruit', round), middle = part('middle', round);
 const M = {
   flower(g, s, rng) {
     const n = int(rng, 5, 7), long = 0.56 + rng() * 0.1;
     for (let i = 0; i < n; i++) { const a = i / n * TAU - Math.PI / 2; round(g, Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6, s * 0.42, s * long * 0.58, a); }
-    round(g, 0, 0, s * 0.36);
+    middle(g, 0, 0, s * 0.36);
     if (rng() < 0.5) face(g, 0, 0, s * 0.42);
   },
   balloon(g, s, rng) {
@@ -135,7 +139,7 @@ const M = {
   },
   tree(g, s, rng) {
     box(g, -s * 0.14, s * 0.2, s * 0.28, s * 0.8, 4);
-    if (rng() < 0.5) { round(g, 0, -s * 0.25, s * 0.62, s * 0.7); for (const [x, y] of [[-0.25, -0.4], [0.22, -0.15], [-0.15, 0.12]]) round(g, x * s, y * s, s * 0.12); }
+    if (rng() < 0.5) { round(g, 0, -s * 0.25, s * 0.62, s * 0.7); for (const [x, y] of [[-0.25, -0.4], [0.22, -0.15], [-0.15, 0.12]]) fruit(g, x * s, y * s, s * 0.12); }
     else for (const y of [0.5, 0.05, -0.4]) shape(g, p => { p.moveTo(0, (y - 0.62) * s); p.lineTo(-s * (0.42 + y * 0.35), y * s); p.lineTo(s * (0.42 + y * 0.35), y * s); });
   },
   sun(g, s, rng) {
@@ -162,6 +166,7 @@ const M = {
   },
 };
 
+named(M);
 const { put, across } = placer(M);
 const stems = (g, n, y, rng) => { const step = (W - 120) / n; for (let i = 0; i < n; i++) { const x = 60 + step * (i + 0.5); box(g, x - 20, y, 40, H - y - 70, 4); round(g, x + 74, y + 215 + rng() * 40, 60, 32, -0.5); } };
 const mix2 = (big, few, many) => big ? few : many;
@@ -224,6 +229,9 @@ export const KINDS = [
     if (big) { hill(g, 790, 20); put(g, 'ghost', 340, 420, 330, rng, 0.05); put(g, 'pumpkin', 850, 570, 270, rng, 0.04); put(g, 'star', 880, 160, 120, rng); }
     else { put(g, 'moon', 150, 160, 110, rng); put(g, 'star', 1050, 160, 105, rng); hill(g, 790, 20); for (const [name, x] of shuffle(rng, ['ghost', 'pumpkin']).map((n, i) => [n, 320 + i * 560])) put(g, name, x, 560, 280, rng, 0.05); } } },
   ...FOOD,
+  ...SEASONS,
+  // Too fiddly for the smallest hands.
+  ...ACTIVITIES.map(k => ({ ...k, from: 'B' })),
 ];
 const BY = new Map(KINDS.map(k => [k.id, k]));
 
@@ -237,13 +245,16 @@ export function readId(id) {
 }
 export function drawnPage(id) {
   const r = readId(id);
-  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION, drawn: true, spooky: r.kind.spooky, from: r.kind.from, swap: swapOf(id) };
+  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION, drawn: true, spooky: r.kind.spooky, from: r.kind.from, activity: r.kind.activity, swap: swapOf(id) };
 }
 /** The page on the other side of the swap button: whole or cut open, larger or finer. */
 export function swapOf(id) {
   const r = readId(id);
   if (!r || r.big) return null;
-  if (r.kind.plate) return { id: drawnId(r.kind.id, r.seed, false, !r.fine), say: r.fine ? 'Larger shapes' : 'Finer shapes' };
+  if (r.kind.plate) {
+    const [less, finer] = { dots: ['Fewer dots', 'More dots'], maze: ['Smaller maze', 'Bigger maze'] }[r.kind.activity] ?? ['Larger shapes', 'Finer shapes'];
+    return { id: drawnId(r.kind.id, r.seed, false, !r.fine), say: r.fine ? less : finer };
+  }
   const cut = r.kind.id.endsWith('cut'), other = cut ? r.kind.id.slice(0, -3) : `${r.kind.id}cut`;
   return BY.has(other) ? { id: drawnId(other, r.seed, false), say: cut ? 'See it whole' : 'Look inside' } : null;
 }
@@ -289,7 +300,8 @@ export function build(id) {
   const px = g.getImageData(0, 0, W, H), ink = inkOnly(px);
   g.putImageData(px, 0, 0);
   const { map } = findParts(ink, W, H, { smallest: 0.0015 });
-  return { w: W, h: H, map, lines: c, hd: width => sharp(id, width) };
+  // A puzzle is drawn across, so a brush is never held to one place on it.
+  return { w: W, h: H, map, lines: c, hd: width => sharp(id, width), free: !!readId(id).kind.activity };
 }
 
 // A page with nothing on it but a faint starter shape made of dots.

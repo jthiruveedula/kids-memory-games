@@ -6,6 +6,9 @@ import { BRUSHES, ERASER, FIRST, MORE, SIZES, sample } from './brushes.js';
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
 import { swapOf } from './draw.js';
+import { exampleColours } from './example.js';
+import { artFrom } from './photo.js';
+import { keyFor, MOST, SIGN, signLayer } from './signs.js';
 import { Easel } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { house, sheet } from './parts.js';
@@ -130,6 +133,11 @@ export function painting(app, scope, page) {
   // Colours stay put under a finger: lately used ones only move up when painting starts again.
   let stale = false;
   const shown = new Map();
+  // Colour by sign: a switch for older hands. While it is on, the key stands where the paints were.
+  let signs = null;
+  const signed = big && !page.blank && !page.activity && !page.photo
+    ? button(scope, { class: 'signs-switch', 'aria-label': 'Colour by sign', 'aria-pressed': 'false' }, () => { audio.tap(); stir(); closeTray(); flipSigns(); }, icon('signs'))
+    : null;
   const tab = big ? button(scope, { class: 'family', 'aria-expanded': 'false' }, () => openFamilies()) : null;
   function fillChips() {
     stale = false;
@@ -138,10 +146,31 @@ export function painting(app, scope, page) {
     for (const p of [...on.family, ...on.magic, ...on.mine]) shown.set(p.hex, p);
     const group = (name, paints, extra) => (paints.length ? h('div', { class: `paints ${name}` }, ...paints.map(p => chipFor(p, extra?.(p)))) : null);
     if (!big) return chips.replaceChildren(...on.family.map(p => chipFor(p)), ...on.magic.map(p => chipFor(p, 'magic')));
+    if (signs) {
+      const keys = signs.key.map(({ sign, hex, name }) => {
+        const chip = chipFor(paint(name, hex), 'keyed');
+        chip.setAttribute('aria-label', `Sign ${sign}, ${name}`);
+        chip.append(h('span', { class: 'sign', 'aria-hidden': 'true' }, String(sign)));
+        return chip;
+      });
+      return chips.replaceChildren(signed, h('div', { class: 'paints key' }, ...keys));
+    }
     tab.replaceChildren(icon(family.icon), h('span', { class: 'now', 'aria-hidden': 'true' }));
     tab.setAttribute('aria-label', `${family.name} colours. More colours`);
-    chips.replaceChildren(...[tab, group('own', on.family), h('span', { class: 'divide', 'aria-hidden': 'true' }, icon('star')), group('stars', on.magic, () => 'magic'),
+    chips.replaceChildren(...[tab, signed, group('own', on.family), h('span', { class: 'divide', 'aria-hidden': 'true' }, icon('star')), group('stars', on.magic, () => 'magic'),
       group('mine', on.mine, p => (prefs.isPinned(p) ? 'mine pinned' : 'mine'))].filter(Boolean));
+  }
+  function flipSigns() {
+    if (signs) { signs.layer.remove(); signs = null; }
+    else if (ready) {
+      const { key, of } = keyFor(colours ??= exampleColours(page, original), easel.parts, MOST[band]);
+      if (!key.length) return;
+      const [width, height] = easel.mapSize;
+      signs = { key, layer: signLayer(box, { parts: easel.parts, of, width, height, size: SIGN[band] }) };
+      signs.layer.fit(easel.view.z);
+    }
+    signed.setAttribute('aria-pressed', String(!!signs));
+    fillChips(); chips.scrollTo(0, 0); signed.focus({ preventScroll: true });
   }
   function openFamilies() {
     if (strip === 'families') return closeTray();
@@ -278,8 +307,53 @@ export function painting(app, scope, page) {
     tuck.replaceChildren(icon(on ? 'untuck' : 'tuck'));
   });
   tuck.classList.add('tuck');
-  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, zoom?.out, zoom?.in, ...moves, tuck].filter(Boolean));
+  // Hold to see one way of colouring the page. The youngest tap once to see it and again to go back.
+  // Dots and mazes have none: there is nothing to suggest.
+  const peek = page.blank || page.activity || page.photo ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, icon('peek'));
+  let original = null, colours = null;
+  let latched = false;      // tapped up, not held: it stays until something else is touched
+  function show() {
+    if (!ready || easel.showing) return;
+    stir(); closeTray(); audio.tap();
+    easel.showExample(colours ??= exampleColours(page, original));
+    peek.setAttribute('aria-pressed', String(easel.showing));
+  }
+  function unshow() {
+    latched = false;
+    if (!easel.showing) return;
+    stir(); easel.hideExample();
+    peek.setAttribute('aria-pressed', 'false');
+  }
+  const flip = () => {
+    if (easel.showing) return unshow();
+    show(); latched = easel.showing;
+  };
+  if (peek) {
+    scope.on(peek, 'contextmenu', event => event.preventDefault());
+    if (big) {
+      scope.on(peek, 'pointerdown', event => {
+        if (event.button > 0) return;
+        event.preventDefault();
+        peek.setPointerCapture(event.pointerId);
+        show();
+      });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) scope.on(peek, type, unshow);
+      for (const type of ['keydown', 'keyup']) scope.on(peek, type, event => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+        event.preventDefault();
+        if (type === 'keyup') unshow(); else if (!event.repeat) show();
+      });
+      // A click with no pointer and no key behind it comes from a screen reader or a switch.
+      scope.on(peek, 'click', event => { if (!event.detail) flip(); });
+    } else scope.on(peek, 'click', flip);
+    scope.on(window, 'blur', unshow);
+    scope.on(window, 'pagehide', unshow);
+    scope.on(document, 'visibilitychange', () => { if (document.hidden) unshow(); });
+  }
+
+  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[peek, other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, zoom?.out, zoom?.in, ...moves, tuck].filter(Boolean));
   function lookView() {
+    signs?.layer.fit(easel.view.z);
     if (!zoom) return;
     const near = easel.view.z > 1;
     for (const b of moves) b.hidden = !near;
@@ -380,7 +454,7 @@ export function painting(app, scope, page) {
 
   // Quiet company while painting
   every(scope, 2000, () => {
-    if (studio || !ready || document.hidden || easel.busy || el.querySelector('.veil')) return;
+    if (studio || !ready || document.hidden || easel.busy || easel.showing || el.querySelector('.veil')) return;
     const now = performance.now(), idle = now - last;
     if (idle > 8000 && prefs.hand && !strip && !page.blank) idleHand.hidden = false;
     if (idle > 6000 && now - glowed > 20000 && !page.blank && !strip) {
@@ -402,12 +476,18 @@ export function painting(app, scope, page) {
     h('div', { class: 'mid' }, h('div', { class: 'room' }, paper, over), under),
     h('div', { class: 'dock' }, tools, mixRow, chips));
   fillChips(); hold(held); lookTools(); lookView(); buttons();
+  // A touch anywhere else puts a tapped example away. It goes first, so that Undo and the rest work on paint that can be seen.
+  scope.on(el, 'click', event => { if (latched && !peek.contains(event.target)) unshow(); }, true);
 
   return {
     el, title: page.title,
     async ready() {
       let art;
-      try { art = await app.catalog.art(page, band); } catch (error) {
+      if (page.photo) {
+        const kept = await gallery.photo(app.who, page.id);
+        if (!kept) return app.go('pick');
+        art = artFrom(kept.stored);
+      } else try { art = await app.catalog.art(page, band); } catch (error) {
         console.warn(error);
         paper.removeAttribute('aria-busy');
         app.say('This page is still at sea. Let us pick another!');
@@ -416,6 +496,7 @@ export function painting(app, scope, page) {
         return;
       }
       const old = await gallery.started(app.who, page.id);
+      original = art;
       await easel.open(art, old && old.packVersion === page.packVersion ? old : null);
       easel.mode = big ? 'paint' : 'fill'; easel.brush = brush; easel.colour = held.hex;
       if (page.blank) easel.mode = 'paint';
@@ -423,7 +504,7 @@ export function painting(app, scope, page) {
       ready = true; stir(); lookTools(); buttons();
       whoFirst(app, scope, el);
     },
-    async close() { ask?.(); easel.stopDemo(); await save(); easel.close(); },
+    async close() { ask?.(); unshow(); signs?.layer.remove(); easel.stopDemo(); await save(); easel.close(); },
   };
 }
 
