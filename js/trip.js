@@ -202,7 +202,7 @@ export function trip(view, scope, app, game, stop = null) {
     sc.add(() => watch.disconnect());
   }
 
-  // Free play moves on too: after each set Oona names another place and the story goes there by itself.
+  // Free play moves on too: after each set Oona names another place, and waits for the child to tap it.
   function between() {
     const rng = seeded(freshSeed());
     app.recent = [...app.recent, id].slice(-6);

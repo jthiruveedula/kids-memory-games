@@ -139,6 +139,24 @@ export class Gallery {
     await wait((await this.#store('photoPages', 'readwrite')).delete([who, id]));
     await this.forget(who, id);
   }
+  /** Takes away EVERYTHING of players who have been removed: pictures, unfinished pages,
+      mixed colours, settings and photo pages. The grown-ups page promises a removal deletes
+      the child's shelf; this is what keeps that promise. Returns the players swept. */
+  async sweepPlayer(gone) {
+    const whos = new Set();
+    for (const name of ['artworks', 'workInProgress', 'photoPages', 'mixes']) {
+      try { for (const r of await wait((await this.#store(name)).getAll())) if (gone(r.profileId)) whos.add(r.profileId); } catch { /* a shelf this device cannot read holds nothing to sweep */ }
+    }
+    for (const who of whos) {
+      for (const a of await this.pictures(who)) { try { await this.remove(a.id); } catch { /* already gone */ } }
+      for (const w of await this.unfinished(who)) await this.forget(who, w.pageId);
+      for (const p of await this.photos(who)) { try { await this.dropPhoto(who, p.id); } catch { /* already gone */ } }
+      for (const m of await this.mixes(who)) { try { await this.dropMix(who, m.hex); } catch { /* already gone */ } }
+      for (const name of ['settings', 'profiles']) { try { await wait((await this.#store(name, 'readwrite')).delete(who)); } catch { /* nothing kept */ } }
+    }
+    return [...whos];
+  }
+
   /** Takes away the photo pages, and their paint, of players who have been removed. */
   async sweepPhotos(gone) {
     try {

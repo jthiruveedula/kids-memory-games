@@ -46,9 +46,9 @@ const app = {
 };
 app.meet();
 settle();
-// A player removed from the site takes their photo pages with them. Only a record that is really
+// A player removed from the site takes everything of theirs with them. Only a record that is really
 // gone counts: one that cannot be read is left alone.
-app.gallery.sweepPhotos(who => who !== GUEST && !store.profiles.some(p => p.id === who)
+app.gallery.sweepPlayer(who => who !== GUEST && !store.profiles.some(p => p.id === who)
   && disk.getItem('oona:v1') !== null && disk.getItem(`oona:v1:${who}`) === null);
 
 let screen = null;
