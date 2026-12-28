@@ -58,7 +58,7 @@
 :is(.flowing .go-art, .flowing .door-play .door-art svg) { animation: go-swell 1400ms var(--ease-in-out) 3; }
 @keyframes pim-hop { 50% { translate: 0 -10px; } }
 @keyframes go-swell { 50% { scale: 1.04; } }
-.calm :is(.pim, .go-art, .door-art svg) { animation: none; }
+.calm :is(.pim, .go-art, .door-play .door-art svg) { animation: none; }
 @media (prefers-reduced-motion: reduce) { :is(.flowing .pim, .flowing .go-art, .flowing .door-art svg) { animation: none; } }
 
 /* The start page: sky, sea and Oona in her own space, so nothing ever sits on her face. */
@@ -222,8 +222,9 @@
 .calm .leaping .leaper { animation: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .leaping .leaper { animation: none; transform: none; } }
 
-@media (min-width: 700px) and (min-height: 521px) { .island-view .map-title { font-size: var(--t-xxl); line-height: 1.15; } }
-@media (min-width: 700px) and (max-width: 859px) and (min-height: 521px) { .island-view .map-title { font-size: var(--t-xl); } }
+/* The title is about 11.6em long and shares the bar with four round buttons: never let it run under them. */
+@media (min-width: 700px) and (min-height: 521px) { .island-view .map-title { font-size: min(var(--t-xxl), calc((100vw - 384px) / 11.7)); line-height: 1.15; } }
+@media (min-width: 700px) and (max-width: 859px) and (min-height: 521px) { .island-view .map-title { font-size: min(var(--t-xl), calc((100vw - 384px) / 11.7)); } }
 /* A tall phone has room for the name of the story on its own line. */
 @media (max-width: 699px) and (min-height: 800px) {
   .island-view > .topbar { flex-wrap: wrap; }

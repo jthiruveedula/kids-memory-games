@@ -733,7 +733,7 @@ export const CARS = [
   car('cementmixer', 'Cement Mixer', 'Round and round goes the mixer.', sky, cementmixer),
   car('towtruck', 'Tow Truck', 'The tow truck helps a car.', sky, towtruck),
   car('cartransporter', 'Car Transporter', 'So many cars on one lorry!', sky, cartransporter),
-  car('offroader', 'Mountain Jeep', 'Up into the mountains!', sky, offroader),
+  car('offroader', 'Mountain Truck', 'Up into the mountains!', sky, offroader),
   car('beachcar', 'Beach Drive', 'A drive to the beach.', sky, beachcar),
   car('rallycar', 'Rally Car', 'Splash through the mud!', sky, rallycar),
   car('racetrack', 'Race Track', 'Round the race track we go.', grass, racetrack),

@@ -33,7 +33,7 @@
 .card { display: flex; flex-direction: column; width: 100%; min-width: 0; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper-2); color: var(--c-ink); text-align: center; transition: translate var(--d-fast) var(--ease-out); }
 .card:active { translate: 0 2px; }
 .card .thumb { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: var(--r-m); background: var(--c-paper); }
-.card span.thumb { display: grid; place-items: center; }
+.card span.thumb { display: grid; place-items: center; color: var(--c-good); }
 .card span.thumb > svg { width: 56%; height: 76%; }
 .card-name { display: block; padding: var(--s-2) 0; font-size: var(--t-m); font-weight: 700; overflow-wrap: anywhere; }
 .btn.wide { align-self: center; width: auto; min-height: var(--tap); padding-inline: var(--s-6); font-size: var(--t-m); }
@@ -137,7 +137,7 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .lost { display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-4); text-align: center; font-size: var(--t-m); }
 .paper > .lost { position: absolute; inset: 0; }
 .lost > .pic { width: 96px; height: 96px; }
-@media (max-width: 359px) { .spare, .more { display: none; } .mixing { --gap: 2px; } .sum { width: 10px; text-align: center; } }
+@media (max-width: 359px) { .spare { display: none; } .mixing { --gap: 2px; } .sum { width: 10px; text-align: center; } }
 @media (min-width: 480px) and (orientation: portrait) { .bar .hand { display: grid; } .painting .idle-hand { display: none; } }
 @media (min-width: 700px) and (orientation: portrait) {
   .painting { --big: 88px; --gap: 12px; padding: var(--s-3); }
@@ -253,6 +253,18 @@ html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap);
   .under { flex-flow: column wrap; max-height: 100%; }
   .small.worded { padding-inline: var(--s-1); }
   .small.worded > span { display: none; }
+}
+
+/* Narrow upright phones: five tools and the row under the paper each stay on one line. */
+@media (orientation: portrait) and (max-width: 420px) {
+  .painting:not(.band-a) .tools:not(.mixing) { gap: 4px; }
+  .painting:not(.band-a) .tools:not(.mixing) > .big { width: min(72px, calc((100vw - 24px) / 5)); min-width: 0; }
+}
+@media (orientation: portrait) and (max-width: 359px) { .painting .small.peek { width: 72px; } }
+/* Short upright phones: one row of paints, so the paper keeps its height. */
+@media (orientation: portrait) and (max-height: 600px) {
+  .painting:not(.band-a) .chips.many .paints { grid-template-rows: 64px; }
+  .over .tool[data-brush] { height: 56px; min-height: 56px; }
 }
 
 /* Tools away: the picture takes the room, and one clear button brings them back */

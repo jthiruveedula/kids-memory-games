@@ -296,6 +296,7 @@ export class Easel {
     if (this.#page) {
       for (const c of LAYERS) this.#page[c].width = 0;
       if (this.#page.core) this.#page.core.width = 0;
+      for (const c of Object.values(this.#page.twin ?? {})) if (c) c.width = 0;
       if (this.#page.lines !== this.#page.art.lines) this.#page.lines.width = 0;
     }
     this.#page = null; this.#stroke = null; this.#pointer = null; this.#frame = 0;

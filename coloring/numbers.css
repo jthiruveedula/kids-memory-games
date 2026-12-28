@@ -34,6 +34,9 @@
 .screen.numbers .sheet .card > :first-child { color: var(--c-good); }
 
 .nb-paints { grid-area: paints; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 10px; padding-block: 6px; }
+/* Four big pots still fit in one row on the smallest phone. */
+@media (max-width: 359px) { .screen.numbers.band-a .nb-paints { column-gap: var(--s-1); } }
+
 .nb-paint { width: var(--pot); height: var(--pot); background: var(--paint); box-shadow: 2px 3px 0 var(--line); }
 .nb-num { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--c-paper); color: var(--line); font-size: var(--t-m); font-weight: 800; line-height: 1; }
 .nb-paint[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--c-paper), 0 0 0 7px var(--line); }
