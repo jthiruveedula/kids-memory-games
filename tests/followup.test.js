@@ -12,8 +12,17 @@ const read = f => readFileSync(join(ROOT, f), 'utf8');
 test('every live asset carries the release version', () => {
   const { version } = JSON.parse(read('package.json'));
   for (const f of ['index.html', 'coloring/index.html']) assert.ok(read(f).includes(`<meta name="version" content="${version}">`), f);
-  assert.ok(read('sw.js').startsWith(`// Release ${version}\n`));
+  assert.ok(read('sw.js').startsWith(`// Release ${version} (x-release-please-version)\n`));
   assert.match(read('js/views/grownups.js'), /meta\[name="version"\]/);
+  // Release automation bumps every one of these files together, on the lines that carry its marker.
+  assert.equal(JSON.parse(read('.release-please-manifest.json'))['.'], version);
+  const bumped = JSON.parse(read('release-please-config.json')).packages['.']['extra-files'].map(f => f.path);
+  assert.deepEqual(bumped, ['index.html', 'coloring/index.html', 'sw.js']);
+  for (const f of bumped) {
+    const marked = read(f).split('\n').filter(line => line.includes('x-release-please-version'));
+    assert.equal(marked.length, 1, f);
+    assert.ok(marked[0].includes(version), f);
+  }
 });
 
 test('every script is valid, including the screens no other test loads', async () => {
