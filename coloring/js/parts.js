@@ -17,7 +17,7 @@ export const house = (where, label) => h('a', { class: 'big house', href: where,
 
 /** A page as it looks before anyone has painted it. */
 export function preview(page) {
-  if (page.blank) return icon('paper', 'thumb');
+  if (page.blank || page.photo) return icon('paper', 'thumb');
   if (!page.drawn) return h('img', { class: 'thumb', src: `pages/${page.id}/thumb.webp`, alt: '', width: 400, height: 300, loading: 'lazy', decoding: 'async' });
   const c = h('canvas', { class: 'thumb', width: 400, height: 300, 'aria-hidden': 'true' });
   // Drawing waits a moment so that a full shelf never holds up a touch.

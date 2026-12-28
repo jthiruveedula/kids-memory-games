@@ -155,6 +155,12 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   chosen when a page opens and does not change while it is open. `paint.js` keeps paint inside the part where the finger came down.
 - `view.js` is the closer look: numbers only. A pinch or a zoom never leaves a mark.
 - `print.js` prints one sheet, and asks the grown-ups' sum first.
+- Colour by sign (`signs.js`): a switch on drawn pages for bands B, C and Studio. Each part gets a sign, and a key pairs each sign
+  with a suggested paint from `exampleColours`, near colours merged (8 for B, 12 for C). Signs are a DOM layer over the canvases, so
+  they are never saved or printed. A part too small for its sign stays unsigned until zoomed. Any colour is fine: nothing is checked.
+- Photo pages (`photo.js`): a photo becomes a line drawing on the device. `gallery.js` keeps it in the `photoPages` store (database
+  version 3) under an id `photo-*`; `catalog.page()` reads it like any page. They have no example and no signs. Little ones need
+  the grown-ups' sum to make one, and removing one always does. `sweepPhotos` at start drops pages of players who have gone.
 - Nothing is scored, timed or corrected, and no picture leaves the device.
 
 ## Level and practice rules: `js/engine/keeper.js`

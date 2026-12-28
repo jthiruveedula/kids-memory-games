@@ -5,16 +5,28 @@ import { seeded, shuffle, one } from '../../js/engine/random.js';
 import { STEP } from './mask.js';
 import { DRAWN_VERSION, KINDS, blankPaper, build, drawnId, drawnPage, readId } from './draw.js';
 
-export const SETS = [
-  { id: 'cast', say: 'Friends', art: 'whale' },
-  { id: 'vehicles', say: 'Cars and trucks', art: 'bus' },
-  { id: 'food', say: 'Fruit and veg', art: 'apple' },
-  { id: 'nature', say: 'Outside', art: 'flower' },
-  { id: 'scenes', say: 'Places', art: 'house' },
-  { id: 'shapes', say: 'Shapes', art: 'star' },
-  { id: 'sea', say: 'The sea', art: 'fish' },
-  { id: 'party', say: 'Party pages', icon: 'party' },
+// The picker's shelves. A page may sit on more than one. `few` ones are all the youngest are shown.
+export const THEMES = [
+  { id: 'animals', say: 'Animals', art: 'cat', few: true },
+  { id: 'vehicles', say: 'Vehicles', art: 'bus', few: true },
+  { id: 'food', say: 'Food', art: 'apple', few: true },
+  { id: 'nature', say: 'Nature', art: 'flower', few: true },
+  { id: 'seasons', say: 'Seasons', art: 'sun' },
+  { id: 'festivals', say: 'Festivals', art: 'lantern' },
+  { id: 'patterns', say: 'Patterns', art: 'star' },
+  { id: 'puzzles', say: 'Puzzles', art: 'key' },
 ];
+// Older pages say only which set they came from; a few sit somewhere else.
+const BY_SET = { cast: ['animals'], sea: ['animals'], vehicles: ['vehicles'], food: ['food'], nature: ['nature'], shapes: ['patterns'], party: ['festivals'], puzzles: ['puzzles'] };
+const BY_ID = {
+  friends: [], fish: ['animals', 'nature'], butterflies: ['animals', 'nature'], crawlers: ['animals', 'nature'], balloons: ['festivals'],
+  treats: ['food'], street: ['vehicles'], night: ['nature'], 'shape-house': ['patterns'], 'shape-rocket': ['patterns', 'vehicles'], 'shape-train': ['patterns', 'vehicles'],
+};
+/** The shelves a page or a kind of page belongs on. */
+export function themesOf(item) {
+  const kind = item.drawn ? readId(item.id).kind : item;
+  return BY_ID[kind.id] ?? kind.themes ?? BY_SET[kind.set] ?? [];
+}
 const DOTS = ['sun', 'fish', 'circle'];
 const base36 = n => (n >>> 0).toString(36);
 
@@ -62,17 +74,19 @@ export function todaysPage(day, band, starters = [], spooky = true) {
   const festive = spooky ? halloween[FESTIVE_DAYS.indexOf(fromHalloween(day))] : null;
   if (festive) return drawnId(festive.id, seed, band === 'A');
   const own = starters.filter(p => suits(p, band));
+  // A festival drawing would look odd on most days, so it is never the daily page.
+  const daily = mixed(rng, band).filter(k => !k.themes?.includes('festivals'));
   if (own.length && rng() < 1 / 3) return one(rng, own).id;
-  return drawnId(one(rng, mixed(rng, band)).id, seed, band === 'A');
+  return drawnId(one(rng, daily).id, seed, band === 'A');
 }
 
-/** n newly drawn pages, each a different kind. `set` keeps to one shelf, which holds its festival pages all year. */
-export function fresh(seed, band, { n = 6, spooky = true, set, day = dayOf() } = {}) {
-  const extra = !spooky ? [] : set ? halloween : seasonal(day);
+/** n newly drawn pages, each a different kind. `theme` keeps to one shelf, which holds its festival pages all year. */
+export function fresh(seed, band, { n = 6, spooky = true, theme, day = dayOf() } = {}) {
+  const extra = !spooky ? [] : theme ? halloween : seasonal(day);
   const rng = seeded(seed);
-  const shelf = set ? [...plain, ...extra].filter(k => k.set === set && oldEnough(k, band)) : [...mixed(rng, band), ...extra];
+  const shelf = theme ? [...plain, ...extra].filter(k => themesOf(k).includes(theme) && oldEnough(k, band)) : [...mixed(rng, band), ...extra];
   // On a shelf of its own, half the oldest painter's pages are the unhurried plates, so they are never buried.
-  const plates = set && band === 'C' ? shuffle(rng, shelf.filter(k => k.plate)).slice(0, n >> 1) : [];
+  const plates = theme && band === 'C' ? shuffle(rng, shelf.filter(k => k.plate)).slice(0, n >> 1) : [];
   const out = [];
   while (shelf.length && out.length < n) {
     for (const k of [...plates, ...shuffle(rng, shelf.filter(k => !plates.includes(k)))]) if (out.length < n) out.push(drawnId(k.id, mix(seed, out.length + 1), band === 'A'));
@@ -103,6 +117,8 @@ export class Catalog {
   /** What a page is called, or null when the id means nothing. */
   page(id) {
     if (/^blank-[0-9a-z]{1,7}$/.test(id)) return { id, title: 'Blank Page', say: 'Your own page!', w: 1200, h: 900, packVersion: DRAWN_VERSION, blank: true };
+    // A page made from a photo. Only this device holds it; the easel fetches it from the gallery.
+    if (/^photo-[0-9a-z]{1,9}$/.test(id)) return { id, title: 'My Picture', say: 'Your picture!', w: 1200, h: 900, packVersion: 1, tier: 1, photo: true };
     return this.#starters.find(p => p.id === id) ?? (readId(id) ? drawnPage(id) : null);
   }
 

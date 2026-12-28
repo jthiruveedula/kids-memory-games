@@ -1,7 +1,7 @@
 // Fruit and vegetables: whole, cut open, and two places they are found.
 // None of them has a face, and none is ever called by a colour.
 import { int } from '../../js/engine/random.js';
-import { H, INK, TAU, W, WHITE, at, box, dot, line, placer, round, shape } from './pen.js';
+import { H, INK, TAU, W, WHITE, at, box, dot, line, named, part, placer, round, shape } from './pen.js';
 import { blob, both, curve, leaf, pip, polar, ring, tube, wedge } from './cuttings.js';
 import { PLATES } from './plates.js';
 
@@ -9,10 +9,10 @@ import { PLATES } from './plates.js';
 const APPLE = both([[0, -0.55], [0.25, -0.85, 0.95, -0.8, 0.92, -0.1], [0.9, 0.5, 0.5, 0.98, 0.22, 0.92], [0.1, 0.84, 0, 0.84]]);
 const ONION = both([[0, -0.95], [0.08, -0.55, 0.92, -0.45, 0.88, 0.2], [0.84, 0.72, 0.3, 0.84, 0, 0.84]]);
 const sprig = (g, s, x, y, turn, long = 0.62) => leaf(g, x * s, y * s, long * s, turn);
-const calyx = (g, s, y, n = 5, r = 0.46) => at(g, 0, y * s, s, 0, () => {
+const calyx = part('calyx', (g, s, y, n = 5, r = 0.46) => at(g, 0, y * s, s, 0, () => {
   g.scale(1, 0.62);
   shape(g, p => { for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI + Math.PI / 2, d = s * (i % 2 ? r * 0.36 : r); p.lineTo(Math.cos(a) * d, Math.sin(a) * d); } });
-});
+}));
 
 // Drawn around 0,0, about `s` from middle to edge. Below about 150 the small parts are left out.
 const F = {
@@ -153,6 +153,7 @@ const F = {
     blob(g, s, both([[0, -0.5], [0.62, -0.56, 0.72, 0.1, 0.36, 0.42], [0.14, 0.6, 0.06, 0.8, 0, 1.06]]));
   },
 };
+named(F, 'food-');
 const { put, across } = placer(F);
 
 // Cut open, about `s` from middle to edge. Every place can be tapped by a finger.
@@ -224,6 +225,7 @@ const CUT = {
     for (const d of [-1, 1]) curve(g, s, [[d * 0.06, 0.12], [d * 0.12, 0, d * 0.2, -0.04]]);
   },
 };
+named(CUT, 'cut-');
 
 const LAYOUTS = [
   (g, name, rng) => { put(g, name, 360, 450, 300, rng, 0.2); put(g, name, 900, 235, 175, rng, 0.35); put(g, name, 900, 665, 175, rng, 0.35); },

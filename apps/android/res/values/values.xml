@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Colouring</string>
+    <string name="saved">Saved to Pictures, in the Colouring folder</string>
+    <string name="not_saved">The picture could not be saved</string>
+    <color name="sea">#1d3461</color>
+    <color name="paper">#e9f7f8</color>
+    <color name="icon_back">#fbd66b</color>
+    <!-- System bars stay outside the page, so nothing is painted under them. -->
+    <style name="Colouring" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/sea</item>
+        <item name="android:navigationBarColor">@color/sea</item>
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+</resources>
