@@ -778,3 +778,21 @@ test('Studio is off until chosen, brings every tool, and leaves the age setting 
   again.set('studio', false);
   assert.equal(prefsFor('little', null, store).kit, 'B');
 });
+
+test('removing a player sweeps their pictures and unfinished pages, and no one else\'s', async () => {
+  const shelf = new Gallery(fakeDB(
+    [kept('a1', 'a', 1), kept('b1', 'b', 2)],
+    [{ profileId: 'a', pageId: 'x', touched: 1 }, { profileId: 'b', pageId: 'y', touched: 2 }]));
+  const swept = await shelf.sweepPlayer(who => who === 'a');
+  assert.deepEqual(swept, ['a']);
+  assert.deepEqual((await shelf.pictures('a')).length, 0);
+  assert.deepEqual((await shelf.pictures('b')).length, 1);
+  assert.deepEqual((await shelf.unfinished('a')).length, 0);
+  assert.deepEqual((await shelf.unfinished('b')).length, 1);
+});
+
+test('the wonders shelf has pages for every band', () => {
+  for (const band of ['A', 'B', 'C']) assert.ok(fresh(7, band, { theme: 'wonders' }).length, band);
+  const kinds = new Set(Array.from({ length: 60 }, (_, s) => fresh(s + 1, 'C', { theme: 'wonders' })).flat().map(id => readId(id).kind.id));
+  assert.deepEqual([...kinds].sort(), ['longbridge', 'pyramids', 'tower']);
+});

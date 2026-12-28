@@ -14,6 +14,7 @@ export const THEMES = [
   { id: 'seasons', say: 'Seasons', art: 'sun' },
   { id: 'festivals', say: 'Festivals', art: 'lantern' },
   { id: 'patterns', say: 'Patterns', art: 'star' },
+  { id: 'wonders', say: 'Wonders', art: 'sun' },
   { id: 'puzzles', say: 'Puzzles', art: 'key' },
 ];
 // Older pages say only which set they came from; a few sit somewhere else.

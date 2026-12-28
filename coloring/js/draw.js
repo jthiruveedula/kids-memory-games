@@ -228,6 +228,23 @@ export const KINDS = [
   { id: 'dressup', title: 'Halloween Friends', say: 'A Halloween party!', set: 'party', spooky: true, draw(g, rng, big) {
     if (big) { hill(g, 790, 20); put(g, 'ghost', 340, 420, 330, rng, 0.05); put(g, 'pumpkin', 850, 570, 270, rng, 0.04); put(g, 'star', 880, 160, 120, rng); }
     else { put(g, 'moon', 150, 160, 110, rng); put(g, 'star', 1050, 160, 105, rng); hill(g, 790, 20); for (const [name, x] of shuffle(rng, ['ghost', 'pumpkin']).map((n, i) => [n, 320 + i * 560])) put(g, name, x, 560, 280, rng, 0.05); } } },
+  // Wonders of the world, drawn simply: big shapes a small hand can fill.
+  { id: 'pyramids', title: 'Pyramids', say: 'Pyramids!', set: 'wonders', themes: ['wonders'], draw(g, rng, big) {
+    put(g, 'sun', 150, 140, 120, rng); put(g, 'cloud', 900, 130, 120, rng, 0); hill(g, 800, 30);
+    if (big) { put(g, 'triangle', 620, 560, 360, rng, 0); put(g, 'triangle', 260, 640, 200, rng, 0); }
+    else { put(g, 'triangle', 400, 590, 300, rng, 0); put(g, 'triangle', 760, 560, 360, rng, 0); put(g, 'triangle', 1030, 660, 190, rng, 0); } } },
+  { id: 'tower', title: 'Tall Tower', say: 'A tall tower!', set: 'wonders', themes: ['wonders'], draw(g, rng, big) {
+    put(g, 'cloud', 220, 140, 120, rng, 0); put(g, 'cloud', 980, 170, 110, rng, 0); hill(g, 810, 25);
+    shape(g, p => { p.moveTo(430, 300); p.lineTo(600, 130); p.lineTo(770, 300); });
+    box(g, 460, 300, 280, 470, 6);
+    round(g, 600, 215, 42); 
+    for (const y of [390, 510, 630]) box(g, 555, y, 90, 90, 8);
+    if (!big) { put(g, 'tree', 250, 660, 130, rng); put(g, 'tree', 950, 660, 130, rng); } } },
+  { id: 'longbridge', title: 'Long Bridge', say: 'A long bridge!', set: 'wonders', themes: ['wonders'], draw(g, rng, big) {
+    put(g, 'sun', W - 160, 140, 115, rng); hill(g, 845, 60); hill(g, 60, 60);
+    box(g, 130, 400, 940, 55, 8);
+    for (const x of [320, 600, 880]) { box(g, x - 26, 455, 52, 210, 6); round(g, x, 590, 95, 62); }
+    across(g, 'fish', mix2(big, 1, 2), 790, 130, rng, { from: 240, to: W - 240 }); } },
   ...FOOD,
   ...SEASONS,
   // Too fiddly for the smallest hands.
