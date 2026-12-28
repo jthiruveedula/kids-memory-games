@@ -199,4 +199,8 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 Copies only the site's own files, and gives `sw.js` a hash for every file and a version made from their contents.
 The worker stores everything the games need at install. Place pictures are stored once seen.
 The release version lives in `package.json` and is repeated in the `version` meta tag of both pages, the first line of `sw.js` and the
-end of the grown-ups page. Change all of them together: a test compares them.
+end of the grown-ups page. Do not change it by hand: a test compares them all.
+
+After each deploy passes its live check, release-please keeps one release pull request open. It works out the next version from
+the commit titles (`fix:` a patch, `feat:` a minor version), updates every copy of the number and writes `CHANGELOG.md`.
+Merging that pull request tags the version and publishes the GitHub Release.

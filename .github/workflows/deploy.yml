@@ -64,3 +64,16 @@ jobs:
         env:
           SITE_URL: ${{ needs.deploy.outputs.url }}
         run: node scripts/check-live.mjs "$SITE_URL"
+
+  # Keeps one release pull request open with the next version and its notes. Merging that pull
+  # request tags the version and publishes the release, once the new version is live.
+  release:
+    needs: check-live
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
