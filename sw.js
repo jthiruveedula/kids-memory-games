@@ -1,4 +1,4 @@
-// Release 2.8.1 (x-release-please-version)
+// Release 2.8.2 (x-release-please-version)
 // Offline copy. scripts/site.mjs fills FILES with every published file and its SHA-256 when the
 // site is built, so each release is stored whole or not at all and versions never mix.
 const FILES = {};

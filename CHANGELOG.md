@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.8.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.1...v2.8.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep the end-of-round praise above the game's buttons ([9927f53](https://github.com/jthiruveedula/kids-memory-games/commit/9927f5337ef0f5cf8aa6c3155c9d55dff8833701))
+
 ## [2.8.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.0...v2.8.1) (2026-12-28)
 
 
