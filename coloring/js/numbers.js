@@ -192,7 +192,7 @@ export function numbers(app, scope, page) {
   // Keeping the work safe
   let saving = Promise.resolve(), saveTimer = 0;
   function save() {
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); saveTimer = 0;
     if (!dirty || !ready) return saving;
     dirty = false;
     saving = saving.then(async () => {
@@ -201,7 +201,8 @@ export function numbers(app, scope, page) {
     }).catch(error => { console.warn('Could not save this picture yet', error); dirty = true; });
     return saving;
   }
-  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 2000); }
+  // Never put off by the next tap: a quick reload may stop a save that starts as the page closes.
+  function saveSoon() { saveTimer ||= setTimeout(save, 400); }
   scope.add(() => clearTimeout(saveTimer));
   scope.on(document, 'visibilitychange', () => { if (document.hidden) save(); });
   scope.on(window, 'pagehide', () => save());
@@ -219,7 +220,7 @@ export function numbers(app, scope, page) {
           await gallery.frame({ who: app.who, pageId: page.id, title: page.title, png, lowRes: false, thumb: shot(640, null).toDataURL('image/webp', .8) });
           // A step back taken while the picture was going up is newer work, and stays.
           if (mark === edits) {
-            framed = true; clearTimeout(saveTimer); dirty = false;
+            framed = true; clearTimeout(saveTimer); saveTimer = 0; dirty = false;
             await (saving = saving.then(() => gallery.forget(app.who, page.id)));
           }
           prefs.finished();

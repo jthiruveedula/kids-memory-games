@@ -74,6 +74,18 @@
 .book-view .topbar { align-self: stretch; }
 .sheet { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); width: min(100% - 2 * var(--s-3), 42rem); padding: var(--s-4) var(--s-3); border-radius: var(--r-m); background: var(--c-paper); border-bottom: 6px solid var(--c-line); text-align: center; }
 .sheet .memory-art { width: min(100%, 36rem, 64vh); }
+@media (orientation: portrait) and (max-height: 700px), (orientation: landscape) and (min-height: 461px) and (max-height: 800px) {
+  .book-view { gap: var(--s-2); padding-bottom: var(--s-2); }
+  .sheet { gap: var(--s-2); padding-block: var(--s-3); }
+  .sheet .memory-art { width: min(100%, 36rem, 56vh); }
+}
+@media (orientation: portrait) and (max-height: 700px) { .sheet .memory-art { width: min(100%, 46vh); } }
+@media (orientation: portrait) and (max-height: 600px) {
+  .book-view .topbar { padding-block: var(--s-1); }
+  .sheet { gap: var(--s-1); padding-block: var(--s-2); }
+  .sheet .memory-art { width: min(100%, 27vh); }
+  .words { gap: var(--s-1); }
+}
 .words { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); font-size: var(--t-m); max-width: 32rem; }
 .waiting { color: var(--c-ink-soft); }
 .turner { display: flex; align-items: center; gap: var(--s-4); }
@@ -113,8 +125,11 @@
   .book-view { gap: var(--s-1); padding-bottom: var(--s-1); }
   .book-view .topbar { padding-block: var(--s-1); }
   .sheet { padding-block: var(--s-1); column-gap: var(--s-3); row-gap: var(--s-2); }
-  .sheet > .memory-art { grid-column: 1; grid-row: 2 / span 3; width: 100%; max-height: 48vh; }
+  .sheet > .memory-art { grid-column: 1; grid-row: 2 / span 3; width: min(100%, 64vh); justify-self: center; }
   .sheet > :not(h2, .memory-art) { grid-column: 2; justify-self: center; }
+  .book-view .sheet { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); row-gap: 0; }
+  .book-view .words { gap: 0; max-width: none; font-size: var(--t-s); }
+  .book-view .where { align-self: flex-end; margin: -44px var(--s-4) 22px 0; }
 }
 .front { min-height: 48px; padding-inline: var(--s-3); white-space: nowrap; }
 @media (max-width: 600px) { .front { white-space: normal; } }

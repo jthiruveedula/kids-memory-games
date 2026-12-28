@@ -252,7 +252,7 @@ html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap);
   .mid { flex-direction: row; height: 100%; }
   .under { flex-flow: column wrap; max-height: 100%; }
   .small.worded { padding-inline: var(--s-1); }
-  .small.worded > span { display: none; }
+  .small.worded > span:not(.pic) { display: none; }
 }
 
 /* Narrow upright phones: five tools and the row under the paper each stay on one line. */
@@ -314,6 +314,12 @@ html.baby .tuck > .pic { width: 40px; height: 40px; }
 
 /* Printing: the picture and nothing else, on one sheet */
 .print-page { display: none; }
+/* Windows contrast themes: paint and pictures only mean something in their own colours. */
+@media (forced-colors: active) {
+  .painting, .numbers, .thumb { forced-color-adjust: none; }
+  .options .btn[aria-pressed="true"] { forced-color-adjust: none; border-color: Highlight; background: Highlight; color: HighlightText; }
+}
+
 @media print {
   @page { margin: 12mm; }
   html, body { height: auto; min-height: 0; overflow: visible; background: none; }

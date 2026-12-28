@@ -83,7 +83,11 @@ export function grownups(app, scope, host) {
   };
   sheet(scope, host, 'For grown-ups', (sc, close) => {
     const body = h('div', { class: 'grown' });
-    gate(body, sc, () => body.replaceChildren(...settings(sc, close).filter(Boolean)));
+    gate(body, sc, () => {
+      body.replaceChildren(...settings(sc, close).filter(Boolean));
+      // The answer box has just gone. Without this, keyboard focus would land behind the sheet.
+      body.closest?.('.sheet')?.focus({ preventScroll: true });
+    });
     return [h('h2', {}, 'For grown-ups'), body, button(sc, { class: 'btn' }, () => { close(); app.go(''); }, 'Close')];
   }, { cls: 'settings', leave: () => app.go('') });
 }

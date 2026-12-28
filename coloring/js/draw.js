@@ -254,10 +254,17 @@ export const KINDS = [
     for (const y of [390, 510, 630]) box(g, 555, y, 90, 90, 8);
     if (!big) { put(g, 'tree', 250, 660, 130, rng); put(g, 'tree', 950, 660, 130, rng); } } },
   { id: 'longbridge', title: 'Long Bridge', say: 'A long bridge!', set: 'wonders', themes: ['wonders'], draw(g, rng, big) {
-    put(g, 'sun', W - 160, 140, 115, rng); hill(g, 845, 60); hill(g, 60, 60);
-    box(g, 130, 400, 940, 55, 8);
-    for (const x of [320, 600, 880]) { box(g, x - 26, 455, 52, 210, 6); round(g, x, 590, 95, 62); }
-    across(g, 'fish', mix2(big, 1, 2), 790, 130, rng, { from: 240, to: W - 240 }); } },
+    put(g, 'sun', W - 160, 140, 115, rng);
+    // The great cable, then the ropes that hold the road, then the towers and road in front.
+    line(g, p => { p.moveTo(24, 450); p.quadraticCurveTo(240, 420, 340, 210); p.quadraticCurveTo(600, 640, 860, 210); p.quadraticCurveTo(960, 420, W - 24, 450); });
+    for (const x of big ? [600] : [440, 520, 600, 680, 760]) {
+      const t = (x - 340) / 520;
+      line(g, p => { p.moveTo(x, 210 + 860 * t * (1 - t)); p.lineTo(x, 500); });
+    }
+    for (const x of [340, 860]) box(g, x - 42, 180, 84, 580, 10);
+    box(g, 24, 480, W - 48, 70, 8);
+    hill(g, 690, 20);
+    across(g, 'fish', mix2(big, 1, 2), 790, 80, rng, { from: 240, to: W - 240 }); } },
   ...FOOD,
   ...SEASONS, ...WINTER, ...SPRING, ...SUMMER, ...AUTUMN, ...WONDERS, ...GARAGE, ...CARS, ...SHAPES, ...FARM, ...SAFARI, ...WOODS, ...OCEAN, ...BIRDS,
   // Too fiddly for the smallest hands.

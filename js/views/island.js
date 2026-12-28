@@ -2,7 +2,7 @@
 // the memory that is next. Today's three places are named below; everything else is on '#/places'.
 import { button, draw, h, pic } from '../engine/dom.js';
 import { gameOf, isBaby, score, totalPieces } from '../engine/keeper.js';
-import { adventure, allowed, beats, chapterOf, dayOf } from '../today.js';
+import { allowed, beats, chapterOf, dayOf, todaysStops } from '../today.js';
 import { PLAYS } from '../games/index.js';
 import { agesOf } from '../ages.js';
 import { shellWords } from '../hoard.js';
@@ -46,7 +46,7 @@ export function island(view, scope, app, now = new Date()) {
   const state = store.state, day = dayOf(now), sky = skyOf(now);
   const ids = games.map(g => g.id).filter(allowed(state.size));
   const chapter = chapterOf(store.current, day);
-  const stops = adventure(day, state.size, games, PLAYS, chapter, state);
+  const stops = todaysStops(store.current, day, chapter, state, games, PLAYS);
   const done = beats(store.current, day);
   const next = nextBeat(done);
   const total = totalPieces(state, ids);

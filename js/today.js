@@ -103,3 +103,24 @@ export function beat(player, day, n, storage = globalThis.localStorage, chapter 
     storage.setItem(beatKey(player, day), JSON.stringify(list));
   } catch { /* full or blocked */ }
 }
+
+// The three stops of a chapter, chosen once and then kept. Finishing a trip changes which place most needs a visit,
+// and the story must not swap its stops because of that.
+const stopsKey = (player, day) => `whale:stops:${player}:${day}`;
+export function todaysStops(player, day, chapter, state, games, plays, storage = globalThis.localStorage) {
+  const key = stopsKey(player, day), all = [...games, ...plays];
+  let kept = spare.get(key);
+  try { kept = JSON.parse(storage.getItem(key)) ?? kept; } catch { /* unreadable: this visit's own choice */ }
+  if (kept?.chapter === chapter && kept.size === state.size && Array.isArray(kept.ids)) {
+    const stops = kept.ids.map(id => all.find(g => g.id === id));
+    if (stops.length === STOPS && new Set(stops).size === STOPS && stops.every(g => g && allowed(state.size)(g.id))) return stops;
+  }
+  const stops = adventure(day, state.size, games, plays, chapter, state);
+  const next = { chapter, size: state.size, ids: stops.map(g => g.id) };
+  spare.set(key, next);
+  try {
+    for (const old of Object.keys(storage)) if (old.startsWith(`whale:stops:${player}:`) && old !== key) storage.removeItem(old);
+    storage.setItem(key, JSON.stringify(next));
+  } catch { /* full or blocked */ }
+  return stops;
+}
