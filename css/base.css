@@ -157,6 +157,7 @@ html.baby .topbar { flex-wrap: wrap; }
 .backdrop, .backdrop-art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .backdrop-art svg { display: block; width: 100%; height: 100%; }
 .stage-wrap > .stage { z-index: 1; }
+.stage-wrap > .cheer { z-index: 2; } /* the praise stays readable over the game's own buttons */
 
 /* The end of a trip: one big choice, small quiet ones, room below for a resting hand. */
 .ending .row.settling { opacity: 0.55; }
