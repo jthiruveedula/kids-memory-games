@@ -12,7 +12,7 @@ import { beat, bloom, freshSeed, mix, wave } from './today.js';
 import { nameOf, painted } from './views/island.js';
 
 const WAIT = [[3, 7, 12], [12, 24, 38], [20, 40, 60]]; // seconds of quiet before each hint: level 0, small, older
-const CHEER = 2000, STORY_TIME = 4200, BETWEEN = 5000; // how long the praise stays, alone and with a line of the story, and the look at the next place
+const CHEER = 2000, STORY_TIME = 4200; // how long the praise stays, alone and with a line of the story
 const MEMORY = 60; // rounds of this visit kept to avoid repeats
 // Praise names what the child just did, in five words at most.
 export const PRAISE = {
@@ -220,7 +220,7 @@ export function trip(view, scope, app, game, stop = null) {
     stage.replaceChildren(h('div', { class: 'g between' }, place, more));
     tell(OONA_ELSEWHERE(nameOf(next)));
     place.focus({ preventScroll: true });
-    roundScope.after(BETWEEN, go);
+    // No timer: the next place waits until the child taps it. The pace is the child's.
   }
 
   let roundScope = null;
@@ -320,7 +320,7 @@ export function trip(view, scope, app, game, stop = null) {
       // Things that land, hop or splash are heard and felt. Only ever for what the world does, never for a slip.
       thud(kind = 'thud') { touch(kind); audio[kind]?.(); },
       good(el) { touch('good'); audio.good(); if (el) burst(el, 10); },
-      mark(i, ok) { log({ k: 'item', i, ok: !!ok }); },
+      mark(i, ok, aided = false) { log({ k: 'item', i, ok: !!ok, ...(aided ? { aided: 1 } : {}) }); },
       win(el) {
         if (won || sc.dead) return;
         won = true;

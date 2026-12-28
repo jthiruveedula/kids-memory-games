@@ -79,3 +79,23 @@ test('one adventure never holds two games that are nearly the same', () => {
     }
   }
 });
+
+test('with a memory, the adventure opens at the place most needing a revisit', async () => {
+  const { blank, apply } = await import('../js/engine/keeper.js');
+  let state = blank('little');
+  // shells visited long ago (misty), everything else never: least-visited wins ties by order, mist beats fresh.
+  state = apply(state, { k: 'trip', t: Date.now() - 40 * 86400000, g: 'shells' });
+  const ids = adventure(9, 'little', GAMES, PLAYS, 0, state).map(g => g.id);
+  assert.equal(ids.length, STOPS);
+  assert.ok(ids.includes('shells'), 'the misty place is in the hand');
+  const seeded = adventure(9, 'little', GAMES, PLAYS).map(g => g.id);
+  assert.deepEqual(adventure(9, 'little', GAMES, PLAYS, 0, null).map(g => g.id), seeded, 'no memory, no change');
+});
+
+test('the island and the trip route read the same adventure', async () => {
+  const { readFileSync } = await import('node:fs');
+  const island = readFileSync(new URL('../js/views/island.js', import.meta.url), 'utf8');
+  const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
+  assert.ok(/adventure\(day, state\.size, games, PLAYS, chapter, state\)/.test(island), 'island passes memory state');
+  assert.ok(/adventure\(day, store\.state\.size, GAMES, PLAYS, stop\.chapter, store\.state\)/.test(main), 'trip route passes the same memory state');
+});
