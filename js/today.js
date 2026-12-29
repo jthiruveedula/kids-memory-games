@@ -82,19 +82,20 @@ export function wave({ span: [lo, hi], n, rounds, swing }) {
 // Any order counts within a chapter.
 const beatKey = (player, day) => `whale:beats:${player}:${day}`;
 const spare = new Map(); // blocked storage: remember for this visit only
+const disk = () => { try { return globalThis.localStorage; } catch { return null; } }; // even asking can throw
 function visited(player, day, storage) {
   let list = spare.get(beatKey(player, day)) ?? [];
   try { list = JSON.parse(storage.getItem(beatKey(player, day))) ?? list; } catch { /* unreadable: this visit's own list */ }
   return Array.isArray(list) ? list.filter(i => Number.isInteger(i) && i >= 0) : [];
 }
 const full = list => { let c = 0; while (Array.from({ length: STOPS }, (_, i) => c * STOPS + i).every(i => list.includes(i))) c++; return c; };
-export const chapterOf = (player, day, storage = globalThis.localStorage) => full(visited(player, day, storage));
+export const chapterOf = (player, day, storage = disk()) => full(visited(player, day, storage));
 // The stops of the chapter the child is in. Never all done: the third one opens the next chapter.
-export function beats(player, day, storage = globalThis.localStorage) {
+export function beats(player, day, storage = disk()) {
   const list = visited(player, day, storage), at = full(list) * STOPS;
   return Array.from({ length: STOPS }, (_, i) => list.includes(at + i));
 }
-export function beat(player, day, n, storage = globalThis.localStorage, chapter = chapterOf(player, day, storage)) {
+export function beat(player, day, n, storage = disk(), chapter = chapterOf(player, day, storage)) {
   const list = [...new Set([...visited(player, day, storage), chapter * STOPS + n])];
   spare.set(beatKey(player, day), list);
   try {
@@ -107,7 +108,7 @@ export function beat(player, day, n, storage = globalThis.localStorage, chapter 
 // The three stops of a chapter, chosen once and then kept. Finishing a trip changes which place most needs a visit,
 // and the story must not swap its stops because of that.
 const stopsKey = (player, day) => `whale:stops:${player}:${day}`;
-export function todaysStops(player, day, chapter, state, games, plays, storage = globalThis.localStorage) {
+export function todaysStops(player, day, chapter, state, games, plays, storage = disk()) {
   const key = stopsKey(player, day), all = [...games, ...plays];
   let kept = spare.get(key);
   try { kept = JSON.parse(storage.getItem(key)) ?? kept; } catch { /* unreadable: this visit's own choice */ }

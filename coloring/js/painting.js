@@ -400,9 +400,9 @@ export function painting(app, scope, page) {
   function showMe() { if (!ready) return; stir(); idleHand.hidden = true; closeTray(); audio.tap(); easel.look(WHOLE); easel.demo(ghost, stir); }
 
   // Keeping the picture safe
-  let saving = Promise.resolve();
+  let saving = Promise.resolve(), unsaved = 0;
   function save() {
-    clearTimeout(saveTimer);
+    clearTimeout(saveTimer); unsaved = 0;
     if (!dirty || !ready) return saving;
     dirty = false;
     saving = saving.then(async () => {
@@ -412,7 +412,13 @@ export function painting(app, scope, page) {
     }).catch(error => { console.warn('Could not save this picture yet', error); dirty = true; });
     return saving;
   }
-  function saveSoon() { clearTimeout(saveTimer); saveTimer = setTimeout(save, 2000); }
+  // Two quiet seconds after the last change, and never more than eight after the first: some children do not pause.
+  function saveSoon() {
+    const now = performance.now();
+    unsaved ||= now;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, Math.max(0, Math.min(2000, unsaved + 8000 - now)));
+  }
   scope.add(() => clearTimeout(saveTimer));
   scope.on(document, 'visibilitychange', () => { if (document.hidden) save(); });
   scope.on(window, 'pagehide', () => save());
@@ -447,8 +453,14 @@ export function painting(app, scope, page) {
     washing = false;
   }
 
-  // Finished
+  // Finished. A second tap while the picture is going up, or once its sheet is open, does nothing.
+  let finishing = false;
   async function finish() {
+    if (finishing || el.querySelector('.veil')) return;
+    finishing = true;
+    try { await putUp(); } finally { finishing = false; }
+  }
+  async function putUp() {
     stir(); closeTray();
     if (!ready) return;
     if (easel.blank) { audio.tap(); app.go('pick'); return; }
@@ -467,21 +479,24 @@ export function painting(app, scope, page) {
     if (el.isConnected) frameUp(shot, kept);
   }
   function frameUp(shot, kept) {
-    if (!studio) audio.win();
-    say(LINES.framed);
-    const next = h('div', { class: 'after', hidden: !studio });
-    sheet(scope, el, 'Your picture is in a frame', (sc, close) => {
+    // The whale only comes when the picture is truly on the wall. If it is not, saving it is what matters now.
+    const calm = !studio && kept;
+    if (calm) audio.win();
+    say(kept ? LINES.framed : LINES.unkept);
+    const next = h('div', { class: 'after', hidden: calm });
+    sheet(scope, el, kept ? 'Your picture is in a frame' : LINES.unkept, (sc, close) => {
       next.append(
         button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')),
         button(sc, { class: 'card' }, () => { audio.tap(); close(); app.go(kept ? 'gallery' : 'pick'); }, icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
       // Save and Share hold their place while the whale swims, so that nothing jumps.
-      const keep = h('div', { class: `keep${studio ? '' : ' waiting'}` });
+      const keep = h('div', { class: `keep${calm ? ' waiting' : ''}` });
       shot.toBlob(png => {
         if (!png || !keep.isConnected) return;
         keep.append(...keepButtons(sc, { png, title: page.title, save: () => download({ title: page.title, png }), tap: () => audio.tap(), say: app.say }));
       }, 'image/png');
-      const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, h('div', { class: 'foot' }, ...kids), keep)];
-      if (studio) return side(next);
+      const note = !kept && h('p', { class: 'unkept' }, LINES.unkept);
+      const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, note, h('div', { class: 'foot' }, ...kids), keep)];
+      if (!calm) return side(next);
       const whale = h('div', { class: 'swim' }, pic('whale'));
       sc.after(CALM, () => { whale.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
       return side(whale, next);
