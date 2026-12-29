@@ -130,3 +130,7 @@
 @media (min-height: 600px) {
   .g-bridge .br-lift { min-width: 72px; min-height: 72px; }
 }
+/* Seven planks wrap to three rows on a short phone. */
+@media (min-height: 481px) and (max-height: 599px) {
+  .g-bridge { --deck: 52px; }
+}

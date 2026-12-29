@@ -6,7 +6,9 @@ const WORDS = ('sun hat cat bus cup key egg fish star tree moon boat frog leaf k
   'apple house snail cloud shell whale candle flower carrot ' +
   'paw eye moth spoon puffin magpie bottle').split(' ');
 const LENGTHS = [[3], [3], [3, 4], [4], [4], [4, 5], [5], [4, 5], [5, 6], [5, 6]];
-const EXTRA = [1, 2, 2, 3, 3, 3, 4, 4, 4, 5];
+const EXTRA = [1, 2, 2, 3, 4, 4, 4, 4, 4, 5];
+// Level 0 has no spare letters: only the word's own, to put in order.
+const extraFor = level => level === 0 ? 0 : at(EXTRA, level);
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
 
 const inOrder = (word, tiles) => {
@@ -20,7 +22,7 @@ function make(level, rng, pick) {
   // With two lengths on offer, choose one first so the longer words are not drowned out.
   const len = lengths[int(rng, 0, lengths.length - 1)];
   const word = pick(WORDS.filter(w => w.length === len), 1, 'spell')[0];
-  const extra = sample(rng, [...ABC].filter(c => !word.includes(c)), at(EXTRA, level));
+  const extra = sample(rng, [...ABC].filter(c => !word.includes(c)), extraFor(level));
   let tiles = shuffle(rng, [...word, ...extra]);
   for (let i = 0; i < 20 && inOrder(word, tiles); i++) tiles = shuffle(rng, tiles);
   if (inOrder(word, tiles)) tiles = [...[...word].reverse(), ...extra];
@@ -31,7 +33,7 @@ function verify(puzzle, level) {
   const { word, tiles } = puzzle ?? {};
   if (!WORDS.includes(word)) throw new Error('unknown word');
   if (!at(LENGTHS, level).includes(word.length)) throw new Error('word length does not suit the level');
-  if (!Array.isArray(tiles) || tiles.length !== word.length + at(EXTRA, level)) throw new Error('wrong number of tiles');
+  if (!Array.isArray(tiles) || tiles.length !== word.length + extraFor(level)) throw new Error('wrong number of tiles');
   if (!tiles.every(t => typeof t === 'string' && /^[a-z]$/.test(t))) throw new Error('tiles must be single letters');
   const left = [...tiles];
   for (const c of word) {
@@ -131,7 +133,7 @@ function mount(ctx, { word, tiles }) {
     unguide();
     paint();
     ctx.guide(guide);
-    ctx.tell(ghost ? 'Tap the letters. Copy the word.' : 'Now you build the word.');
+    ctx.tell(ghost ? 'Tap the letters to copy the word.' : 'Tap the letters to build the word.');
     if (byKey) keys.find(k => !k.classList.contains('is-used'))?.focus();
   }
 
@@ -155,7 +157,7 @@ function mount(ctx, { word, tiles }) {
       misses++;
       missed = true;
       ctx.slip(key);
-      if (misses >= 2) { hint(); ctx.tell('Try the glowing letter.'); }
+      if (misses >= 2) { hint(); ctx.tell('Not that one. Tap the glowing letter.'); }
       return;
     }
     unguide();

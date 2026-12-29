@@ -4,7 +4,7 @@ import { at, int, one, shuffle } from '../engine/random.js';
 
 const FROGS = [3, 3, 3, 4, 4, 5, 4, 5, 5, 6];
 // One more note per level. Backwards starts shorter, then grows again.
-const LENGTH = [2, 3, 3, 4, 5, 6, 4, 5, 6, 7];
+const LENGTH = [2, 3, 4, 4, 5, 6, 4, 5, 6, 7];
 const BACKWARDS_FROM = 7;
 const NAMES = ['frog1', 'frog2', 'frog3', 'frog4', 'frog5', 'frog6'];
 
@@ -154,7 +154,7 @@ function mount(ctx, puzzle) {
     if (little && !opened) tapShown = true;
     opened = true;
     progress();
-    ctx.tell(backwards ? 'Your turn. Last frog first!' : 'Your turn. Sing it back!');
+    ctx.tell(backwards ? 'Your turn. Tap the last frog first!' : 'Your turn. Tap the frogs!');
   };
 
   // Plays the whole song. The frogs already sung back stay sung.
@@ -191,7 +191,7 @@ function mount(ctx, puzzle) {
       ctx.slip(pads[i]);
       if (gentle && ++missed < 2) {
         progress();
-        ctx.tell('Try again. Sing it back!');
+        ctx.tell('Good try. Watch again, then tap the frogs.');
         return;
       }
       missed = 0;
@@ -229,8 +229,8 @@ function mount(ctx, puzzle) {
   progress();
   const newTrick = ctx.level === BACKWARDS_FROM;
   ctx.tell(backwards
-    ? (newTrick ? 'New trick! Sing it backwards: last frog first.' : 'Sing it backwards: last frog first.')
-    : ctx.first ? 'Watch the frogs sing. Then tap them the same way.' : 'Watch, then sing it back.');
+    ? (newTrick ? 'New trick! Watch, then tap the frogs backwards.' : 'Watch, then tap the frogs backwards.')
+    : ctx.first ? 'Watch the frogs sing. Then tap them the same way.' : 'Watch, then tap the frogs in the same order.');
   // Give the spoken sentence room before the first note.
   sing(newTrick ? 4000 : backwards || ctx.first ? 2800 : 1800);
   // The app moves focus to the stage between rounds; hand it on to a real control.

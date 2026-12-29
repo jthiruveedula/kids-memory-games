@@ -25,7 +25,7 @@ export default {
   skill: 'Practises spotting the same picture, and later things of the same kind.',
   tip: 'Pair up socks together, and say which are the same and which are different.',
   free: false,
-  top: TOP,
+  top: TOP + 1,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -38,9 +38,10 @@ export default {
   make(level, rng) {
     return unlike(rng, 'same', () => {
       if (level >= 3) {
-        const v = amountFor(level, rng);
+        // The top level: two tables taken apart, matched against two-step sums.
+        const v = amountFor(Math.min(level, TOP), rng);
         // Plain numbers to choose from at first; later another sum, so both sides need working out.
-        const choice = n => level < 7 ? { f: 'n', a: n } : express(rng, 5, n);
+        const choice = n => level < 7 ? { f: 'n', a: n } : express(rng, level > TOP ? 7 : 5, n);
         const choices = near(rng, v, 3, 2).map(choice);
         return { type: 'equal', target: express(rng, level, v), answer: choices.find(c => value(c) === v), choices };
       }
@@ -90,8 +91,10 @@ export default {
     const buttons = choices.map(name => button(scope, { class: 'choice', 'aria-label': sums ? say(name) : name }, el => choose(name, el), picture(name)));
     const root = h('div', { class: `g g-same${sums ? ' sums' : ''}` }, machine, h('div', { class: `choices of-${choices.length}` }, buttons));
     ctx.stage.append(root);
-    const ask = sums ? `Find the same amount. ${say(target)}.` : type === 'same' ? `Find the same ${target}.`
-      : kindOf(target) === 'food' ? `Find more food, to go with the ${target}.` : `Find a friend for the ${target}.`;
+    const ask = !sums ? type === 'same' ? `Tap the same ${target}.`
+      : kindOf(target) === 'food' ? `Tap another food, like the ${target}.` : `Tap another friend, like the ${target}.`
+      : ['bond', 'unk', 'ratio'].includes(target.f) ? 'Find the ? number. Tap its match.'
+        : choices.every(c => c.f === 'n') ? 'Work out the sum. Tap that number.' : 'Work out the top one. Tap its match.';
     ctx.tell(ask);
     hints(ctx, () => ({
       // The paw always shows the first choice, so it gives nothing away.

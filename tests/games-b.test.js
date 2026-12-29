@@ -22,10 +22,10 @@ for (const game of [fireflies, magpie]) {
 }
 
 test('fireflies: verify rejects broken paths', () => {
-  const p = build(fireflies, 6, 1);
-  assert.throws(() => fireflies.verify({ ...p, path: p.path.slice(1) }, 6), /length/);
-  assert.throws(() => fireflies.verify({ ...p, path: [...p.path.slice(0, -1), p.path[0]] }, 6), /crosses/);
-  assert.throws(() => fireflies.verify({ size: 4, path: [0, 5, 6, 7, 11, 15] }, 6), /jump/);
+  const p = build(fireflies, 5, 1);
+  assert.throws(() => fireflies.verify({ ...p, path: p.path.slice(1) }, 5), /length/);
+  assert.throws(() => fireflies.verify({ ...p, path: [...p.path.slice(0, -1), p.path[0]] }, 5), /crosses/);
+  assert.throws(() => fireflies.verify({ size: 4, path: [0, 5, 6, 7, 11, 15] }, 5), /jump/);
 });
 
 test('magpie: verify rejects broken puzzles', () => {

@@ -28,7 +28,8 @@ export function cleanRecord(raw) {
   const snap = blank(size);
   let earned = 0;
   for (const [id, g] of entries(raw.snap.games)) {
-    snap.games[id] = { rounds: num(g?.rounds, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0) };
+    snap.games[id] = { rounds: num(g?.rounds, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0),
+      ...(g?.at ? { at: Math.round(num(g.at, 0, 10, 0)) } : {}) };
     earned += Math.max(num(g?.clean, 0, 1e7, 0), snap.games[id].trips * 3);
   }
   // Saves from before shells were counted start with what their finished rounds were worth.
@@ -39,8 +40,9 @@ export function cleanRecord(raw) {
     isObj(e) && Number.isFinite(e.t) && (
       (e.k === 'round' && SAFE.test(e.g)) ||
       (e.k === 'trip' && SAFE.test(e.g)) ||
+      (e.k === 'step' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
-  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok, ...(e.aided ? { aided: 1 } : {}) } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok, ...(e.aided ? { aided: 1 } : {}) } : e.k === 'step' ? { k: 'step', t: num(e.t, 0, now, 0), g: e.g, v: Math.round(num(e.v, 0, 10, 0)) } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',

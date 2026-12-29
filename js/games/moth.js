@@ -2,7 +2,7 @@ import { h, draw, pic, button, nudge } from '../engine/dom.js';
 import { at, int, shuffle } from '../engine/random.js';
 
 // span: spots along the body. depth: spots out from the body. A wing is span x depth.
-const SPAN = [3, 3, 4, 3, 4, 4, 3, 5, 4, 5];
+const SPAN = [3, 3, 4, 3, 4, 4, 4, 5, 4, 5];
 // Never deeper than 3, so two open wings fit a small phone with 44px spots.
 const DEPTH = [2, 2, 2, 3, 3, 3, 3, 3, 3, 3];
 const PAINTS = [1, 2, 2, 2, 2, 3, 3, 3, 3, 3];
@@ -20,7 +20,8 @@ const mark = v => draw(v ? `<svg viewBox="0 0 24 24" aria-hidden="true" focusabl
 function make(level, rng) {
   const span = at(SPAN, level), depth = at(DEPTH, level), paints = at(PAINTS, level);
   const total = span * depth;
-  const filled = Math.max(paints + 1, Math.min(total - 2, Math.round(total * 0.45) + int(rng, 0, 1)));
+  // Level 0 has just two spots to copy.
+  const filled = level === 0 ? 2 : Math.max(paints + 1, Math.min(total - 2, Math.round(total * 0.45) + int(rng, 0, 1)));
   const values = Array.from({ length: total }, (_, i) =>
     i >= filled ? 0 : i < paints ? i + 1 : int(rng, 1, paints));
   return { span, depth, paints, axis: at(AXIS, level), cells: shuffle(rng, values) };
@@ -101,7 +102,7 @@ function mount(ctx, puzzle) {
     const wings = open ? 2 : 1, sliver = open ? 0 : 24;
     const fits = axis => axis === 'lr'
       ? Math.min((W - 32 - sliver) / (wings * depth), (H - 24) / span)
-      : Math.min((W - 60) / span, (H - 40 - sliver) / (wings * depth));
+      : Math.min((W - 60) / span, (H - 52 - sliver) / (wings * depth));
     const other = puzzle.axis === 'lr' ? 'tb' : 'lr';
     const axis = fits(puzzle.axis) >= 44 || fits(puzzle.axis) >= fits(other) ? puzzle.axis : other;
     const cell = Math.floor(Math.max(44, Math.min(110, fits(axis))));
@@ -215,7 +216,7 @@ function mount(ctx, puzzle) {
     unguide();
     state();
     ctx.guide(guide);
-    ctx.tell('Paint it from memory. Then tap Look!');
+    ctx.tell(paints > 1 ? 'Pick a paint, tap the spots, then tap Look!' : 'Tap the spots from memory, then tap Look!');
     if (byKey) spots[0].focus();
   }
 
@@ -251,7 +252,7 @@ function mount(ctx, puzzle) {
     if (open) given[first].classList.add('is-twin');
     // The slip comes after the marks are redrawn, so the hint it may start is not wiped.
     ctx.slip(check);
-    if (checks < 2) ctx.tell('Some spots do not match yet. Try those.');
+    if (checks < 2) ctx.tell('Not matching yet. Tap the marked spots again.');
     else showHow(first);
   }
 
@@ -292,7 +293,7 @@ function mount(ctx, puzzle) {
 
   state();
   if (memory) ctx.tell('Remember this wing. Then tap Ready.');
-  else ctx.tell(ctx.first ? 'Paint the empty wing to match, like a mirror.' : 'Make the wings match, like a mirror.');
+  else ctx.tell(paints > 1 ? 'Pick a paint, then tap spots to mirror the wing.' : 'Tap the empty spots to mirror the other wing.');
   ctx.guide(guide);
 }
 

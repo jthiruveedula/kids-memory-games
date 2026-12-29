@@ -40,7 +40,7 @@ export function numbers(app, scope, page) {
     if (!cell) return;
     const g = canvas.getContext('2d');
     g.clearRect(0, 0, canvas.width, canvas.height);
-    drawPixels(g, picture, { size: cell, done });
+    drawPixels(g, picture, { size: cell, done, max: 28 * (globalThis.devicePixelRatio || 1) });
     const each = (i, fn) => { for (const c of list[i].cells) fn((c % cols) * cell, Math.floor(c / cols) * cell, c); };
     // The chosen paint tints its open spaces.
     g.save(); g.globalAlpha = .28; g.fillStyle = paints[chosen].hex;

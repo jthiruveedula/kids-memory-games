@@ -1,0 +1,69 @@
+/* Tidy Garage: garages above, the waiting vehicle below. */
+.g-garage { min-height: 0; gap: 8px; }
+.g-garage .board { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; height: clamp(40px, 8vh, 72px);
+  padding: 4px 14px; border: 3px solid var(--k-purple); border-radius: 14px; font-size: 1.25rem; }
+.g-garage .board .icon, .g-garage .announce .icon { height: 100%; width: auto; aspect-ratio: 120 / 88; }
+.g-garage .board.flip { animation: garage-flip 700ms ease-in-out; }
+.g-garage .bays { flex: 1.7; min-height: 0; width: 100%; max-width: 900px; display: grid; gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.g-garage.bays-3 .bays { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g-garage.bays-4 .bays { max-width: 1100px; }
+.g-garage .bay { display: flex; flex-direction: column; min-width: 0; min-height: var(--tap); padding: 4px; gap: 4px; cursor: pointer;
+  background: var(--paper, var(--c-paper)); border: 4px solid var(--k-purple); border-radius: 30px 30px 12px 12px; color: inherit; overflow: hidden; }
+.g-garage .bay:focus-visible { outline: 4px solid var(--k-blue); outline-offset: 2px; }
+.g-garage .sign { flex: 1.5; min-height: 0; display: block; }
+.g-garage.blank .sign { flex: 0.45; }
+.g-garage .room { position: relative; flex: 1; min-height: 0; overflow: hidden; display: block; border-radius: 8px;
+  border-bottom: 4px solid var(--k-purple); }
+.g-garage.blank .room { flex: 2; }
+.g-garage .shelf { position: absolute; inset: 2px; display: grid; gap: 2px;
+  grid-template-columns: repeat(var(--per, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); }
+.g-garage .spot { border: 2px dashed currentColor; border-radius: 8px; opacity: .45; margin: 2px; }
+.g-garage .shutter { position: absolute; inset: 0; transform: translateY(-105%); transition: transform 300ms ease-in-out;
+  background: repeating-linear-gradient(var(--k-purple) 0 10px, var(--k-berry) 10px 13px); }
+.g-garage .bay.shut .shutter { transform: translateY(0); }
+.g-garage .bay.no { border-style: dashed; }
+.g-garage .bay.no .sign { opacity: .4; }
+.g-garage .front { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 4px; }
+.g-garage .lane { flex: 1; min-height: 0; position: relative; border-bottom: 6px dashed var(--k-purple); }
+.g-garage .car { position: absolute; inset: 0; }
+.g-garage .car > .pic { width: 100%; height: 100%; }
+.g-garage .car.arrive { animation: garage-arrive 400ms ease-out; }
+.g-garage .car.go { z-index: 3; transform: translate(var(--dx, 0), var(--dy, -100%)) scale(.4); transition: transform 450ms ease-in; }
+.g-garage .car.gone { visibility: hidden; }
+.g-garage .queue { flex: none; display: flex; justify-content: center; gap: 4px; min-height: 12px; }
+.g-garage .queue i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--k-purple); }
+.g-garage .queue i.done { background: var(--k-purple); }
+.g-garage .queue i.now { transform: scale(1.3); border-width: 4px; }
+.g-garage .announce { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; padding: 6px; border: 4px solid var(--k-purple); border-radius: 18px; background: var(--paper, var(--c-paper)); font-size: 1.5rem;
+  animation: garage-turn 500ms ease-out; }
+.g-garage .announce span { display: flex; justify-content: center; gap: 10px; flex: 1; min-height: 0; max-height: 90px; }
+@media (orientation: portrait) {
+  .g-garage.bays-4 .bays { flex: 2.4; }
+}
+@media (orientation: landscape) {
+  .g-garage.bays-4 .bays { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .g.g-garage { display: grid; grid-template: "board bays" auto "front bays" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 2.2fr); }
+  .g-garage .board { grid-area: board; font-size: 1rem; gap: 4px; padding: 4px; }
+  .g-garage .bays { grid-area: bays; height: 100%; }
+  .g.g-garage.bays-4 .bays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .g-garage .front { grid-area: front; height: 100%; }
+}
+@keyframes garage-arrive { from { transform: translateX(-60%); opacity: 0; } }
+@keyframes garage-turn { from { transform: rotateX(90deg); } }
+@keyframes garage-flip { 50% { transform: rotateX(90deg); } }
+@keyframes garage-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .g-garage .car.arrive, .g-garage .announce, .g-garage .board.flip { animation: garage-fade 400ms; }
+  .g-garage .car.go { transform: none; opacity: 0; transition: opacity 400ms; }
+  .g-garage .shutter { transform: none; opacity: 0; transition: opacity 300ms; }
+  .g-garage .bay.shut .shutter { transform: none; opacity: 1; }
+}
+.g-garage .bay.hint { animation: garage-point 1000ms ease-in-out; }
+.g-garage .bay.faded { opacity: .4; }
+.g-garage .bay.show-how { border-color: var(--k-amber-deep); border-width: 8px; }
+@keyframes garage-point { 50% { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .g-garage .bay.hint { animation: none; outline: 4px solid var(--k-amber-deep); } }

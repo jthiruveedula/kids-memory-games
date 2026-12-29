@@ -114,6 +114,11 @@ noscript { display: block; padding: var(--s-5); }
 .bubble .hoard { flex: 1 0 100%; justify-content: center; }
 .trip-view.dark .hoard { color: var(--c-on-sea); }
 .between .go-place { min-height: 0; }
+.between-on { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3); max-width: 94%; }
+.btn.onward { min-height: 72px; padding-inline: var(--s-5) var(--s-6); border-radius: var(--r-l); font-size: var(--t-l); }
+.onward .pic { flex: none; width: 36px; height: 36px; }
+.onward-word { display: grid; justify-items: start; line-height: 1.15; }
+.onward-level { font-size: 1rem; font-variant-numeric: tabular-nums; }
 .calm .hoard.grew * { animation: none; }
 
 .g { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }

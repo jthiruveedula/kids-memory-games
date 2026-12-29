@@ -6,9 +6,10 @@
 // Some of those rounds have a heavy elephant, who weighs as much as two small friends.
 // 3 to 9 use numbered weights: the left end holds a sum, the right end a weight and a space for one more.
 // At 8 a balloon (a minus number) lifts; at 9 several closed boxes each hold the same number.
+// At 10 there are closed boxes on both ends.
 import { h, button, draw } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
-import { TOP, value, text, say, signed, express, amountFor, near } from './basket.js';
+import { TOP, value, text, signed, express, amountFor, near } from './basket.js';
 import { art as frame, palArt } from '../pals.js';
 import { answer, land, LINE, machine, move, point, rest, sky, thump, weather, wiggle, beside } from './drop.js';
 
@@ -40,6 +41,11 @@ const figure = (friend, n) => frame(Array.from({ length: n }, (_, i) =>
 
 // One box or weight of `pick`, times `boxes`, plus `fixed` must equal the left side.
 function weights(level, rng) {
+  if (level > TOP) {
+    // Boxes on both ends: the box weight has to be worked out from the difference.
+    const extra = int(rng, 1, 3), boxes = extra + int(rng, 1, 3), pick = int(rng, 2, 12), fixed = int(rng, 1, 12);
+    return { left: { f: 'n', a: fixed + (boxes - extra) * pick }, fixed, boxes, extra, pick };
+  }
   const v = amountFor(level, rng);
   if (level >= 9) {
     const boxes = int(rng, 2, 5), pick = int(rng, 2, 12), fixed = int(rng, 1, 12);
@@ -58,7 +64,7 @@ export default {
   place: 'The Meadow',
   skill: 'Practises balance: more on one side tips it down. Later the child makes both sides the same.',
   tip: 'Balance a ruler on a crayon and put one block, then two, on each end.',
-  top: TOP,
+  top: TOP + 1,
   family: 'physics',
   voice: 'physics',
   paper: 'physics',
@@ -67,8 +73,8 @@ export default {
 
   make(level, rng) {
     if (level >= 3) {
-      const { left, fixed, boxes, pick } = weights(level, rng);
-      return { left, fixed, boxes, choices: near(rng, pick, 3, level === 8 ? -40 : 0), sky: sky(rng) };
+      const { left, fixed, boxes, pick, extra = 0 } = weights(level, rng);
+      return { left, fixed, boxes, extra, choices: near(rng, pick, 3, level === 8 ? -40 : 0), sky: sky(rng) };
     }
     const friend = one(rng, FRIENDS), first = one(rng, ['left', 'right']);
     const round = level ? gap(level, rng) : { heavy: false, start: 0, have: 0 };
@@ -76,9 +82,10 @@ export default {
   },
 
   verify(p, level) {
-    const { friend, first, start, have, heavy, choices, left, fixed, boxes } = p;
+    const { friend, first, start, have, heavy, choices, left, fixed, boxes, extra } = p;
     if (level >= 3) {
-      const pick = (value(left) - fixed) / boxes;
+      const pick = (value(left) - fixed) / (boxes - extra);
+      if (level > TOP ? !(extra >= 1 && boxes > extra) : extra !== 0) throw new Error('bad weights');
       if (!Number.isInteger(pick) || !Number.isInteger(fixed) || fixed < 1 || boxes < 1 || (level < 8 && pick < 1)) throw new Error('bad weights');
       if (choices.length !== 3 || new Set(choices).size !== 3 || !choices.includes(pick)) throw new Error('wrong choices');
       return true;
@@ -136,7 +143,8 @@ export default {
     rest(bar, 0, 0, angle);
     const need = weight(puzzle) - have;
     const good = () => picks[level ? choices.indexOf(need) : picks.findIndex((_, i) => !used.has(i))];
-    const ask = !level ? 'Tap a friend. Up and down!' : heavy ? 'The elephant is heavy. Make it flat.' : 'Make the seesaw flat.';
+    const ask = !level ? 'Tap a friend. Up and down!'
+      : heavy ? `The elephant is heavy. Tap ${friend}s to balance it.` : `Tap the ${friend}s that make it flat.`;
     const hint = step => {
       if (!level) { point(scope, good()); return good(); }
       if (step === 1) { picks.forEach(p => point(scope, p)); return picks[0]; }
@@ -187,14 +195,16 @@ export default {
   },
 };
 
-function weigh(ctx, { left, fixed, boxes, choices, sky: today }) {
+function weigh(ctx, { left, fixed, boxes, extra = 0, choices, sky: today }) {
   const { scope, audio } = ctx;
   const total = value(left);
-  const need = (total - fixed) / boxes;
+  const need = (total - fixed) / (boxes - extra);
+  const heft = n => total + extra * n;
   // Flat only when the two ends weigh the same; otherwise the heavier end goes down.
-  const lean = n => tilt(total, fixed + boxes * n);
+  const lean = n => tilt(heft(n), fixed + boxes * n);
   const unknown = boxes > 1 ? `${boxes} × ?` : '?';
-  const box = machine(BASE + weather(today, 36) + beam(block(-146, 120, text(left))
+  const leftEnd = extra ? `${extra > 1 ? `${extra} × ` : ''}? + ${text(left)}` : text(left);
+  const box = machine(BASE + weather(today, 36) + beam(block(-146, 120, leftEnd)
     + block(20, 56, `${fixed}`) + block(82, 64, unknown, 'f-foam')), 300, 300);
   const bar = box.querySelector('.beam');
   let busy = false, done = false, angle = lean(0);
@@ -206,12 +216,14 @@ function weigh(ctx, { left, fixed, boxes, choices, sky: today }) {
   const picks = choices.map(n => button(scope, { class: 'pick num', 'aria-label': n < 0 ? `Balloon minus ${-n}` : `Weight ${n}` },
     el => put(n, el), h('b', { class: n < 0 ? 'balloon' : 'iron' }, signed(n))));
   const row = h('div', { class: 'row' }, picks);
-  const card = h('p', { class: 'sum-card' }, `${text(left)} = ${fixed} + ${boxes > 1 ? `${boxes} × ` : ''}?`);
+  const card = h('p', { class: 'sum-card' }, `${leftEnd} = ${fixed} + ${unknown}`);
   ctx.stage.append(h('div', { class: 'g g-seesaw sums' }, card, box, row));
   beside(ctx, row, picks);
   rest(bar, 0, 0, angle);
   const good = () => picks[choices.indexOf(need)];
-  const ask = `Make it flat. One end is ${say(left)}.`;
+  const ask = extra ? 'Both ends have boxes. Tap what one box weighs.'
+    : boxes > 1 ? 'The boxes match. Tap what one box weighs.'
+      : choices.some(n => n < 0) ? 'Tap what makes it flat. Balloons lift weight.' : 'Tap the weight that makes both ends equal.';
   const hint = step => {
     if (done) return undefined;
     if (step === 1) { picks.forEach(p => point(scope, p)); return picks[0]; }
@@ -240,7 +252,7 @@ function weigh(ctx, { left, fixed, boxes, choices, sky: today }) {
       return ctx.win(box);
     }
     ctx.slip(el);
-    ctx.tell(total > fixed + boxes * n ? 'Not heavy enough yet. Try another.' : 'That is too heavy. Try another.');
+    ctx.tell(heft(n) > fixed + boxes * n ? 'Not heavy enough yet. Try a bigger one.' : 'That is too heavy. Try a smaller one.');
     await scope.wait(900);
     el.classList.remove('gone');
     audio.creak();

@@ -409,7 +409,7 @@ export function regions(picture) {
         }
       }
     }
-    list.push({ paint: Number(d) - 1, cells, label: labelFor(cells, at, n, cols, beside) });
+    list.push({ paint: Number(d) - 1, cells, label: labelFor(cells, at, n, cols, beside), spot: spotFor(cells, at, n, cols) });
   }
   const out = { cols, rows: rows.length, at, list };
   found.set(picture, out);
@@ -436,8 +436,31 @@ function labelFor(cells, at, n, cols, beside) {
   return { x: best % cols, y: Math.floor(best / cols) };
 }
 
+// The biggest square that lies wholly inside region n: room for a numeral that crosses no line.
+// Ties go to the square nearest the middle. x and y are its centre, in cells.
+function spotFor(cells, at, n, cols) {
+  const mx = cells.reduce((t, c) => t + (c % cols) + 0.5, 0) / cells.length;
+  const my = cells.reduce((t, c) => t + Math.floor(c / cols) + 0.5, 0) / cells.length;
+  let best = null;
+  for (const c of cells) {
+    const x = c % cols, y = Math.floor(c / cols);
+    let s = 1;
+    while (x + s < cols && Array.from({ length: s + 1 }, (_, i) => i).every((i) => at[(y + s) * cols + x + i] === n && at[(y + i) * cols + x + s] === n)) s++;
+    const spot = { x: x + s / 2, y: y + s / 2, s };
+    const off = Math.hypot(spot.x - mx, spot.y - my);
+    if (!best || s > best.s || (s === best.s && off < best.off)) best = { ...spot, off };
+  }
+  return { x: best.x, y: best.y, s: best.s };
+}
+
+// How tall a numeral is, in pixels: it grows with its space, and stops at max.
+export function numeralSize(size, s, digits = 1, max = Infinity) {
+  const fit = s > 1 ? Math.min(s, 3) * 0.68 : digits > 1 ? 0.8 : 0.95;
+  return Math.max(1, Math.round(Math.min(size * fit, Math.max(max, size * 0.8))));
+}
+
 // size is pixels per cell. done is null for fully coloured, or a Set of filled region indexes.
-export function drawPixels(g, picture, { size, done = null }) {
+export function drawPixels(g, picture, { size, done = null, max }) {
   const { cols, rows, at, list } = regions(picture);
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, cols * size, rows * size);
@@ -468,10 +491,13 @@ export function drawPixels(g, picture, { size, done = null }) {
     if (y === rows - 1 || at[i + cols] !== n) g.fillRect(x * size, (y + 1) * size - line, size, line);
   }
   g.fillStyle = DARK;
-  g.font = `bold ${Math.max(8, Math.round(size * 0.8))}px system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  list.forEach(({ paint, label }, n) => {
-    if (!done.has(n)) g.fillText(String(paint + 1), (label.x + 0.5) * size, (label.y + 0.55) * size);
+  list.forEach(({ paint, spot }, n) => {
+    if (done.has(n)) return;
+    const text = String(paint + 1);
+    const px = numeralSize(size, spot.s, text.length, max);
+    g.font = `bold ${px}px system-ui, sans-serif`;
+    g.fillText(text, spot.x * size, spot.y * size + px * 0.05);
   });
 }

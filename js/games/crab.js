@@ -176,7 +176,7 @@ function mount(ctx, puzzle) {
   const root = h('div', { class: 'g g-crab' }, sand, panel);
   ctx.stage.append(root);
 
-  const goal = puzzle.shell == null ? 'Help the crab get home.' : 'Get the shell, then go home.';
+  const goal = puzzle.shell == null ? 'Tap arrows to get home.' : 'Get the shell, then go home.';
   let angle = puzzle.dir * 90;
   function show(state) {
     crab.style.setProperty('--x', state.pos % cols);
@@ -426,7 +426,7 @@ function mount(ctx, puzzle) {
   describe();
   draw();
   layout();
-  ctx.tell(turns ? `${goal} The point shows the way it faces.` : ctx.first ? `${goal} Tap arrows, then Play.` : goal);
+  ctx.tell(turns ? `${goal} The point shows the way it faces.` : `${goal} Then press Play.`);
   ctx.guide(tips);
 }
 

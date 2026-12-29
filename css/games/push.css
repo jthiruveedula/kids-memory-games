@@ -1,0 +1,2 @@
+/* Push levels with dotted hands: up to five, so they are a little narrower. */
+.g-push .pick.dotted { width: clamp(var(--tap), 17vw, calc(var(--tap) * 1.3)); height: clamp(var(--tap), 13vh, calc(var(--tap) * 1.3)); padding: var(--s-1); }

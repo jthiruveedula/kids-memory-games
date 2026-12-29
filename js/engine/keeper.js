@@ -27,7 +27,8 @@ export const isBaby = size => size === 'two' || size === 'three';
 export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
 // Games gentle enough for ages 2 and 3; SPAN says how far they go. Mixing colours waits until 4.
 export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
-  'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push']);
+  'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push',
+  'jam', 'road', 'race', 'bikes', 'parade', 'garage', 'fix']);
 const gentle = (size, id) => isBaby(size) && TODDLER.has(id);
 const BOX_DAYS = [0, 1, 3, 7, 16]; // Leitner boxes
 const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to the minute
@@ -39,8 +40,7 @@ export const blank = (size = 'little') => ({ size, stars: 0, games: {}, items: {
 // The one score: a round finished is a shell found. It only ever grows, whatever happened in the round.
 export const score = state => state.stars ?? 0;
 
-// The rounds an age plays: from its gentlest to its fullest. Only the age decides, never how well a child does,
-// so every kind of puzzle an age is offered keeps coming round. This is the only ceiling: no level is kept for a child.
+// Where an age starts: its gentlest round and its usual fullest. The age decides the start, never how well a child does.
 export const SPAN = { two: [0, 0], three: [0, 1], little: [1, 3], middle: [3, 5], big: [5, 7], teen: [7, MAX_LEVEL] };
 export function spanOf(size, game) {
   const [lo, hi] = SPAN[size] ?? SPAN.little;
@@ -51,6 +51,23 @@ export function spanOf(size, game) {
 }
 const FRESH = { rounds: 0, trips: 0, last: 0 };
 export const gameOf = (state, id) => state.games[id] ?? FRESH;
+
+// Past the start, a game climbs: each finished set begins one level higher, up to a reach beyond the age's own span.
+// Finishing is all that counts. It never drops by itself; only the child asks for easier ones.
+const REACH = 4;
+export const climbs = (size, game) => !game.free && size !== 'two' && size !== 'three';
+export function reachOf(size, game) {
+  const hi = spanOf(size, game)[1];
+  return climbs(size, game) ? Math.min(MAX_LEVEL, game.top ?? MAX_LEVEL, (SPAN[size] ?? SPAN.little)[1] + REACH) : hi;
+}
+// The level a child's next set of this game begins at.
+export function baseOf(state, game) {
+  const [lo] = spanOf(state.size, game);
+  if (!climbs(state.size, game)) return lo;
+  return Math.max(lo, Math.min(gameOf(state, game.id).at ?? 0, reachOf(state.size, game) - 2));
+}
+// Inside a set the rounds rise as well: settle in, two steps up, then the fullest.
+export const riseOf = (base, n, rounds, reach) => Math.min(reach, base + (n === 0 ? 0 : n + 1 >= rounds ? 2 : 1));
 
 // Pure: returns a new state.
 export function apply(state, ev) {
@@ -68,6 +85,7 @@ export function apply(state, ev) {
     g.last = ev.t;
     return { ...state, games: { ...state.games, [ev.g]: g } };
   }
+  if (ev.k === 'step') return { ...state, games: { ...state.games, [ev.g]: { ...gameOf(state, ev.g), at: ev.v } } };
   if (ev.k === 'item') {
     const was = state.items[ev.i];
     // Helped, then got it: that is doing, not failing. The box is kept as it was — no advance,

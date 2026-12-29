@@ -47,4 +47,4 @@ export const OONA_SAYS = total => (total > LAST ? ALWAYS[((total - LAST - 1) >> 
 // Between places Oona says where the story goes next. It never runs out: after the third place a new part begins.
 export const OONA_NEXT = (n, place) => `${['First', 'Then', 'And now'][n] ?? 'Next'}: ${place}.`;
 export const OONA_MORE = 'Look! More of the story.';
-export const OONA_ELSEWHERE = place => `Let's see somewhere new. Next: ${place}.`;
+export const OONA_ONWARD = 'Shall we keep going, or see somewhere new?';

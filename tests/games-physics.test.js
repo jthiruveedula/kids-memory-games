@@ -64,7 +64,7 @@ test('module shape, pictures and prompts', () => {
     assert.equal(g.voice, g.id === 'roll' ? 'maths' : 'physics');
     assert.equal(g.family, g.voice);
     assert.equal(g.paper, g.voice);
-    assert.ok(g === roll || g === seesaw ? g.top === 9 : g.top >= 1 && g.top <= 2);
+    assert.ok(g === drop ? g.top === 9 : g.top === 10);
     for (const svg of [g.art(), g.scene()]) {
       assert.match(svg, /^<svg /);
       assert.doesNotMatch(svg, /style=|<text|undefined|NaN/);
@@ -121,7 +121,7 @@ test('the seesaw tips about six degrees a friend', () => {
 
 test('every round can be finished, and wins once', async () => {
   for (let s = 1; s <= 25; s++) for (const level of [0, 1, 2]) {
-    if (level <= drop.top) {
+    if (level <= 1) {
       const d = play(drop, level, s);
       for (let i = 0; i < 8; i++) await d.tap(d.all()[0]);
       assert.equal(d.log.wins, 1);
@@ -156,6 +156,28 @@ test('every round can be finished, and wins once', async () => {
       await m.tap(m.log.hint(2).el);
     }
     assert.equal(m.log.wins, 1);
+  }
+});
+
+test('the upper levels of drop, ramp and push are solved by following the hint', async () => {
+  for (const [g, first] of [[drop, 2], [ramp, 3], [push, 0]]) {
+    for (let level = first; level <= g.top; level++) for (let s = 1; s <= 40; s++) {
+      const p = play(g, level, s);
+      for (let i = 0; i < 10 && !p.log.wins; i++) {
+        assert.equal(typeof p.log.hint, 'function', `${g.id} ${level} ${s} stuck after ${i}: ${p.log.said.at(-1)}`);
+        await p.tap(p.log.hint(2).el);
+      }
+      assert.deepEqual([p.log.wins, p.log.slips], [1, 0], `${g.id} ${level} ${s}`);
+    }
+  }
+});
+
+test('a wrong guess in an upper drop round is shown and kept, never won', async () => {
+  for (const level of [5, 6, 7, 8, 9]) for (let s = 1; s <= 20; s++) {
+    const d = play(drop, level, s);
+    const right = d.log.hint(2).el;
+    await d.tap(d.all().find(b => b !== right));
+    assert.deepEqual([d.log.wins, d.log.slips], [0, 1], `${level} ${s}`);
   }
 });
 

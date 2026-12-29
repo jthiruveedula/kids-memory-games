@@ -191,8 +191,10 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Nothing is scored, timed or corrected, and nothing is uploaded: a picture leaves the app only when someone saves, prints or shares it.
 
 ## Level and practice rules: `js/engine/keeper.js`
-- `SPAN` gives each age its range of rounds. Only the age decides, never how well a child does, and every kind of round in the
-  range keeps coming back.
+- `SPAN` gives each age the range its games start in. Ages 2 and 3, and games marked `free`, stay in that range.
+- From age 4 a game climbs. Rounds rise inside a set (`riseOf`), and each finished set begins one level higher next time
+  (`baseOf`), up to four levels past the age's own range (`reachOf`). Only finishing counts: mistakes and hints are never
+  written down, and a level never drops by itself. After a set the child picks "Keep going", "Easier ones" or another place.
 - Practice items return after 1, 3, 7 and 16 days, counted as due 10 hours early so that "tomorrow" means next morning.
 
 ## Publishing: `scripts/site.mjs`

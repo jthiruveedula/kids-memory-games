@@ -94,3 +94,11 @@ test('the name on the colouring desk never covers the faces', () => {
   assert.match(css, /\.studio:has\(\.faces\) h1 \{ width: 1px; height: 1px;/);
   assert.match(css, /@media \(max-width: 374px\) \{[^@]*\.studio \.face \{ width: 48px; height: 48px; \}/);
 });
+
+test('each jump picture on the places page is a machine from its own group', async () => {
+  const sign = read('js/views/places.js').match(/const SIGN = \{([^}]*)\}/)[1];
+  const { PLAYS } = await import('../js/games/index.js');
+  const pairs = [...sign.matchAll(/(\w+): '(\w+)'/g)];
+  assert.ok(pairs.length);
+  for (const [, family, id] of pairs) assert.equal(PLAYS.find(p => p.id === id)?.family, family, id);
+});

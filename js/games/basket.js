@@ -90,14 +90,15 @@ const SUPPLY = [3, 4, 5];
 // such as {f:'times', a:3, b:4}; value() works it out, text() writes it and say() reads it aloud.
 // 3-4 add, bonds, take away; 5-6 tables, halves and quarters; 7 two steps; 8 fractions and percent; 9 unknowns and ratios.
 export const TOP = 9;
-const FORMS = [null, null, null, ['add', 'bond'], ['add', 'sub', 'bond'], ['times'], ['times', 'part'], ['two'], ['pct', 'part'], ['unk', 'ratio']];
-export function value({ f, a, b, c }) {
+const FORMS = [null, null, null, ['add', 'bond'], ['add', 'sub', 'bond'], ['times'], ['times', 'part'], ['two'], ['pct', 'part'], ['unk', 'ratio'], ['both']];
+export function value({ f, a, b, c, d }) {
   if (f === 'n') return a;
   if (f === 'add') return a + b;
   if (f === 'sub') return a - b;
   if (f === 'bond') return b - a;
   if (f === 'times') return a * b;
   if (f === 'two') return a * b + c;
+  if (f === 'both') return a * b - c * d;
   if (f === 'part') return c * a / b;
   if (f === 'pct') return a * b / 100;
   if (f === 'unk') return (c - b) / a;
@@ -105,21 +106,23 @@ export function value({ f, a, b, c }) {
   throw new Error('unknown sum');
 }
 export const signed = n => (n < 0 ? `−${-n}` : `${n}`);
-export function text({ f, a, b, c }) {
+export function text({ f, a, b, c, d }) {
   return {
     n: () => signed(a), add: () => `${a} + ${b}`, sub: () => `${a} − ${b}`, bond: () => `${a} + ? = ${b}`,
     times: () => `${a} × ${b}`, two: () => `${a} × ${b} ${c < 0 ? '−' : '+'} ${Math.abs(c)}`,
+    both: () => `${a} × ${b} − ${c} × ${d}`,
     part: () => `${a}/${b} of ${c}`, pct: () => `${a}% of ${b}`,
     unk: () => `${a} × ? + ${b} = ${c}`, ratio: () => `${a} : ${b} = ? : ${c}`,
   }[f]();
 }
 const PART = { '1/2': 'half', '1/4': 'a quarter', '3/4': 'three quarters', '1/3': 'a third', '2/3': 'two thirds', '1/5': 'a fifth' };
 export function say(e) {
-  const { f, a, b, c } = e;
+  const { f, a, b, c, d } = e;
   return {
     n: () => (a < 0 ? `minus ${-a}` : `${a}`), add: () => `${a} and ${b} more`, sub: () => `${a} take away ${b}`,
     bond: () => `what goes with ${a} to make ${b}`, times: () => `${a} groups of ${b}`,
     two: () => `${a} groups of ${b}, ${c < 0 ? 'take away' : 'and'} ${Math.abs(c)}${c < 0 ? '' : ' more'}`,
+    both: () => `${a} groups of ${b}, take away ${c} groups of ${d}`,
     part: () => `${PART[`${a}/${b}`]} of ${c}`, pct: () => `${a} percent of ${b}`,
     unk: () => `${a} sacks and ${b} loose make ${c}. How many in one sack`,
     ratio: () => `${a} to ${b} is the same as what to ${c}`,
@@ -128,11 +131,20 @@ export function say(e) {
 
 // A number that suits the level. Tables from level 5, so it has factors.
 export const amountFor = (level, rng) => level === 3 ? int(rng, 6, 20) : level === 4 ? int(rng, 4, 15)
-  : level < 7 ? int(rng, 2, 10) * int(rng, 2, 10) : level === 7 ? int(rng, 8, 60) : level === 8 ? int(rng, 3, 30) : int(rng, 2, 20);
+  : level < 7 ? int(rng, 2, 10) * int(rng, 2, 10) : level === 7 ? int(rng, 8, 60) : level === 8 ? int(rng, 3, 30) : level === 9 ? int(rng, 2, 20) : int(rng, 8, 60);
 
 // A sum of this level that comes to v (v at least 2).
 export function express(rng, level, v) {
   const f = one(rng, FORMS[level]);
+  if (f === 'both') {
+    // two tables, one taken from the other: both must be worked out before the answer
+    const both = [];
+    for (let c = 2; c <= 9; c++) for (let d = 2; d <= 9; d++) for (let a = 3; a <= 12; a++) {
+      const b = (v + c * d) / a;
+      if (Number.isInteger(b) && b >= 3 && b <= 12) both.push({ f, a, b, c, d });
+    }
+    return one(rng, both);
+  }
   if (f === 'add') { const a = int(rng, 1, v - 1); return { f, a, b: v - a }; }
   if (f === 'sub') { const b = int(rng, 1, Math.max(1, Math.min(9, 20 - v))); return { f, a: v + b, b }; }
   if (f === 'bond') { const a = int(rng, 1, 10); return { f, a, b: a + v }; }
@@ -189,7 +201,7 @@ export default {
   skill: 'Practises counting out one, two or three. After the first rounds, your child says when it is enough.',
   tip: 'At snack time ask for two grapes, and count them into a hand together.',
   free: false,
-  top: TOP,
+  top: TOP + 1,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -241,7 +253,7 @@ export default {
     const root = h('div', { class: `g g-basket${tick ? ' choose' : ''}${supply > 4 ? ' many' : ''}` },
       h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket), order, done, h('div', { class: 'supply' }, items));
     ctx.stage.append(root);
-    const ask = `Give the elephant ${apples(want, food).toLowerCase()}.`;
+    const ask = `Tap ${apples(want, food).toLowerCase()} for the elephant.`;
     ctx.tell(tick ? `${ask} Then tap the tick.` : ask);
     hints(ctx, () => (over ? { target: null } : tick && got === want
       ? { target: done, answer: true, say: 'That is enough. Tap the tick.' }
@@ -273,7 +285,7 @@ export default {
       if (over) return wiggle(ctx, done);
       if (got < want) {
         ctx.slip(done);
-        return ctx.tell(ask);
+        return ctx.tell(`Not enough yet. Tap another ${food}.`);
       }
       over = true;
       ctx.guide(null);
@@ -303,7 +315,9 @@ function fill(ctx, { food, sum }) {
     h('div', { class: 'supply' }, crates, back, done));
   ctx.stage.append(root);
   const q = say(sum);
-    const ask = `${q[0].toUpperCase()}${q.slice(1)}? Fill, then tick.`;
+  // The top sum is too long to say in words on a short screen: the card shows it.
+  const ask = ctx.level >= 10 ? 'Work out the card. Tap crates, then the tick.'
+    : `${q[0].toUpperCase()}${q.slice(1)}? Tap crates, then the tick.`;
   ctx.tell(ask);
   hints(ctx, () => {
     if (over) return { target: null };
@@ -335,7 +349,7 @@ function fill(ctx, { food, sum }) {
     if (over) return wiggle(ctx, done);
     if (got !== want) {
       ctx.slip(done);
-      return ctx.tell(got < want ? 'Not yet. A few more.' : 'A bit too many. Take some back.');
+      return ctx.tell(got < want ? 'Not enough yet. Tap another crate.' : 'Too many. Tap the back arrow.');
     }
     over = true;
     ctx.guide(null);

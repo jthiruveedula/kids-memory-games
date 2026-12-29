@@ -2,8 +2,8 @@ import { h, pic, button, nudge, fit } from '../engine/dom.js';
 import { int, one, shuffle, at } from '../engine/random.js';
 
 // Per level: grid side and number of stones on the path (start and lantern included).
-const SIZE = [3, 3, 3, 4, 4, 4, 4, 5, 5, 5];
-const LENGTH = [3, 4, 5, 5, 5, 6, 7, 7, 8, 9];
+const SIZE = [3, 3, 3, 4, 4, 4, 5, 5, 5, 5];
+const LENGTH = [3, 4, 5, 5, 6, 7, 7, 8, 9, 10];
 const STEP_MS = 620;
 // How much of the unwalked path stays faintly visible: support fades as levels rise.
 const GHOST = [0.55, 0.35, 0.18];
@@ -59,7 +59,7 @@ export default {
     let show = null;       // scope of the running light show
 
     ctx.guide(null);
-    ctx.tell(level === 0 ? 'Watch the light. Then tap that stone.' : ctx.first ? 'Watch the fireflies. Then walk Pim the same way.' : 'Watch the fireflies light the way.');
+    ctx.tell(level === 0 ? 'Watch the light. Then tap that stone.' : ctx.first ? 'Watch the light. Then tap the stones in order.' : 'Watch the light. Then tap the same stones.');
 
     const stones = Array.from({ length: size * size }, (_, i) => {
       const goal = i === path.at(-1);
@@ -185,8 +185,8 @@ export default {
           stones[path[step]].classList.add('glim');
           ctx.tell('Look for the glimmer. Tap that stone.');
         } else if (baby) ctx.tell('Tap the next stone for Pim.');
-        else if (!neighbours(path[step - 1], size).includes(i)) ctx.tell('Pim hops to a stone right next to him.');
-        else ctx.tell('Splish! Try another stone.');
+        else if (!neighbours(path[step - 1], size).includes(i)) ctx.tell('Pim hops one stone. Tap one beside Pim.');
+        else ctx.tell('Splish! Try a different stone beside Pim.');
         return;
       }
       step++; slips = 0;

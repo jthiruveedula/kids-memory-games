@@ -5,7 +5,7 @@
 // Ramp: 0 big or small of two; 1 small, middle, big, with the outlines fading after the first step;
 // 2 the same, starting from either end.
 // 3 to 9 are a number line of five steps with two missing: count on and back, skip count, tables,
-// below zero, halves and quarters, then "double and add" rules.
+// below zero, halves and quarters, "double and add" rules, and at 10 jumps that grow.
 import { h, draw, button, nudge } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { palArt, art as frame } from '../pals.js';
@@ -18,17 +18,23 @@ const house = '<path class="f-sand" d="M14 112V50H86V112Z"/><path class="f-coral
 
 // Each step is the one before, times `mul`, plus `add`. `den` counts in halves or quarters.
 function line(level, rng) {
-  let start, add, mul = 1, den = 1;
+  let start, add, mul = 1, den = 1, grow = 0;
   if (level === 3) { start = int(rng, 1, 12); add = int(rng, 1, 2); }
   else if (level === 4) { add = int(rng, 2, 4) * (rng() < 0.5 ? -1 : 1); start = add > 0 ? int(rng, 0, 20 - 4 * add) : int(rng, -4 * add, 20); }
   else if (level === 5) { add = one(rng, [2, 5, 10]); start = int(rng, 0, Math.floor((100 - 4 * add) / add)) * add; if (rng() < 0.3) { start += 4 * add; add = -add; } }
   else if (level === 6) { add = int(rng, 3, 9); start = int(rng, 1, 7) * add; }
   else if (level === 7) { add = int(rng, 2, 5) * (rng() < 0.5 ? -1 : 1); start = int(rng, 1, 2 * Math.abs(add)) * -Math.sign(add); }
   else if (level === 8) { den = one(rng, [2, 4]); add = den === 4 ? one(rng, [1, 3]) : 1; start = int(rng, 1, 12); }
-  else { mul = 2; add = int(rng, -1, 3); start = int(rng, 2, 6); }
+  else if (level === 9) { mul = 2; add = int(rng, -1, 3); start = int(rng, 2, 6); }
+  else {
+    // Each jump is bigger than the last, counting up or down.
+    const way = rng() < 0.5 ? -1 : 1;
+    add = way * int(rng, 1, 6); grow = way * int(rng, 2, 5);
+    start = way > 0 ? int(rng, 1, 20) : int(rng, 50, 90);
+  }
   const seq = [start];
-  while (seq.length < 5) seq.push(seq.at(-1) * mul + add);
-  return { seq, mul, add, den };
+  while (seq.length < 5) seq.push(seq.at(-1) * mul + add + grow * (seq.length - 1));
+  return { seq, mul, add, den, grow };
 }
 export function label(n, den = 1) {
   if (den === 1) return signed(n);
@@ -45,7 +51,7 @@ export default {
   skill: 'Practises big and small, and later putting three sizes in order.',
   tip: 'Line up three cups or shoes from smallest to biggest together.',
   free: false,
-  top: TOP,
+  top: TOP + 1,
   voice: 'maths',
   paper: 'maths',
   family: 'maths',
@@ -83,10 +89,10 @@ export default {
     });
   },
 
-  verify({ tray, order, seq, mul, add, den, gaps }, level) {
+  verify({ tray, order, seq, mul, add, den, grow, gaps }, level) {
     if (level >= 3) {
-      const good = seq.length === 5 && seq.every((n, i) => Number.isInteger(n) && (!i || n === seq[i - 1] * mul + add)) && new Set(seq).size === 5;
-      if (!good || ![1, 2, 4].includes(den) || gaps.length !== 2 || !(gaps[0] > 0 && gaps[0] < gaps[1] && gaps[1] < 5)) throw new Error('steps: wrong line');
+      const good = seq.length === 5 && seq.every((n, i) => Number.isInteger(n) && (!i || n === seq[i - 1] * mul + add + grow * (i - 1))) && new Set(seq).size === 5;
+      if (!good || !grow !== (level <= TOP) || ![1, 2, 4].includes(den) || gaps.length !== 2 || !(gaps[0] > 0 && gaps[0] < gaps[1] && gaps[1] < 5)) throw new Error('steps: wrong line');
       if (tray.length !== 4 || new Set(tray).size !== 4 || gaps.some(i => !tray.includes(seq[i]))
         || tray.filter(n => seq.includes(n)).length !== 2) throw new Error('steps: wrong tray');
       return true;
@@ -177,7 +183,7 @@ export default {
   },
 };
 
-function numberLine(ctx, { seq, den, gaps, tray, paint }) {
+function numberLine(ctx, { seq, den, grow, gaps, tray, paint }) {
   const { scope, audio } = ctx;
   let placed = 0;
   const word = n => label(n, den).replace('−', 'minus ');
@@ -189,7 +195,7 @@ function numberLine(ctx, { seq, den, gaps, tray, paint }) {
   const wanted = () => seq[gaps[placed]];
   const ask = () => {
     spots[gaps[placed]].classList.add('next');
-    ctx.tell('Which number goes on the glowing step?');
+    ctx.tell(`Tap the number for the glowing step.${grow ? ' The jumps grow.' : ''}`);
   };
   ask();
   hints(ctx, () => ({
@@ -203,7 +209,7 @@ function numberLine(ctx, { seq, den, gaps, tray, paint }) {
     if (placed >= gaps.length || el.classList.contains('gone')) return wiggle(ctx, el);
     if (n !== wanted()) {
       ctx.slip(el);
-      return ctx.tell('Not that one. Look how the steps change. Which number goes on the glowing step?');
+      return ctx.tell(grow ? 'Each jump is bigger than the last. Try another.' : 'Check the jump between two steps. Try another.');
     }
     const spot = spots[gaps[placed++]];
     unhint(blocks);

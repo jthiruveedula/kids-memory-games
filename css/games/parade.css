@@ -1,0 +1,49 @@
+/* Hallmark · component: parade game · theme: the app's own tokens
+ * states: default · hover · focus (base.css) · active · empty · current · hint · won */
+.g-parade { gap: var(--s-2); }
+.g-parade .street { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; border-radius: var(--r-l); background: var(--c-paper-2); overflow: hidden; }
+.g-parade .bunting { flex: none; width: 100%; height: clamp(14px, 6cqh, 34px); }
+.g-parade .bunting svg { width: 100%; height: 100%; }
+.g-parade .line { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--s-1); --cell: 64px; --ratio: 1; }
+
+/* The road winds: odd rows come back the other way, joined by a turn, with arrows showing the way. */
+.g-parade .row { position: relative; display: flex; justify-content: flex-start; gap: 4px; padding: 0 2px 14px; min-width: 0; }
+.g-parade .row.homeward { flex-direction: row-reverse; }
+.g-parade .row::before { content: ''; position: absolute; left: -4px; right: -4px; bottom: 0; height: 14px; border-radius: var(--r-pill); background: var(--c-ink-soft); }
+.g-parade .spot { position: relative; flex: none; box-sizing: border-box; width: var(--cell); height: calc(var(--cell) * var(--ratio)); padding: 0; margin: 0; border: 0; border-radius: var(--r-s); background: none; color: var(--c-ink); }
+.g-parade .spot svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+.g-parade .spot::after { content: ''; position: absolute; left: calc(50% - 4px); bottom: -11px; width: 5px; height: 5px; border-top: 2px solid var(--c-paper); border-right: 2px solid var(--c-paper); transform: rotate(45deg); }
+.g-parade .homeward .spot::after { transform: rotate(-135deg); }
+.g-parade .row:not(:last-child) .spot:last-child::before { content: ''; position: absolute; bottom: -18px; right: -8px; width: 8px; height: 16px; border: 4px solid var(--c-ink-soft); border-left: 0; border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+.g-parade .row.homeward:not(:last-child) .spot:last-child::before { right: auto; left: -8px; border: 4px solid var(--c-ink-soft); border-right: 0; border-radius: var(--r-pill) 0 0 var(--r-pill); }
+.g-parade button.spot { cursor: pointer; min-width: 44px; min-height: 44px; }
+.g-parade .spot.gap { border: 3px dashed var(--c-ink-soft); background: var(--c-paper); }
+.g-parade .spot.gap.now { border: 5px solid var(--k-amber-deep); background: var(--c-paper); }
+.g-parade .spot.gap.now svg { display: none; }
+.g-parade .spot.arrived svg { animation: parade-arrive 400ms var(--ease-out) both; }
+@keyframes parade-arrive { from { opacity: 0; transform: translateY(-12px); } }
+
+/* The mirror: a post in the middle of one row, or a line between the two. */
+.g-parade .spot.halfway { margin-left: 16px; }
+.g-parade .spot.halfway > svg { overflow: visible; }
+.g-parade .mirrored:not(.folded) .row { overflow: visible; }
+.g-parade .mirrored:not(.folded) .spot.halfway { box-shadow: -10px 0 0 -4px var(--k-purple); }
+.g-parade .mirrored.folded .row:first-child { border-bottom: 6px double var(--k-purple); margin-bottom: var(--s-2); }
+
+.g-parade .tray { flex: none; display: flex; justify-content: center; align-items: center; gap: var(--s-2); width: 100%; }
+.g-parade .choice { flex: 0 1 auto; box-sizing: border-box; width: clamp(var(--tap), min(22cqw, 22cqh), 148px); height: clamp(var(--tap), min(22cqw, 22cqh), 148px); min-width: 0; padding: 4px; border: 4px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); cursor: pointer; }
+.g-parade .choice .pic { width: 100%; height: 100%; }
+@media (hover: hover) { .g-parade .choice:hover, .g-parade button.spot:hover { background: var(--c-paper-2); } }
+.g-parade .choice:active { transform: translateY(2px); }
+.g-parade.finding .choice { border-style: dashed; }
+.g-parade .faded { opacity: 0.4; }
+
+.g-parade.won .row { animation: parade-off 900ms var(--ease-in) 350ms both; }
+.g-parade.won .row.homeward { animation-name: parade-off-home; }
+@keyframes parade-off { to { opacity: 0; transform: translateX(60%); } }
+@keyframes parade-off-home { to { opacity: 0; transform: translateX(-60%); } }
+@media (prefers-reduced-motion: reduce) {
+  .g-parade .spot.arrived svg { animation: none; }
+  .g-parade.won .row, .g-parade.won .row.homeward { animation: parade-fade 900ms linear 350ms both; }
+}
+@keyframes parade-fade { to { opacity: 0.2; } }

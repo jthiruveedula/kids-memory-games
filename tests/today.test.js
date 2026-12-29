@@ -45,7 +45,7 @@ test('difficulty waves inside the span of the age and ends easier', () => {
   }
 });
 
-test('nothing a child has done changes how hard the rounds are', () => {
+test('every game starts inside the range for the age', () => {
   for (const game of [...GAMES, ...PLAYS]) for (const size of Object.keys(SPAN)) {
     const [lo, hi] = spanOf(size, game);
     assert.ok(lo <= hi && hi <= (game.top ?? 10), `${game.id} ${size}`);

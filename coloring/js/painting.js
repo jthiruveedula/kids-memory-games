@@ -9,7 +9,7 @@ import { swapOf } from './draw.js';
 import { exampleColours } from './example.js';
 import { artFrom } from './photo.js';
 import { keyFor, MOST, SIGN, signLayer } from './signs.js';
-import { Easel, PRINTED } from './paint.js';
+import { Easel, PRINTED, readingOrder } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { download, house, preview, sheet } from './parts.js';
 import { keepButtons } from './share.js';
@@ -45,10 +45,13 @@ export function painting(app, scope, page) {
   const frameAsk = new FrameAsk(band, performance.now());
 
   // Paper
-  const box = h('div', { class: 'easel', role: 'img', 'aria-label': page.alt ?? page.title });
+  const box = h('div', { class: 'easel', role: 'application', tabindex: '0', 'aria-label': `${page.alt ?? page.title}. Arrow keys move between spaces, Enter colours.` });
+  // Where the keys are: a ring over the space, and its name read out.
+  const spot = h('span', { class: 'key-spot', 'aria-hidden': 'true', hidden: true });
+  const heard = h('p', { class: 'sr-only', role: 'status' });
   const over = h('div', { class: 'over', hidden: true });
   const idleHand = button(scope, { class: 'big idle-hand', 'aria-label': 'Show me how', hidden: true }, () => showMe(), icon('hand'));
-  const paper = h('div', { class: 'paper', 'aria-busy': 'true' }, box, idleHand);
+  const paper = h('div', { class: 'paper', 'aria-busy': 'true' }, box, spot, heard, idleHand);
   const easel = new Easel(box, {
     touch() { audio.unlock(); stir(); closeTray(); idleHand.hidden = true; if (stale) fillChips(); },
     start() { stir(); },
@@ -281,6 +284,36 @@ export function painting(app, scope, page) {
     const from = opener;
     closeTray(); from.focus();
   });
+  // Painting by keyboard: arrows walk the spaces, Enter or Space colours the one with the ring.
+  let at = 0;
+  function atSpace(word) {
+    const spaces = readingOrder(easel.parts, easel.mapSize);
+    const part = spaces[at = (at + spaces.length) % spaces.length];
+    if (!part) return null;
+    const [w, hi] = easel.mapSize;
+    // The ring sits on the paper, so it follows a closer look.
+    const where = box.getBoundingClientRect(), frame = paper.getBoundingClientRect();
+    spot.style.setProperty('left', `${where.left - frame.left + where.width * (part.seed[0] + .5) / w}px`);
+    spot.style.setProperty('top', `${where.top - frame.top + where.height * (part.seed[1] + .5) / hi}px`);
+    spot.hidden = false;
+    easel.glow(part.id);
+    heard.textContent = `${part.id === 1 ? 'Paper round the picture' : `Space ${at + 1} of ${spaces.length}`}, ${word ?? (easel.fillOf(part.id) ? 'coloured' : 'not filled in')}.`;
+    return part;
+  }
+  scope.on(box, 'keydown', event => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const press = event.key === 'Enter' || event.key === ' ';
+    if (!ready || (!step && !press) || event.metaKey || event.ctrlKey || event.altKey) return;
+    event.preventDefault();
+    unshow(); stir(); closeTray(); idleHand.hidden = true;
+    if (step) { at += spot.hidden ? 0 : step; atSpace(); return; }
+    const part = atSpace();
+    if (!part || event.repeat) return;
+    audio.unlock(); if (stale) fillChips();
+    easel.keyPress(part);
+    atSpace(easel.mode === 'stamp' ? 'stamped' : undefined);
+  });
+  for (const type of ['pointerdown', 'blur']) scope.on(box, type, () => { spot.hidden = true; });
   // Three dots, three thicknesses. A choice puts its tool in the hand.
   const lineSizes = kind => h('div', { class: 'sizes', role: 'group', 'aria-label': 'Line size' }, ...['Thin line', 'Middle line', 'Thick line'].map((name, i) =>
     button(scope, { class: 'big tool', 'aria-label': name, 'aria-pressed': String(prefs.widths[kind] === i) }, () => {
@@ -400,26 +433,33 @@ export function painting(app, scope, page) {
   function showMe() { if (!ready) return; stir(); idleHand.hidden = true; closeTray(); audio.tap(); easel.look(WHOLE); easel.demo(ghost, stir); }
 
   // Keeping the picture safe
-  let saving = Promise.resolve(), unsaved = 0;
-  function save() {
+  // The small picture for the shelf is slow to make, so while painting goes on the last one is kept and a new one waits for a rest.
+  let saving = Promise.resolve(), unsaved = 0, thumb = null, thumbOld = false, restTimer = 0;
+  function save(resting = true) {
     clearTimeout(saveTimer); unsaved = 0;
-    if (!dirty || !ready) return saving;
+    if (!ready || !(dirty || (resting && thumbOld))) return saving;
     dirty = false;
     saving = saving.then(async () => {
       if (easel.blank) return gallery.forget(app.who, page.id);
       const work = await easel.save();
-      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.packVersion, ...work, thumb: easel.picture(800).toDataURL('image/webp', .8) });
+      if (resting || !thumb) { thumb = easel.picture(800).toDataURL('image/webp', .8); thumbOld = false; } else { thumbOld = true; rest(); }
+      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.packVersion, ...work, thumb });
     }).catch(error => { console.warn('Could not save this picture yet', error); dirty = true; });
     return saving;
   }
-  // Two quiet seconds after the last change, and never more than eight after the first: some children do not pause.
+  // A moment after each mark, so a reload keeps it, and never under a moving finger, unless it has not paused for eight seconds.
+  function rest() {
+    clearTimeout(restTimer);
+    restTimer = setTimeout(() => (easel.busy ? rest() : save()), 3000);
+  }
   function saveSoon() {
+    clearTimeout(restTimer);
     const now = performance.now();
     unsaved ||= now;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, Math.max(0, Math.min(2000, unsaved + 8000 - now)));
+    saveTimer = setTimeout(() => (easel.busy && performance.now() - unsaved < 8000 ? saveSoon() : save(false)), Math.max(0, Math.min(250, unsaved + 8000 - now)));
   }
-  scope.add(() => clearTimeout(saveTimer));
+  scope.add(() => { clearTimeout(saveTimer); clearTimeout(restTimer); });
   scope.on(document, 'visibilitychange', () => { if (document.hidden) save(); });
   scope.on(window, 'pagehide', () => save());
 
