@@ -204,4 +204,5 @@ end of the grown-ups page. Do not change it by hand: a test compares them all.
 After each deploy passes its live check, release-please keeps one release pull request open. It works out the next version from
 the commit titles (`fix:` a patch, `feat:` a minor version), updates every copy of the number and writes `CHANGELOG.md`.
 Merging that pull request tags the version and publishes the GitHub Release.
+The release is titled with the version and the first change in its notes, so write commit titles that read well there.
 The `RELEASE_TOKEN` repository secret opens it, so that its checks run. If that secret is missing, close and reopen the pull request to start them.

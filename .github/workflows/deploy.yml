@@ -78,8 +78,20 @@ jobs:
     steps:
       # GitHub counts no checks on a pull request opened with a workflow's own token, so the owner's
       # token opens it. Without that secret the release pull request must be closed and reopened by hand.
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
           config-file: .github/release-please-config.json
           manifest-file: .github/release-please-manifest.json
+      # release-please names a release by its version alone, so the first change in its notes is added.
+      - name: Give the release a readable title
+        if: ${{ steps.release.outputs.release_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+          NOTES: ${{ steps.release.outputs.body }}
+        run: |
+          change=$(sed -nE '/^\* /{s/^\* (\*\*[^*]*\*\* )?//;s/ \(\[.*//;p;q;}' <<< "$NOTES")
+          if [ -n "$change" ]; then gh release edit "$TAG" --title "$TAG: $change"; fi
