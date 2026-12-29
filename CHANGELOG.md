@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.4...v2.9.0) (2026-12-29)
+
+
+### Features
+
+* add seven car and bike games, clearer directions and longer play ([#34](https://github.com/jthiruveedula/kids-memory-games/issues/34)) ([04929ea](https://github.com/jthiruveedula/kids-memory-games/commit/04929eaccabcc483a106757ab323a38d45fbdfc8))
+
 ## [2.8.4](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.3...v2.8.4) (2026-12-29)
 
 
