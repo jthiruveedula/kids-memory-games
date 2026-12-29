@@ -46,7 +46,8 @@ export default {
       if (level >= 3) {
         const v = amountFor(level, rng), gap = int(rng, 1, Math.max(2, Math.round(v / 5)));
         const w = v - gap >= 2 && rng() < 0.5 ? v - gap : v + gap;
-        const sum = n => level === 3 && rng() < 0.5 ? { f: 'n', a: n } : express(rng, level, n);
+        // Level 3 is met by four year olds in their first set: plain numbers there, sums from level 4.
+        const sum = n => level === 3 ? { f: 'n', a: n } : express(rng, level, n);
         return { food: one(rng, FOODS), piles: [sum(v), sum(w)] };
       }
       const [few, many] = one(rng, at(level));
@@ -78,11 +79,11 @@ export default {
     const double = ctx.level > TOP;
     const forms = sums ? piles.flat().map(n => n.f) : [];
     const hidden = forms.filter(f => ['bond', 'unk', 'ratio'].includes(f)).length;
-    const ask = double ? 'Add up each blanket. Tap the bigger total.'
-      : !sums ? 'Tap the blanket with more food.'
+    const ask = double ? 'Add up each side. Tap the bigger total.'
+      : !sums ? 'Tap the side with more.'
         : hidden === 1 ? 'Find the ? number. Then tap the bigger one.'
         : hidden ? 'Find both ? numbers. Tap the bigger one.'
-          : forms.every(f => f === 'n') ? 'Tap the blanket with the bigger number.' : 'Work out both blankets. Tap the bigger one.';
+          : forms.every(f => f === 'n') ? 'Tap the side with the bigger number.' : 'Work out both sides. Tap the bigger one.';
     const big = sizes[0] > sizes[1] ? 0 : 1;
     let busy = false, done = false;
     const blankets = piles.map((n, i) => button(scope,

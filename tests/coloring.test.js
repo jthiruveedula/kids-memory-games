@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
-import { allowed, neighbours, readingOrder } from '../coloring/js/paint.js';
+import { Easel, allowed, neighbours, readingOrder } from '../coloring/js/paint.js';
+import { BRUSHES } from '../coloring/js/brushes.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
 import { THEMES, allowed as mayOpen, blankId, fresh, route, shelfOrder, themesOf, todaysPage, wanted, WHOLE as WHOLE_SHELF } from '../coloring/js/catalog.js';
@@ -796,4 +797,74 @@ test('every ride a child can build draws cleanly, with two wheels and a name the
     }
   }
   for (const wrong of ['rigz', 'rigcaaaa', 'rigcazzz', 'rig']) assert.equal(rigged(wrong), null);
+});
+
+// Enough of a page for the easel to paint on: every canvas call is taken and forgotten.
+async function easelOn(zooms) {
+  const any = () => {
+    const kept = new Map();
+    return new Proxy(function () {}, {
+      get: (t, key) => {
+        if (key === Symbol.toPrimitive) return () => 0;
+        if (!kept.has(key)) kept.set(key, any());
+        return kept.get(key);
+      },
+      set: (t, key, value) => { kept.set(key, value); return true; },
+      apply: () => any(),
+    });
+  };
+  const stubs = {
+    document: { createElement: () => any() },
+    ImageData: class { constructor(w, h) { this.data = new Uint8ClampedArray(w * h * 4); } },
+    innerWidth: 400, innerHeight: 800, devicePixelRatio: 1,
+    requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+  };
+  const before = Object.keys(stubs).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
+  for (const [key, value] of Object.entries(stubs)) Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
+  const restore = () => { for (const [key, was] of before) { if (was) Object.defineProperty(globalThis, key, was); else delete globalThis[key]; } };
+
+  const heard = {};
+  const box = {
+    clientWidth: 400, style: {}, classList: { add() {}, remove() {} },
+    addEventListener: (type, fn) => { heard[type] = fn; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
+    setPointerCapture() {}, append() {}, prepend() {}, replaceChildren() {},
+  };
+  const starts = [];
+  const nothing = () => {};
+  const easel = new Easel(box, { start: () => starts.push('start'), end: nothing, touch: nothing, fill: nothing, change: nothing, sound: nothing });
+  easel.zooms = zooms;
+  easel.mode = 'paint';
+  easel.brush = BRUSHES.crayon;
+  easel.colour = '#d93a2b';
+  await easel.open({ w: 120, h: 90, map: new Uint8Array(120 * 90).fill(1), lines: any(), free: true });
+  const send = (type, id, x, y, time) => heard[type]({ type, pointerId: id, pointerType: 'touch', clientX: x, clientY: y, timeStamp: time, width: 20, button: 0, target: { closest: () => null }, preventDefault: nothing });
+  return { easel, starts, send, restore };
+}
+
+test('a drawing finger takes the stroke from a thumb that only rests', async () => {
+  const { easel, starts, send, restore } = await easelOn(false);
+  try {
+    send('pointerdown', 1, 20, 280, 0);
+    assert.equal(starts.length, 1);
+    send('pointerdown', 2, 200, 100, 500);
+    send('pointermove', 2, 240, 100, 520);
+    assert.equal(starts.length, 2, 'the second finger now paints');
+    // Lifting the thumb must not end the finger's stroke.
+    send('pointerup', 1, 20, 280, 600);
+    assert.equal(easel.busy, true);
+    send('pointerup', 2, 260, 100, 700);
+    assert.equal(easel.busy, false);
+  } finally { restore(); }
+});
+
+test('a second finger does not take over from one that is drawing', async () => {
+  const { starts, send, restore } = await easelOn(false);
+  try {
+    send('pointerdown', 1, 20, 100, 0);
+    send('pointermove', 1, 100, 100, 100);
+    send('pointerdown', 2, 200, 200, 500);
+    send('pointermove', 2, 260, 200, 520);
+    assert.equal(starts.length, 1);
+  } finally { restore(); }
 });

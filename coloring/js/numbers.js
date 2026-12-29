@@ -28,11 +28,12 @@ export function numbers(app, scope, page) {
   let stroke = null;
 
   const open = p => list.map((r, i) => i).filter(i => !done.has(i) && (p == null || list[i].paint === p));
-  const named = p => `number ${p + 1}, ${paints[p].name}`;
+  // The youngest match colours: no numeral is shown or spoken to them.
+  const named = p => (young ? paints[p].name : `number ${p + 1}, ${paints[p].name}`);
   const say = text => app.say(text);
 
   // The picture
-  const canvas = h('canvas', { class: 'nb-canvas', tabindex: '0', role: 'application', 'aria-label': `${page.title}. Arrow keys move, Enter colours, number keys choose a paint.` });
+  const canvas = h('canvas', { class: 'nb-canvas', tabindex: '0', role: 'application', 'aria-label': `${page.title}. Arrow keys move, Enter colours${young ? '' : ', number keys choose a paint'}.` });
   const stage = h('div', { class: 'nb-stage' }, canvas);
   const status = h('p', { class: 'sr-only', role: 'status' });
 
@@ -40,7 +41,7 @@ export function numbers(app, scope, page) {
     if (!cell) return;
     const g = canvas.getContext('2d');
     g.clearRect(0, 0, canvas.width, canvas.height);
-    drawPixels(g, picture, { size: cell, done, max: 28 * (globalThis.devicePixelRatio || 1) });
+    drawPixels(g, picture, { size: cell, done, max: 28 * (globalThis.devicePixelRatio || 1), dots: young });
     const each = (i, fn) => { for (const c of list[i].cells) fn((c % cols) * cell, Math.floor(c / cols) * cell, c); };
     // The chosen paint tints its open spaces.
     g.save(); g.globalAlpha = .28; g.fillStyle = paints[chosen].hex;
@@ -68,7 +69,9 @@ export function numbers(app, scope, page) {
 
   // Fits the whole picture in the card, then magnifies it. The middle of the view stays put.
   function size() {
-    const W = stage.clientWidth, H = stage.clientHeight;
+    // The zoom buttons sit inside the card: the picture fits in what they leave.
+    const pad = getComputedStyle(stage);
+    const W = stage.clientWidth - parseFloat(pad.paddingRight), H = stage.clientHeight - parseFloat(pad.paddingBottom);
     if (!W || !H) return;
     const mid = canvas.offsetWidth ? [(stage.scrollLeft + W / 2) / canvas.offsetWidth, (stage.scrollTop + H / 2) / canvas.offsetHeight] : [.5, .5];
     const css = Math.min((W - 12) / cols, (H - 12) / rows) * ZOOMS[zoom];
@@ -116,7 +119,7 @@ export function numbers(app, scope, page) {
     const p = list[i].paint;
     if (done.size === total) { stroke = null; finish(); return; }
     if (!open(p).length) {
-      say(`All of number ${p + 1} is done!`);
+      say(young ? `All the ${paints[p].name} is done!` : `All of number ${p + 1} is done!`);
       if (young) choose(list[open()[0]].paint);
     }
   }
@@ -172,7 +175,7 @@ export function numbers(app, scope, page) {
     g.fillStyle = '#ffffff'; g.fillRect(0, 0, wide, high);
     const s = Math.max(1, Math.floor(Math.min((wide - pad * 2) / cols, (high - pad * 2 - foot) / rows)));
     const art = h('canvas', { width: cols * s, height: rows * s });
-    drawPixels(art.getContext('2d'), picture, { size: s, done: filled });
+    drawPixels(art.getContext('2d'), picture, { size: s, done: filled, dots: young });
     g.drawImage(art, Math.round((wide - art.width) / 2), Math.round((high - foot - art.height) / 2));
     art.width = 0;
     if (key) {
@@ -273,20 +276,21 @@ export function numbers(app, scope, page) {
     audio.tap();
     wentFull = !document.fullscreenElement;
     (wentFull ? root.requestFullscreen() : document.exitFullscreen()).catch(error => console.warn(error));
-  }) : null;
+  }, 'nb-full') : null;
   if (full) scope.on(document, 'fullscreenchange', () => full.setAttribute('aria-pressed', String(Boolean(document.fullscreenElement))));
   const magnify = by => { if (!ready) return; const to = Math.min(ZOOMS.length - 1, Math.max(0, zoom + by)); if (to === zoom) return; audio.tap(); zoom = to; size(); look(); };
   const nearer = tool('plus', 'Zoom in', () => magnify(1));
   const farther = tool('minus', 'Zoom out', () => magnify(-1));
   const tools = h('div', { class: 'nb-tools', role: 'group', 'aria-label': 'Tools' },
-    ...(young ? [bulb, back] : [bulb, back, forth, keepIt, print, wipe, full, nearer, farther]).filter(Boolean));
+    ...(young ? [bulb, back] : [bulb, back, forth, keepIt, print, wipe, full]).filter(Boolean));
+  const zooms = young ? null : h('div', { class: 'nb-zoom', role: 'group', 'aria-label': 'Zoom' }, nearer, farther);
 
   const asleep = (b, yes) => { b.classList.toggle('asleep', yes); b.setAttribute('aria-disabled', String(yes)); };
   function look() {
     swatches.forEach((b, i) => {
       const over = !open(i).length;
       b.setAttribute('aria-pressed', String(i === chosen));
-      b.setAttribute('aria-label', `Paint ${i + 1}, ${paints[i].name}${over ? ', finished' : ''}`);
+      b.setAttribute('aria-label', `${young ? `${paints[i].name} paint` : `Paint ${i + 1}, ${paints[i].name}`}${over ? ', finished' : ''}`);
       b.lastChild.hidden = !over;
     });
     count.textContent = `${done.size} / ${total}`;
@@ -368,7 +372,7 @@ export function numbers(app, scope, page) {
       h('div', { class: 'nb-name' },
         h('div', { class: 'nb-title' }, draw(SCRIBBLE, 'nb-scribble'), h('h1', { tabindex: '-1' }, page.title)),
         h('div', { class: 'nb-progress' }, h('span', { class: 'nb-bar', 'aria-hidden': 'true' }, fill), count))),
-    tools, stage, paintRow, status);
+    tools, stage, zooms, paintRow, status);
   look();
 
   return {

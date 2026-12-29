@@ -153,6 +153,8 @@ html.baby :is(.btn, .tile, .face, .chip) { min-width: var(--tap); min-height: va
 html.baby .icon-btn { width: 72px; height: 72px; }
 html.baby .icon-btn .pic { width: 40px; height: 40px; }
 html.baby .topbar { flex-wrap: wrap; }
+/* Four 72px buttons and three small gaps are exactly the narrowest phone. */
+@media (max-width: 359px) { html.baby .topbar { column-gap: var(--s-1); padding-inline: var(--s-2); } }
 
 /* Play helpers: a tap while busy, the showing paw, a still hint, the scene behind the stage. */
 .busy-tap { animation: busy-tap 300ms var(--ease-in-out); }
@@ -188,7 +190,22 @@ html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 .trip-view.baby .hoard-total, .trip-view.baby .go-word { display: none; }
 .cheer > .pic svg { display: block; width: 56px; height: 56px; }
 .trip-view.baby .btn.onward, .trip-view.baby .btn.quiet { min-width: var(--tap); min-height: var(--tap); }
-.new-piece { display: grid; place-items: center; animation: piece-in 900ms var(--ease-out) both; }
-.new-piece svg { display: block; width: clamp(96px, 28vmin, 180px); height: clamp(96px, 28vmin, 180px); }
+/* The new island piece takes the room that is left, so it never pushes the choices into each other. */
+.new-piece { position: relative; flex: 0 1 clamp(96px, 28vmin, 180px); min-height: 0; width: clamp(96px, 28vmin, 180px); animation: piece-in 900ms var(--ease-out) both; }
+.new-piece svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.new-piece ~ .go-place { flex: none; }
+.new-piece ~ .go-place .go-art { width: clamp(112px, 22vh, 300px); }
+.new-piece ~ .go-place .go-word { margin-top: calc(-1 * var(--s-2)); }
 @keyframes piece-in { from { opacity: 0; } }
 .bubble-text { overflow-wrap: anywhere; font-size: min(var(--t-m), 6.4vw); }
+
+/* A small, short phone: with no goal card, the shells sit under Pim, not on a row of their own, so the board gets that height. */
+@media (orientation: portrait) and (max-width: 480px) and (max-height: 600px) {
+  .trip-view .bubble:not(:has(> .goal)) { display: grid; grid-template-columns: minmax(52px, auto) minmax(0, 1fr); column-gap: var(--s-2); }
+  .trip-view .bubble:not(:has(> .goal)) .pim { grid-area: 1 / 1; justify-self: center; }
+  .trip-view .bubble:not(:has(> .goal)) .bubble-text { grid-area: 1 / 2 / 3; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard { grid-area: 2 / 1; gap: 2px; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile { padding-left: 0; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile .pic { margin-left: 0; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile .pic:not(:last-child) { display: none; }
+}

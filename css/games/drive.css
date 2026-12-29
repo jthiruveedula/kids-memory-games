@@ -43,5 +43,4 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-drive .spot.hint::after { animation: none; }
-  .g-drive .car.back { animation-duration: 150ms; }
 }

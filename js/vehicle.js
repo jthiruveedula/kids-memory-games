@@ -79,9 +79,12 @@ function top(r) {
   const c = COLOURS[r.colour];
   const pennant = r.flag ? P(c === 'sun' ? 'red' : 'sun', 'M30 74L24 88L30 85L36 88Z') : '';
   if (r.kind === 'bike') {
-    const wide = [5, 9, 10, 9][r.body];
-    return R('navy', 30 - wide / 2, 3, wide, 24, wide / 2) + R('navy', 30 - wide / 2, 60, wide, 25, wide / 2)
-      + P(c, r.body === 0 ? 'M27 22H33V68H27Z' : 'M22 26Q30 16 38 26L36 50L40 66Q30 76 20 66L24 50Z') + L('navy', 'M12 30Q30 20 48 30', 4) + R('wood', 23, 48, 14, 20, 6) + C('sun', 30, 20, 4) + pennant;
+    // Seen from above a bike is mostly its rider: fat wheels, both arms on the bars and a helmet.
+    const wide = [9, 11, 13, 11][r.body], body = [14, 22, 26, 20][r.body];
+    return R('navy', 30 - wide / 2, 2, wide, 26, wide / 2) + R('navy', 30 - wide / 2, 60, wide, 27, wide / 2)
+      + R(c, 30 - body / 2, 22, body, 50, body / 2) + L('navy', 'M10 27Q30 17 50 27', 5) + C('sun', 30, 15, 4)
+      + L(c, 'M19 48L13 28M41 48L47 28', 7) + C('wood', 13, 27, 4) + C('wood', 47, 27, 4)
+      + P(c, 'M15 50Q17 40 30 40Q43 40 45 50L40 66Q30 71 20 66Z') + C('foam', 30, 44, 11) + P('sky', 'M22 40Q30 31 38 40Q30 37 22 40Z') + L(c, 'M30 39V54', 4) + pennant;
   }
   const tyres = [[6, 16], [46, 16], [6, 60], [46, 60]].map(([x, y]) => R('navy', x, y, 8, 17, 3)).join('');
   const lamps = C('sun', 18, 9, 3) + C('sun', 42, 9, 3);
@@ -93,6 +96,10 @@ function top(r) {
   ][r.body]();
   return tyres + shell + lamps + pennant;
 }
+
+// One part on its own, big, for a picture of just that choice.
+export const wheelArt = (look, thin = false) => wheel(12, 12, 11, look, thin);
+export const flagArt = (look, colour) => flag(look, 18, 19, COLOURS[colour]);
 
 export const RIDE_BOX = { side: [100, 60], top: [60, 90] };
 export function rideArt(ride, { view = 'side' } = {}) {

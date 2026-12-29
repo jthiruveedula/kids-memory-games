@@ -127,8 +127,8 @@ export default {
       }
       spread(puddles.children);
     };
-    const opening = () => tier === 1 ? `${Name(rounds[turn].pair[0])} and ${rounds[turn].pair[1]}. What will they make?`
-      : tier ? `Can you make ${name(targets[turn].want)}?` : 'Tap one puddle, then the other.';
+    const opening = () => tier === 1 ? `${Name(rounds[turn].pair[0])} and ${rounds[turn].pair[1]}. Tap what they will make.`
+      : tier ? `Make ${name(targets[turn].want)}. Tap two puddles to mix.` : 'Tap one puddle, then the other.';
     const empty = () => {
       inBowl = mixed = null;
       for (const c of [under, over]) c.setAttribute('class', `flood ${c === under ? 'under' : 'over'}`);

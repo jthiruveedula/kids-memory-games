@@ -1,6 +1,6 @@
 # The Whale Who Forgot
 
-Eight memory and puzzle games and twenty-two little machines (cars, car and bike racing, patterns, sorting, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
+Eight memory and puzzle games and twenty-three little machines (cars, car and bike racing, patterns, sorting, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
 
 **Play: https://jthiruveedula.github.io/kids-memory-games/**
 
@@ -22,14 +22,23 @@ The little machines sit beside the story, in four groups. A few of them:
 
 | Machine | What the child does | What it practises |
 | --- | --- | --- |
+| Drive Home | Steers their own car or bike along a road to the garage | Steering, then planning a route |
 | Out You Go! | Clears a way out of a full car park | Planning ahead |
 | The Road Home | Turns road pieces until they join | Spatial thinking |
 | The Car Parade | Works out which car comes next | Patterns |
 | Tidy Garage | Sorts cars by a rule | Sorting, changing a rule |
 | Fix It With Shapes | Fills a picture with shapes | Geometry |
 
-The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first screen. It shows today's story as three stops and leads from one to the next. From age 4,
-each finished set of rounds starts the next one a level higher, for as long as a child wants to keep going. "Easier ones" steps back down. Games for ages 4 and up stay hidden from younger children.
+The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first
+screen, with three doors: Play, Colour and the garage. Today's story is three stops that lead from one to the next.
+
+- **Their own ride**: in the garage a child picks a car or a bike, its shape, colour, wheels and flag. It waits on the
+  island and turns up in Drive Home, both races and some of the other car games.
+- **A growing island**: each game played through to the end of a set adds its own small thing to the island. Nothing is
+  ever taken away.
+- **Picture goals**: some games also show what to do as a few small pictures under the words. Tap them to hear it again.
+- **Harder rounds**: from age 4, each finished set starts the next a level higher, up to a limit set by age. "Easier
+  ones" steps back down. Out You Go!, The Road Home and the crab game go furthest, to level 16 for ages 11 and up.
 
 There are no adverts, accounts, tracking, countdowns or ways to lose. Each sitting
 is six games and then goodnight, unless a grown-up picks another length or no limit. Sound and voice start off, and the
@@ -40,8 +49,11 @@ speaker button turns them on.
 The [colouring studio](https://jthiruveedula.github.io/kids-memory-games/coloring/) opens on a page for today and has more
 than 300 others. The child's age decides which pages are offered.
 
-- **Shelves**: animals, birds, cars, vehicles, shapes, food, nature, seasons, festivals, patterns, world wonders, puzzles
+- **Shelves**: animals, birds, cars, bikes, vehicles, shapes, food, nature, seasons, festivals, patterns, world wonders, puzzles
   and colour by number. The seasons and festivals on show follow the calendar.
+- **Build a car or bike**: pick a shape, the wheels and one extra, then colour what you made.
+- **Drive it**: finish a vehicle you built, or one of many car and bike pages, and it drives along a road in the colours
+  you gave it.
 - **Painting tools**: crayon, marker, watercolour, pencil, spray, neon and eraser in three sizes, a fill bucket, patterns,
   stamps, mirror painting, and mixing two colours to make a new one. Every step can be undone, and a press and hold shows
   the page already coloured, for ideas.

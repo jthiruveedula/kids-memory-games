@@ -318,10 +318,13 @@ export default {
         const [u, v] = p.edges[p.tunnel];
         const [x1, y1] = xy(u), [x2, y2] = xy(v);
         const turn = y1 === y2 ? 0 : 90;
-        // A grassy mound over the road, a stone arch and its shadow at each mouth.
-        const mouth = '<rect x="30" y="-25" width="14" height="50" class="f-navy" opacity=".55"/><rect x="22" y="-36" width="11" height="72" rx="5" class="f-stone"/>';
-        hill = `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${turn})">${mouth}<g transform="scale(-1 1)">${mouth}</g><rect x="-28" y="-42" width="56" height="84" rx="26" class="f-moss"/>`
-          + '<circle cx="-6" cy="-18" r="11" class="f-leaf"/><circle cx="8" cy="16" r="13" class="f-leaf"/><circle cx="12" cy="-24" r="4" class="f-pink"/></g>';
+        // A stone tunnel over the road: an arch at each mouth, brickwork, and the road's own dashes
+        // running across the roof, so it never looks like the road stops or forks there.
+        const mouth = '<rect x="26" y="-28" width="12" height="56" class="f-navy" opacity=".5"/><rect x="36" y="-38" width="10" height="76" rx="4" class="f-wood"/>';
+        hill = `<g transform="translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${turn})"><rect x="-36" y="-36" width="72" height="72" rx="8" class="f-stone"/>`
+          + `${mouth}<g transform="scale(-1 1)">${mouth}</g>`
+          + '<path d="M-26-18H26M-26 18H26M-8-36V-18M10 18V36M10-36V-18M-8 18V36" class="s-navy" stroke-width="3" opacity=".3"/>'
+          + '<path d="M-24 0H24" class="s-foam" stroke-width="4" stroke-dasharray="9 10"/></g>';
       }
       const [hx, hy] = xy(p.home);
       const road = (cls, width, extra = '') => `<path d="${roads}" class="${cls}" fill="none" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
@@ -376,6 +379,13 @@ export default {
       heading = Math.atan2(x2 - x1, y1 - y2) * 180 / Math.PI;
     };
 
+    // The car fades in where it now stands, when it did not roll there.
+    const fadeIn = () => {
+      car.classList.remove('back');
+      void car.getBoundingClientRect();
+      car.classList.add('back');
+    };
+
     function goBack() {
       const back = solve(p, { node: saved.node, got: saved.got }) ? saved : { node: p.start, got: 0 };
       stop();
@@ -385,9 +395,7 @@ export default {
       edge = null;
       heading = null;
       show();
-      car.classList.remove('back');
-      void car.getBoundingClientRect();
-      car.classList.add('back');
+      fadeIn();
       ctx.slip(null);
       ctx.tell(back.node === p.start ? 'No more fuel. Back to the start.'
         : p.pumps.includes(back.node) ? 'No more fuel. Back to the pump.' : 'No more fuel. Try from your last stop.');
@@ -526,7 +534,8 @@ export default {
         arrive(v);
         if (!route.length && rest.length && phase === 'play' && node === v) route = rest;
       }
-      if (route.length) scope.after(300, hop);
+      fadeIn();
+      if (route.length) scope.after(400, hop);
     }
 
     const point = e => {
@@ -611,12 +620,12 @@ export default {
       scope.add(() => watch.disconnect());
     }
 
-    ctx.tell(ctx.level === 0 ? 'Drive home to the garage.'
+    ctx.tell(ctx.level === 0 ? 'Tap the garage to drive home.'
       : p.tank ? 'Watch your fuel. Pick up in order, then go home.'
         : p.oneway.length ? 'Arrows go one way. Pick up in order, then go home.'
           : p.stops.length === 1 ? `Pick up ${nameOf(p.stops[0].kind)}. Then drive home.`
             : p.stops.length ? (PALS.includes(p.stops[0].kind) ? 'Pick up your friends in order. Then go home.' : 'Get the shopping in order. Then go home.')
-              : 'Find the road to the garage.');
+              : 'Tap the road to drive to the garage.');
     // With stops the strip is the goal and ticks them off; without, show the car going home.
     if (!p.stops.length) ctx.goal?.([thumb(at2(at2(rideArt(ctx.ride), -50, -26, 1), 32, 34, .6)), homeThumb()]);
     ctx.guide(hint);

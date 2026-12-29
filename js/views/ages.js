@@ -41,7 +41,7 @@ export function firstVisit(view, scope, app) {
     h('header', { class: 'topbar' }, h('h1', { class: 'map-title', tabindex: '-1' }, 'The Whale Who Forgot'), app.soundButton(scope)),
     h('section', { class: 'how-old' },
       h('h2', {}, HOW_OLD,
-        app.iconButton(scope, 'speaker', 'Hear the ages', () => audio.say(`${HOW_OLD} ${AGES.map(([, , words]) => words).join('. ')}.`))),
+        app.iconButton(scope, 'speaker', 'Hear the ages', () => audio.say(`${HOW_OLD} ${AGES.map(([, , words]) => words).join('. ')}.`, { asked: true }))),
       agePicker(scope, pick)));
   paint();
   audio.say(HOW_OLD);

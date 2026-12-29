@@ -15,7 +15,10 @@
 .g-bikes .mark .pic { width: 100%; height: 100%; }
 
 .g-bikes .rider { position: absolute; left: 4%; bottom: 20%; width: 72%; z-index: 3; pointer-events: none; }
-.g-bikes .pal { position: absolute; right: 2%; top: 2%; width: 40%; z-index: 2; pointer-events: none; opacity: .85; }
+.g-bikes .pal { position: absolute; right: 0; bottom: 20%; width: 34%; z-index: 2; pointer-events: none; opacity: .85; }
+.g-bikes [data-ground='hill'] .pal { bottom: 69%; }
+.g-bikes [data-ground='down'] .pal { bottom: 33%; }
+.g-bikes .tile:has(.pal) .rider { width: 64%; }
 .g-bikes .finish .pal { display: none; }
 .g-bikes .rider .pic, .g-bikes .rider svg, .g-bikes .pal .pic, .g-bikes .pal svg { width: 100%; height: auto; display: block; overflow: visible; }
 .g-bikes .riding .wheel { transform-box: fill-box; transform-origin: center; animation: bikes-spin 450ms linear infinite; }

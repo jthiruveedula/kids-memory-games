@@ -103,3 +103,17 @@ test('each jump picture on the places page is a machine from its own group', asy
   assert.ok(pairs.length);
   for (const [, family, id] of pairs) assert.equal(PLAYS.find(p => p.id === id)?.family, family, id);
 });
+
+test('a finished set is saved one level higher, up to the top the game itself goes to', async () => {
+  const { stepUp } = await import('../js/trip.js');
+  assert.equal(stepUp({}, 4), 5);
+  assert.equal(stepUp({}, 10), 10);
+  assert.equal(stepUp({ top: 16 }, 10), 11);
+  assert.equal(stepUp({ top: 16 }, 16), 16);
+  assert.equal(stepUp({ top: 2 }, 2), 2);
+  assert.match(read('js/trip.js'), /log\(\{ k: 'step', g: id, v: stepUp\(game, played\) \}\)/);
+});
+
+test('a tap on the speaker by the ages speaks even while sounds are off', () => {
+  assert.match(read('js/views/ages.js'), /audio\.say\(.*\{ asked: true \}\)/);
+});

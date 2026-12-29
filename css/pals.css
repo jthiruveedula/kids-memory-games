@@ -31,7 +31,7 @@
 /* The card takes its own row, so Pim's words keep their width. Short landscape stacks them already. */
 @media not all and (orientation: landscape) and (max-height: 460px) {
   .trip-view .bubble:has(> .goal) { flex-wrap: wrap; }
-  .trip-view .bubble:has(> .goal) .bubble-text { flex: 1 1 12rem; }
+  .trip-view .bubble:has(> .goal) .bubble-text { flex: 1 1 min(12rem, 60%); }
   .trip-view .bubble .goal ~ .hoard { flex: 1 1 0; min-width: 44px; justify-content: center; }
 }
 @media (orientation: landscape) and (max-height: 460px) {

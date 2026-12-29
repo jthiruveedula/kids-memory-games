@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { Scope } from '../js/engine/scope.js';
 import { AVATARS, Store } from '../js/engine/store.js';
 import { hold } from '../js/engine/dom.js';
+import { island } from '../js/views/island.js';
+import { GAMES } from '../js/games/index.js';
 import { AGES, agePicker, agesOf } from '../js/ages.js';
 import { firstVisit } from '../js/views/ages.js';
 import { who } from '../js/views/who.js';
@@ -119,6 +121,13 @@ test('while resting, a new player or a new age is not a way back in', t => {
   assert.ok(!view.named('New player') && !view.named('Change my age'));
 });
 
+test('the held More button on a baby home says in sight that it is held', t => {
+  const view = page(t), store = new Store(disk());
+  store.create({ name: 'Pip', avatar: AVATARS[0], size: 'two' });
+  island(view, new Scope(), { ...app(store), games: GAMES });
+  assert.equal(view.named('Hold for more, for grown-ups').text, 'Hold for more');
+});
+
 test('a held button also answers a switch or screen reader, but not a quick tap', t => {
   page(t);
   let n = 0;
@@ -127,4 +136,15 @@ test('a held button also answers a switch or screen reader, but not a quick tap'
   assert.equal(n, 0);
   b.fire('click', { detail: 0 });
   assert.equal(n, 1);
+});
+
+test('a grown-up is told about the hold, only where one is needed', t => {
+  for (const [size, hint] of [['two', 'Grown-ups: hold'], ['big', undefined]]) {
+    const view = page(t), store = new Store(disk());
+    store.create({ name: 'Pip', avatar: AVATARS[0], size });
+    who(view, new Scope(), app(store));
+    assert.equal(view.named('New player').attrs['aria-description'], hint);
+    assert.equal(view.named('Change my age').attrs['aria-description'], hint);
+    t.mock.timers.reset();
+  }
 });

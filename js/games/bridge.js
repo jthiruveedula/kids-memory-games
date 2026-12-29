@@ -90,7 +90,7 @@ function mount(ctx, puzzle) {
     return b;
   };
 
-  const eq = h('p', { class: 'br-eq', 'aria-live': 'polite' });
+  const eq = h('p', { class: ctx.level < 4 ? 'br-eq br-quiet' : 'br-eq', 'aria-live': 'polite' });
   const lift = button(scope, { class: 'icon-btn br-lift', 'aria-label': 'Lift the last plank' }, () => {
     if (!done && laid.length) take(laid.length - 1);
   }, pic('undo'));
@@ -111,7 +111,7 @@ function mount(ctx, puzzle) {
     tray.append(b);
     return b;
   });
-  const root = h('div', { class: 'g g-bridge' }, h('div', { class: 'br-top' }, eq, lift), scene, tray);
+  const root = h('div', { class: ctx.level === 0 ? 'g g-bridge br-little' : 'g g-bridge' }, h('div', { class: 'br-top' }, eq, lift), scene, tray);
   ctx.stage.append(root);
 
   const space = () => gap - laid.reduce((s, i) => s + planks[i], 0);

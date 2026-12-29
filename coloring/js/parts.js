@@ -39,7 +39,7 @@ export function preview(page) {
 }
 
 /** A page to choose. The picture is the button. */
-export function card(app, scope, page, { thumb = null, words = page.title, cls = '' } = {}) {
+export function card(app, scope, page, { thumb = null, words = page.pixels && page.tier === 2 ? `${page.title} · big` : page.title, cls = '' } = {}) {
   return button(scope, { class: `card ${cls}`, 'aria-label': words, 'data-page': page.id }, () => {
     app.audio.tap();
     app.say(page.say ?? page.title);

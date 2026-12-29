@@ -1,6 +1,6 @@
 # Architecture and module contract
 
-"The Whale Who Forgot": eight learning games on an island that grew on the back of Oona, an old whale who is
+"The Whale Who Forgot": eight story games and twenty-three small machines on an island that grew on the back of Oona, an old whale who is
 losing her memories. Pim the puffin guides the child. Finishing a trip to a place returns one piece of an
 illustrated memory; three pieces finish a page; eight pages finish the book.
 
@@ -128,19 +128,24 @@ The site keeps the warm storybook palette in `css/tokens.css`. Cream page and wh
 
 ## App shell
 `index.html`, `js/main.js` (hash router), `js/trip.js` (endless rounds, builds ctx), `js/today.js` (the day's three stops),
-`js/ages.js`, `js/views/{island,ages,places,book,who,rest,grownups}.js`, `css/base.css` (reset, shared classes, topbar, bubble),
-`css/island.css`, `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.
+`js/ages.js`, `js/views/{island,ages,places,garage,book,who,rest,grownups}.js`, `js/vehicle.js` (the child's ride),
+`js/goal.js` (picture goals), `js/island-pieces.js`, `js/touch.js` (taps the browser drops: a resting palm, a smeared
+finger), `css/base.css` (reset, shared classes, topbar, bubble), `css/garage.css`, `css/island.css`, `css/views.css`, `css/art.css`, `sw.js`, `manifest.webmanifest`.
 
 ## Landing: `js/views/island.js`, `css/island.css`
 On the first visit Oona is asleep and the page asks one thing: "How old are you?" (`js/views/ages.js`, with the six age
 groups in `js/ages.js`). One tap wakes her and opens the island. Nothing is saved before that tap, and nobody has to solve
 anything to choose a player or an age. The sum for grown-ups guards only settings and deleting.
 
-The island is the landing screen from then on. Oona's spout lifts a bubble that holds the next picture: that is Play. Her eye
-opens further with each stop. The three stops are shown small and in order. When a stop ends, the island returns, Oona says
-what comes next, and the next stop opens by itself after a few seconds. After the last stop nothing opens. Colouring (from
-age 4) and all the places are one tap away; `js/views/places.js` leaves out games marked for older children when a younger
-child is chosen.
+The island is the landing screen from then on, with three picture doors: Play (the next stop), Colour and the garage
+(`#/garage`). Oona's eye opens further as memory pieces come back. The three stops are shown small and in order. When a stop
+ends, the island returns, Oona says what comes next, and the next stop opens by itself after a few seconds. After the
+last stop nothing opens. The child's ride stands on a road in the scene, beside the pieces of games already played. For
+ages 2 and 3, "All the places" waits behind a "Hold for more" button, and so does changing the player.
+
+`js/views/places.js` leaves out games marked for older children when a younger child is chosen. Ages 2 and 3 get a grid
+of big pictures two across, cars first with Drive Home leading. From 8 a Puzzles shelf comes first and Oona's places
+last.
 
 ## Rounds: `js/trip.js`
 Rounds never run out and there is no results screen. The dots show the current set and start again when it is full. Play
@@ -154,8 +159,8 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Tools: A has Fill, Crayon, Stamp and Eraser. B and C have Fill (flat or a pattern), a brush (crayon, marker, watercolour, pencil, spray
   or neon, three widths) that also holds the stamps, More brushes, Eraser and colour mixing. `stamps.js` draws each stamp; for A every
   tap of Stamp brings the next of `EASY`.
-- Colour by number (`numbers.js`, `pixels.js`): 15 pixel pictures, each a grid of paint numbers. A has the 7 easy ones, B and C all
-  15. Pick a numbered pot and fill the matching spaces; there is a hint, zoom, and arrow keys with Enter. Page ids start
+- Colour by number (`numbers.js`, `pixels.js`): 19 pixel pictures, each a grid of paint numbers. A has the 8 easy ones, B and C all
+  19. Pick a numbered pot and fill the matching spaces; there is a hint, zoom, and arrow keys with Enter. Page ids start
   `pixel-`, and the shelf is `numbers`, also a way in from the start screen. Unfinished work is kept as the list of filled cells.
 - Styles: `coloring.css`, then `now.css` (this time of year), `share.css`, `studio.css`, `numbers.css` and `notebook.css`, the squared
   school-notebook look, which is loaded last and has no motion.
@@ -164,8 +169,13 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   year. `catalog.js` puts those in season on the "right now" shelf and keeps the others off the daily and mixed picks. A theme's own
   shelf still has them all year.
 - Page drawings by theme: `pages-autumn.js`, `pages-winter.js`, `pages-spring.js`, `pages-summer.js`, `pages-wonders.js`,
-  `pages-cars.js`, `pages-garage.js` (made-up car badges and things around cars), `pages-shapes.js` (pictures built from simple shapes)
+  `pages-cars.js`, `pages-garage.js` (made-up car badges and things around cars), `pages-bikes.js`, `pages-shapes.js` (pictures built from simple shapes)
   and the animals: `pages-farm.js`, `pages-safari.js`, `pages-woods.js`, `pages-ocean.js` and `pages-birds.js`. Birds have a shelf of their own.
+- Build a car or bike (`build.js`, route `build/car` or `build/bike`, offered on the Cars, Bikes and Vehicles shelves):
+  a body, a set of wheels and one extra. `pages-rig.js` draws it, and the choices are letters inside the page's id, so a
+  built page is kept like any other. It starts from the child's ride when that is the same sort of vehicle.
+- After Finished on a drawn page whose kind has `wheels` (built vehicles, most bike pages, some car pages), `drive.js` cuts the painted vehicle from the picture and drives it along a
+  road, using the wheel layers named in the page's lines. Reduced motion gets a still version.
 - Tiles show a page already coloured (`preview` in `parts.js`). Beside the paper a small coloured picture stays to copy from: B and C
   hold it to see the whole page coloured that way, A taps it and taps again. Blank, puzzle and photo pages have none.
 - Drawn pages come from a seed: `pen.js` (the pen and paper size), `cuttings.js` (shared outlines), `food.js`, `plates.js`. Every shape is
@@ -192,10 +202,13 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 
 ## Level and practice rules: `js/engine/keeper.js`
 - `SPAN` gives each age the range its games start in. Ages 2 and 3, and games marked `free`, stay in that range.
-- From age 4 a game climbs. Rounds rise inside a set (`riseOf`), and each finished set begins one level higher next time
-  (`baseOf`), up to four levels past the age's own range (`reachOf`). Levels normally end at 10; a game with `top: 16`
-  goes on to 16 for ages 12 and up. Only finishing counts: mistakes and hints are never
-  written down, and a level never drops by itself. After a set the child picks "Keep going", "Easier ones" or another place.
+- From age 4 a game climbs; `free` games do not. The reach (`reachOf`) is the highest level any round uses: the top of
+  the age's range plus four (plus six for 11 and up), never past the game's `top` (10 when unset). So ages 4 to 5 reach
+  level 7, 6 to 7 reach 9, and 8 and up reach 10. A game with `top: 16` (`crab`, `jam`, `road`) reaches 11 at ages 8 to
+  10 and 16 from 11.
+- A set begins at `baseOf`, at most two levels under the reach, and rises inside the set (`riseOf`). Each finished set
+  begins the next one level higher. Only finishing counts: mistakes and hints are never written down, and a level never
+  drops by itself. After a set the child picks "Keep going", "Easier ones" or another place.
 - Practice items return after 1, 3, 7 and 16 days, counted as due 10 hours early so that "tomorrow" means next morning.
 
 ## The child's ride: `js/vehicle.js`
@@ -204,10 +217,13 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   child picked it, and `store.setRide(ride)` saves it.
 - `rideArt(ride, { view: 'side' | 'top' })` returns an SVG group in a box of 100 by 60 (side, facing right, tyres on y = 60) or 60 by 90
   (top, facing up). `rideSvg` wraps it in its own `<svg>`. Each side wheel is a `.ride-wheel` group.
+- It is built in `js/views/garage.js`, travels in the backup code, and is drawn on the island and the garage door.
 - Games read it from `ctx.ride`. The ride never changes a puzzle: `make` and `verify` do not see it.
 
 ## Goal card: `ctx.goal`
-- `ctx.goal([svg, svg, ...])` shows what to do as one to four pictures, without words. Optional: call it as `ctx.goal?.(...)` during `mount`.
+- `ctx.goal([svg, svg, ...])` shows what to do as one to four pictures, without words. Each is a whole `<svg>` or a name
+  from `js/art.js`; `js/goal.js` draws the card, and tapping it says the goal again. Optional: call it as
+  `ctx.goal?.(...)` during `mount`.
 
 ## Island pieces: `js/island-pieces.js`
 - `pieceFor(gameId)` returns `{ kind, slot, svg }`, the thing that game adds to the island. Every game has one.

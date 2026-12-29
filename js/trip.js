@@ -28,6 +28,8 @@ export const PRAISE = {
   jam: 'The way is clear!', road: 'The road is whole!', race: 'What a race!', bikes: 'What a ride!', parade: 'What a parade!',
   garage: 'All parked!', fix: 'Good as new!', drive: 'You got home!',
 };
+// Where a finished set leaves a game: one higher, as far as the game goes.
+export const stepUp = (game, played) => Math.min(game.top ?? 10, played + 1);
 // Rounds seen lately, per game, kept for this tab so a reload does not bring them straight back.
 const LATELY = 12;
 const TRIES = 8;
@@ -384,7 +386,7 @@ export function trip(view, scope, app, game, stop = null) {
         keep(last ? 0 : k + 1);
         if (last) {
           log({ k: 'trip', g: id });
-          if (climbs(store.state.size, game)) log({ k: 'step', g: id, v: Math.min(10, played + 1) });
+          if (climbs(store.state.size, game)) log({ k: 'step', g: id, v: stepUp(game, played) });
           app.trips++;
           if (stop && !test) beat(player, stop.day, stop.n, undefined, stop.chapter);
         }

@@ -243,7 +243,7 @@ function words(p, row, lane, t) {
 
 function ask(p) {
   if (p.goal === 'go') return 'Tap the car to go.';
-  if (p.goal === 'finish') return p.level === 1 ? 'Tap a lane to steer round the puddles.' : 'Tap a lane to dodge puddles and cones.';
+  if (p.goal === 'finish') return p.level === 1 ? 'Tap a lane to miss the puddles. Reach the flag.' : 'Tap lanes to miss puddles and cones. Reach the flag.';
   if (p.goal === 'stars') return p.level === 3 ? 'Tap a lane to collect every star.' : 'Tap lanes to get all stars. Dodge the cars.';
   if (p.goal === 'flags') return 'Tap lanes to drive through flags in order.';
   if (p.goal === 'gates') return 'Tap the lane with the sign’s next shape.';

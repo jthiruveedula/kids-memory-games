@@ -328,6 +328,20 @@ function tileArt(m, { fixed, bridge }) {
 const openWords = m => SIDES.map((s, k) => (m & s ? ['top', 'right', 'bottom', 'left'][k] : '')).filter(Boolean).join(' and ');
 const NAMES = { [I]: 'Straight road', [L]: 'Bend', [T]: 'Three-way road', [X]: 'Crossroads' };
 
+// The first thing said on a board: what to tap and what winning is, in 60 characters or fewer.
+export function goalLine(p, level, first = false) {
+  if (p.ordered) {
+    if (level === 11) return 'Tap roads. Visit stop 1, then stop 2, then home.';
+    if (level === 12) return 'Tap roads round the mud. Go 1, 2, then home.';
+    return level === 13 ? 'Tap roads. Now three stops: 1, 2, 3, then home.' : `Tap roads. Go ${p.stops.length === 3 ? '1, 2, 3' : '1, 2'}, round the mud, then home.`;
+  }
+  if (p.cars.length > 1) return 'Tap roads to get both cars home. Keep them apart.';
+  const names = p.stops.map(s => (s.kind === 'friend' ? 'your friend' : `the ${s.kind === 'pump' ? 'pump' : 'shop'}`));
+  if (names.length) return `Tap roads. Go by ${names.join(' and ')}, then home.`;
+  if (p.water.length) return 'Tap roads to turn. Cross the bridge to get home.';
+  return first || level < 2 ? 'Tap the road to turn it. Get Pip home!' : 'Tap the roads to turn them. Get Pip home.';
+}
+
 export default {
   id: 'road',
   title: 'The Road Home',
@@ -444,17 +458,8 @@ export default {
     };
     best = light();
 
-    const names = p.stops.map(s => (s.kind === 'friend' ? 'your friend' : `the ${s.kind === 'pump' ? 'pump' : 'shop'}`));
     if (p.ordered) ctx.goal?.([...p.stops.map(s => stopArt(s.kind, p.pal)), frame(house(0), 100, 100)]);
-    const last = p.stops.length === 3 ? '1, 2, 3' : '1, 2';
-    ctx.tell(p.ordered ? (ctx.level === 11 ? 'Visit stop 1, then stop 2, then go home.'
-      : ctx.level === 12 ? 'Cars cannot cross mud. Go 1, 2, then home.'
-        : ctx.level === 13 ? 'Now three stops. Go 1, 2, 3, then home.'
-          : `Visit ${last} in turn, round the mud, then home.`)
-      : two ? 'Tap roads to get both cars home. Keep them apart.'
-      : names.length ? `Tap roads to turn. Go by ${names.join(' and ')}, then home.`
-        : p.water.length ? 'Tap roads to turn. Cross the bridge to get home.'
-          : ctx.first || ctx.level < 2 ? 'Tap the road to turn it. Get Pip home!' : 'Tap the roads to turn them. Get Pip home.');
+    ctx.tell(goalLine(p, ctx.level, ctx.first));
 
     // The first piece, along a way that still works, which is not yet lying right.
     const wanted = () => {

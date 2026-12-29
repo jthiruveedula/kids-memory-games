@@ -44,8 +44,9 @@ export function hello(app, scope) {
       button(scope, { class: 'card' }, go('Pick a page!', () => 'pick'), h('span', { class: 'fan', 'aria-hidden': 'true' }, peeks(app, today.id)), h('span', { class: 'card-name' }, 'Pick a page')),
       button(scope, { class: 'card' }, go('Your own page!', () => `page/${blankId(Math.random() * 1e6)}`), draw(PAD, 'pad'), h('span', { class: 'card-name' }, 'Blank page'))));
   const pegs = button(scope, { class: 'pegs' }, go('My pictures!', () => 'gallery'), icon('frame'), h('span', {}, 'My Pictures'));
-  const byNumber = button(scope, { class: 'pegs numbers' }, go('Colour by number!', () => 'pick/numbers'),
-    preview(app.catalog.page(pixelIds(band)[0])), h('span', {}, 'Colour by number'));
+  const byWhat = band === 'A' ? 'Match the colours' : 'Colour by number';
+  const byNumber = button(scope, { class: 'pegs numbers' }, go(`${byWhat}!`, () => 'pick/numbers'),
+    preview(app.catalog.page(pixelIds(band)[0])), h('span', {}, byWhat));
   el.append(h('div', { class: 'line-up' }, byNumber, pegs));
   return {
     el, title: 'Hello',

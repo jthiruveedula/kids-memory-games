@@ -143,6 +143,7 @@ function roadster(g, rng, big, fine, body) {
   flat(red, g, 196, 402, 44, 30, 9);
   tube(grey, g, 778, 372, 736, 300, 24); tube(coal, g, 736, 300, 668, 292, 32);
   form(body, g, p => { p.moveTo(770, 362); p.quadraticCurveTo(810, 290, 872, 340); p.quadraticCurveTo(866, 420, 786, 420); });
+  for (const x of [310, 890]) fill(trim, g, x, 625, 30);   // a clean cap over the tube ends
   lamp(g, 866, 374, 38);
   if (!big) { tube(grey, g, 752, 318, 790, 240, 13); fill(pale, g, 800, 224, 34, 24, -0.4); }
   if (fine) { star(snow, g, 625, 405, 22); fill(sun, g, 330, 462, 20, 12, 0.35); }
@@ -167,6 +168,7 @@ function dirtbike(g, rng, big, fine) {
   tube(grey, g, 650, 600, 440, 560, 28); tube(grey, g, 440, 560, 220, 440, big ? 52 : 44);
   tube(grey, g, 770, 320, 900, 620, big ? 44 : 34);
   if (!big) tube(trim, g, 840, 481, 896, 610, 46);
+  for (const x of [305, 900]) fill(trim, g, x, 620, 30);
   // high mudguards, tank, seat and number boards
   form(body, g, p => { p.moveTo(790, 420); p.quadraticCurveTo(900, 390, 1070, 450); p.quadraticCurveTo(920, 440, 815, 470); });
   form(body, g, p => { p.moveTo(470, 440); p.lineTo(150, 355); p.quadraticCurveTo(200, 440, 440, 505); });

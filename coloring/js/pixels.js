@@ -397,6 +397,61 @@ export const PIXELS = [
       '66444466644446664444666',
     ],
   },
+  {
+    id: 'pixel-quilt', title: 'Patchwork quilt', say: 'A cosy quilt made of many patches.', easy: false,
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#9ccc65', name: 'light green' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#fb8c00', name: 'orange' }],
+    rows: [
+      '#####################',
+      '#1111#2222#3333#1111#',
+      '#1441#2222#3553#1111#',
+      '#1441#2222#3553#1111#',
+      '#1111#2222#3333#1111#',
+      '#####################',
+      '#3333#1111#2222#3333#',
+      '#3333#1441#2222#3553#',
+      '#3333#1441#2222#3553#',
+      '#3333#1111#2222#3333#',
+      '#####################',
+      '#2222#3333#1111#2222#',
+      '#2662#3333#1441#2222#',
+      '#2662#3333#1441#2222#',
+      '#2222#3333#1111#2222#',
+      '#####################',
+      '#1111#2222#3333#1111#',
+      '#1111#2662#3333#1441#',
+      '#1111#2662#3333#1441#',
+      '#1111#2222#3333#1111#',
+      '#####################',
+    ],
+  },
+  {
+    id: 'pixel-street', title: 'Our street', say: 'Three houses in a row on a sunny day.', easy: false,
+    paints: [{ hex: '#81d4fa', name: 'sky blue' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#e53935', name: 'red' }, { hex: '#7cb342', name: 'green' }, { hex: '#8d6e63', name: 'brown' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#f06292', name: 'pink' }],
+    rows: [
+      '111111111111111111111111',
+      '112221111111111111177711',
+      '112221111177777711177711',
+      '112221111177777711111111',
+      '111111111111111111111111',
+      '111111111111111111111111',
+      '111331111115511111133111',
+      '113333111155551111333311',
+      '133333311555555113333331',
+      '133333311555555113333331',
+      '122222211333333115555551',
+      '127711211377113115771151',
+      '127711211377113115771151',
+      '122222211333333115555551',
+      '122662211336633115566551',
+      '122662211336633115566551',
+      '122662211336633115566551',
+      '444444444444444444444444',
+      '444444444444444444444444',
+      '666666666666666666666666',
+      '622662266226622662266226',
+      '666666666666666666666666',
+    ],
+  },
 ];
 
 const DARK = '#2b2a33';
@@ -417,7 +472,10 @@ export function pixelPage(id) {
 export function pixelIds(band) {
   const easy = PIXELS.filter((p) => p.easy);
   const rest = band === 'A' ? [] : PIXELS.filter((p) => !p.easy);
-  return [...easy, ...rest].map((p) => p.id);
+  const shelf = [...easy, ...rest];
+  // The oldest meet the pictures with the most to do first.
+  if (band === 'C') shelf.sort((a, b) => regions(b).list.length - regions(a).list.length);
+  return shelf.map((p) => p.id);
 }
 
 const found = new WeakMap();
@@ -500,7 +558,7 @@ export function numeralSize(size, s, digits = 1, max = Infinity) {
 }
 
 // size is pixels per cell. done is null for fully coloured, or a Set of filled region indexes.
-export function drawPixels(g, picture, { size, done = null, max }) {
+export function drawPixels(g, picture, { size, done = null, max, dots = false }) {
   const { cols, rows, at, list } = regions(picture);
   g.fillStyle = '#ffffff';
   g.fillRect(0, 0, cols * size, rows * size);
@@ -535,6 +593,17 @@ export function drawPixels(g, picture, { size, done = null, max }) {
   g.textBaseline = 'middle';
   list.forEach(({ paint, spot }, n) => {
     if (done.has(n)) return;
+    // For players who do not read numerals yet, a dot of the paint stands in for its number.
+    if (dots) {
+      g.beginPath();
+      g.arc(spot.x * size, spot.y * size, Math.min(size * Math.min(spot.s, 3) * 0.32, (max ?? Infinity) / 2), 0, Math.PI * 2);
+      g.fillStyle = picture.paints[paint].hex;
+      g.fill();
+      g.lineWidth = line;
+      g.strokeStyle = DARK;
+      g.stroke();
+      return;
+    }
     const text = String(paint + 1);
     const px = numeralSize(size, spot.s, text.length, max);
     g.font = `bold ${px}px system-ui, sans-serif`;

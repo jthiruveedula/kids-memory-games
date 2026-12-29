@@ -12,8 +12,8 @@ const HARD = ('island anchor voyage pebble rocket castle silver meadow garden wi
   'mushroom treasure mountain dinosaur umbrella sandwich triangle elephant starfish birthday').split(' ');
 const LENGTHS = [[3], [3], [3, 4], [4], [4], [4, 5], [5, 6], [6, 7], [7, 8], [7, 8]];
 const wordsFor = level => level >= 8 ? HARD : WORDS;
-const EXTRA = [1, 2, 2, 3, 4, 4, 4, 4, 4, 5];
-// Level 0 has no spare letters: only the word's own, to put in order.
+const EXTRA = [0, 2, 2, 3, 4, 4, 4, 4, 4, 5];
+// The first levels have no spare letters: only the word's own, to put in order.
 const extraFor = level => level === 0 ? 0 : at(EXTRA, level);
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
 

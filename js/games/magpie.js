@@ -1,6 +1,6 @@
 import { h, pic, button, nudge, fit } from '../engine/dom.js';
 import { int, one, shuffle, at } from '../engine/random.js';
-import { line } from '../goal.js';
+import { scene } from '../goal.js';
 
 // Per level: objects on the shelf, how many the magpie takes, and the tray's decoys:
 // objects never shown, and objects that are still on the shelf.
@@ -78,8 +78,10 @@ export default {
     ctx.tell(level === 0 ? 'Remember these. Some will hide!'
       : ctx.first ? 'Remember these. Some will hide! Then tap Ready.' : 'Remember these. Some will hide! Tap Ready.');
     // Look, then which one is gone. Only the first few things fit on the card.
-    const few = objects.slice(0, 3);
-    ctx.goal?.(['eye', line(few), line(few, 1)]);
+    // Plain dots, never the shelf's own things: a named gap would give away, or contradict, what is hidden.
+    const dots = hole => scene(240, [0, 1, 2].map(i => `<circle cx="${40 + 80 * i}" cy="50" r="28" ${i === hole
+      ? 'fill="none" class="s-navy" stroke-width="7" stroke-dasharray="12 10"' : 'class="f-amber"'}/>`).join(''));
+    ctx.goal?.(['eye', dots(), dots(1)]);
 
     // Which gap each missing thing goes back into.
     const owner = new Map();

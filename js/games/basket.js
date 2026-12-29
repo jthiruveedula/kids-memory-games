@@ -215,7 +215,9 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'basket', () => {
-      if (level >= 3) return { food: one(rng, FRUIT), sum: express(rng, level, amountFor(level, rng)) };
+      // Level 3 is met by four year olds in their first set: a small number to make, sums from level 4.
+      if (level === 3) return { food: one(rng, FRUIT), sum: { f: 'n', a: int(rng, 3, 9) } };
+      if (level > 3) return { food: one(rng, FRUIT), sum: express(rng, level, amountFor(level, rng)) };
       const supply = SUPPLY[level];
       return {
         food: one(rng, FRUIT), want: int(rng, 1, level < 1 ? 2 : 3), supply,
@@ -323,7 +325,8 @@ function fill(ctx, { food, sum }) {
   const q = say(sum);
   // The top sum is too long to say in words on a short screen: the card shows it.
   const ask = ctx.level >= 10 ? 'Work out the card. Tap crates, then the tick.'
-    : `${q[0].toUpperCase()}${q.slice(1)}? Tap crates, then the tick.`;
+    : sum.f === 'n' ? `Make ${q}. Tap crates, then the tick.`
+      : `${q[0].toUpperCase()}${q.slice(1)}? Tap crates, then the tick.`;
   ctx.tell(ask);
   ctx.goal?.([food, elephant(), 'check']);
   hints(ctx, () => {

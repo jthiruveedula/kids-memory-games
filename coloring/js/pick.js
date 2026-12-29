@@ -140,11 +140,12 @@ export function pick(app, scope, only) {
     keptBox.hidden = !own.length;
   }
   if (only === 'numbers') {
+    const byWhat = band === 'A' ? 'Match the colours' : 'Colour by number';
     const el = h('main', { class: 'screen pick' },
-      h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Colour by number')),
+      h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, byWhat)),
       going,
       h('div', { class: 'shelf' }, fresh(roll, band, { theme: 'numbers' }).map(id => tile(meta(id)))));
-    return { el, title: 'Colour by number', ready: showGoing };
+    return { el, title: byWhat, ready: showGoing };
   }
   const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Kinds of page' });
   // Each chip is a picture and its word, so neither has to be read alone.
@@ -158,7 +159,7 @@ export function pick(app, scope, only) {
   }, art, h('span', { class: 'tab-word', 'aria-hidden': 'true' }, say));
   const stocked = THEMES.filter(t => (band !== 'A' || t.few || t.id === 'seasons' || t.id === 'festivals')
     && (starters.some(p => themesOf(p).includes(t.id)) || fresh(1, band, { theme: t.id, spooky, n: 1 }).length));
-  tabs.append(tab(null, 'All', icon('pages')), ...stocked.map(t => tab(t.id, t.say, t.ride ? draw(rideSvg(t.ride)) : pic(t.art))));
+  tabs.append(tab(null, 'All', icon('pages')), ...stocked.map(t => tab(t.id, t.id === 'numbers' && band === 'A' ? 'Colours' : t.say, t.ride ? draw(rideSvg(t.ride)) : pic(t.art))));
 
   const today = meta(todaysPage(dayOf(), band, starters, spooky));
   const surprise = button(scope, { class: 'card surprise', 'aria-label': 'Surprise me!' }, () => {

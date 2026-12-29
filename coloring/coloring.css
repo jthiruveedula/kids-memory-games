@@ -141,6 +141,8 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .paper > .lost { position: absolute; inset: 0; }
 .lost > .pic { width: 96px; height: 96px; }
 @media (max-width: 359px) { .spare { display: none; } .mixing { --gap: 2px; } .sum { width: 10px; text-align: center; } }
+/* Short phones held upright: the tools sit closer together so that the paper gets the height. */
+@media (max-height: 600px) and (orientation: portrait) { .painting { --gap: 4px; gap: var(--s-1); } }
 @media (min-width: 480px) and (orientation: portrait) { .bar .hand { display: grid; } .painting .idle-hand { display: none; } }
 @media (min-width: 700px) and (orientation: portrait) {
   .painting { --big: 88px; --gap: 12px; padding: var(--s-3); }

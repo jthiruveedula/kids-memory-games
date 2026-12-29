@@ -36,7 +36,7 @@
 .stop { display: grid; justify-items: center; gap: var(--s-1); width: 100%; padding: 0; border: 0; border-radius: var(--r-m); background: none; color: var(--c-ink); font: inherit; font-size: var(--t-s); font-weight: 700; line-height: 1.15; cursor: pointer; }
 .stop:active { translate: 0 3px; }
 .stop-name { min-width: 0; max-width: 100%; overflow-wrap: break-word; text-align: center; }
-.stone { position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border: 5px solid var(--c-paper); border-radius: 50%; background: var(--c-paper-2); cursor: pointer; }
+:where(.stop) .stone { position: relative; display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border: 5px solid var(--c-paper); border-radius: 50%; background: var(--c-paper-2); cursor: pointer; }
 .stone-art { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; }
 .stone-art svg { width: 86%; height: 86%; }
 .lineup .here .stone { border-color: var(--c-action); }
@@ -154,7 +154,7 @@
 @media (max-height: 620px) {
   .island-view { gap: var(--s-2); }
   .oona-says { font-size: var(--t-s); }
-  .stone { width: 60px; height: 60px; }
+  :where(.stop) .stone { width: 60px; height: 60px; }
   .door-art { height: clamp(68px, 12vh, 120px); }
   .door-word { min-height: 48px; }
   .go-art { width: clamp(84px, 14vh, 150px); }
@@ -296,3 +296,43 @@
   .island-view .stop { gap: 0; font-size: 0.8rem; }
   .island-view .stop-name { margin-top: 4px; }
 }
+
+/* The puffin perches on the stone's shoulder, clear of the door above it. */
+.island-view .stone .pim { top: -20px; width: 38px; height: 38px; margin-left: 8px; }
+
+/* A sail is never much taller than it is wide, so its picture fills it. */
+@media (min-height: 741px) and (max-width: 560px) { .island-view .door-art { height: clamp(96px, min(26vh, 42vw), 220px); } }
+@media (min-height: 601px) and (max-height: 740px) and (min-width: 900px) { .island-view .door-art { height: 15vh; } }
+
+/* A phone on its side: the whole whale in the half the boats leave free. */
+@media (max-height: 520px) and (min-width: 560px) { .island-view .home-scene svg { width: 56%; }
+  /* Under four the four round buttons are 72px: give their side room to stay on one row. */
+  .island-view.baby { grid-template-columns: minmax(302px, 1fr) minmax(0, 1fr); }
+  .who-view.who-home .home-scene { flex: 1 1 0; min-height: 90px; } }
+
+/* ---- Who is playing: the faces on the sky, the island on the sea below. ---- */
+.who-view { position: relative; isolation: isolate; display: flex; flex-direction: column; overflow-x: clip; }
+.who-view .home-scene { display: none; }
+.who-view.who-home { background: linear-gradient(var(--sky-top), var(--sky-low)); }
+.who-view.who-home .home-scene { display: block; position: relative; flex: 1 0 180px; width: 100%; height: auto; min-height: 180px; }
+.who-view.who-home .topbar h1 { flex: 1; min-width: 0; margin: 0; padding-right: 64px; text-align: center; color: var(--c-on-action); text-shadow: 0 2px 0 var(--a-ink), 0 0 8px var(--a-ink); }
+.who-view.who-home .player { min-width: 9rem; border: 4px solid var(--a-ink); box-shadow: 0 6px 0 var(--a-ink); }
+.who-view.who-home .player[aria-pressed="true"] { box-shadow: 0 0 0 5px var(--c-action), 0 6px 0 5px var(--a-ink); }
+.who-view.who-home .player .pic { width: 96px; height: 96px; }
+.who-view.who-home .new-player { border-style: dashed; box-shadow: none; }
+.who-view.who-home .plus { width: 96px; height: 96px; }
+.who-view.who-home .btn.quiet { background: var(--c-paper); }
+@media (max-width: 420px), (max-height: 520px) {
+  .who-view.who-home .player { min-width: 7rem; }
+  .who-view.who-home :is(.player .pic, .plus) { width: 72px; height: 72px; }
+}
+
+/* Under four, the little finds are full-size targets too. */
+.island-view.baby .find { min-width: 72px; min-height: 72px; }
+
+/* No room for the cloud and the rock one above the other (large text), so the rock stays. */
+.island-view .finds { container-type: size; }
+@container (max-height: 100px) { .find-sky { display: none; } }
+
+/* Large text grows the words as far as their boat and their stone have room for. */
+@media (max-width: 420px) { .island-view .door .door-word { font-size: min(var(--t-l), 6.4vw); } .island-view .stop-name { font-size: min(var(--t-s), 5.4vw); } }

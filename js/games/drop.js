@@ -68,12 +68,12 @@ const TREE = land(270)
   + '<path d="M4 120V62L46 28l42 34v58Z" class="f-sand"/><path d="M-4 66 46 18l50 48Z" class="f-moss"/>'
   + '<rect x="33" y="80" width="26" height="40" rx="13" class="f-wood"/>';
 const SLOTS = [90, 132, 174, 216, 258];
-// The waiting thing is big; once down it shrinks into its own place in the row.
-const FALL = 170, GROUND = 270, SMALL = 0.4;
+// The waiting thing is easy to see; once down it shrinks only a little, into its own place in the row.
+const FALL = 170, GROUND = 270, SMALL = 0.65;
 const PAIR = [135, 245]; // Side by side on the branch, so one tap shows which lands first.
-const ITEM = { ball: { art: BALL, k: 3.2, foot: 51 }, boat: { art: BOAT, k: 2.4, foot: 26 } };
+const ITEM = { ball: { art: BALL, k: 2, foot: 32 }, boat: { art: BOAT, k: 1.5, foot: 17 } };
 const STONE = '<path d="M-18 8Q-20 -12 -2 -15Q18 -14 19 4Q14 15 0 14Q-14 16 -18 8Z" class="f-stone s-ink" stroke-width="2"/>';
-ITEM.stone = { art: STONE, k: 2.8, foot: 40 };
+ITEM.stone = { art: STONE, k: 1.7, foot: 24 };
 const HEAVY = ['ball', 'stone'];
 // A push or a height is energy: a smooth square takes one, a rough one two, and what is left over is not enough.
 export function rolled(from, energy, rough, max) {
@@ -383,19 +383,19 @@ export default {
     let guess = null;
     const guesses = ctx.level ? [drops[0].kind, drops[1].kind].map(kind => button(scope,
       { class: 'pick', 'aria-label': `The ${CALLED[kind]} lands first` }, () => { if (!busy && !next) { guess = kind; drop(); } },
-      draw(frame(at(kind, 60, 60), 120, 120)))) : [];
+      draw(frame(at(kind, 60, 60, 1.5), 120, 120)))) : [];
     const row = guesses.length ? h('div', { class: 'row' }, guesses) : null;
     ctx.stage.append(h('div', { class: 'g g-drop' }, tree, row));
     const top = kind => 130 - ITEM[kind].foot;
     // The pair due at i: two side by side, or the last one alone in the middle.
     const from = i => (i - i % 2 + 1 < drops.length ? PAIR[i % 2] : FALL);
     drops.forEach((d, i) => rest(el(i), from(i), top(d.kind)));
-    ctx.tell(ctx.level ? 'Which lands first? Tap it, or tap the tree.' : 'Tap the tree. Watch them fall!');
+    ctx.tell(ctx.level ? 'Which lands first? Tap one below.' : 'Tap the tree. Watch them fall!');
     // Tap, and down they come to the grass.
     const grass = '<path class="f-leaf" d="M0 80H160V100H0Z"/>';
     ctx.goal?.(['paw',
-      scene(160, `${at(drops[0].kind, 30, 36, 0.45)}${at(drops[1].kind, 130, 36, 0.45)}<path class="s-navy" fill="none" stroke-width="7" stroke-linecap="round" d="M80 22V74M64 60L80 76L96 60"/>`),
-      scene(160, `${grass}${drops.slice(0, 2).map((d, i) => at(d.kind, 40 + 80 * i, 80 - ITEM[d.kind].foot * 0.45, 0.45)).join('')}`)]);
+      scene(160, `${at(drops[0].kind, 30, 36, 0.7)}${at(drops[1].kind, 130, 36, 0.7)}<path class="s-navy" fill="none" stroke-width="7" stroke-linecap="round" d="M80 22V74M64 60L80 76L96 60"/>`),
+      scene(160, `${grass}${drops.slice(0, 2).map((d, i) => at(d.kind, 40 + 80 * i, 80 - ITEM[d.kind].foot * 0.7, 0.7)).join('')}`)]);
     const hint = () => { point(scope, face(next)); return tree; };
     ctx.guide(hint);
 

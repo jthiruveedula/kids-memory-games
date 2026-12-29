@@ -26,6 +26,8 @@
 }
 .shop-tab { width: 56px; height: 56px; }
 .shop-tabs { gap: var(--s-1); }
+/* Five 72px tabs still share one row on a 390px phone. */
+html.baby .shop-tabs { gap: 2px; }
 .shop-tab[aria-pressed='true'] { border: 3px solid var(--c-ink); background: var(--c-paper-2); box-shadow: 0 4px 0 var(--k-amber-deep); }
 .shop-tab .pic, .shop-face .pic, .shop-tab .art, .shop-face .art { display: block; width: 100%; height: 100%; min-height: 0; }
 .shop-panels { width: 100%; min-height: 10rem; display: flex; align-items: center; }
@@ -53,6 +55,8 @@
 }
 @media (max-height: 420px) {
   .shop-panels { min-height: 0; flex: 1; }
+  /* Two rows of colours and the go button all have to fit. */
+  .shop-bench, .shop-choices { gap: var(--s-1); }
   .shop-tab { width: 56px; height: 56px; }
   .shop-choice, .shop-colour .shop-choice { width: 76px; height: 60px; }
   .shop-go { min-height: 56px; }

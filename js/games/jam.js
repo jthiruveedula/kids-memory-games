@@ -454,7 +454,7 @@ function mountSlide(ctx, puzzle) {
     });
   }
   place();
-  ctx.tell(walls.length ? 'Flower boxes stay put. Move cars to free Pip.' : 'Tap a car, then its new spot. Free red Pip.');
+  ctx.tell('Tap a car, then a spot. Get red Pip out by the arrow.');
   guide();
 }
 

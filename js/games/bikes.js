@@ -174,7 +174,7 @@ const PUFFS = frame('<circle cx="18" cy="70" r="12" class="f-foam s-ink" stroke-
 const BANNER = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M10 70V14M90 70V14', 's-ink', 5)
   + '<rect x="10" y="10" width="80" height="22" class="f-foam s-ink" stroke-width="3"/>'
   + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${10 + i * 10}" y="${i % 2 ? 21 : 10}" width="10" height="11" class="f-ink"/>`).join('')
-  + `<g transform="translate(14 38) scale(.55)">${riderSvg('f-sea')}</g><g transform="translate(52 40) scale(.52)">${riderSvg('f-plum')}</g>`;
+  + `<g transform="translate(14 38) scale(.55)">${riderSvg(cleanRide({ kind: 'bike', colour: 1 }), 'f-sun')}</g><g transform="translate(52 40) scale(.52)">${riderSvg(cleanRide({ kind: 'bike', colour: 4 }), 'f-sun')}</g>`;
 const START = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M88 70V30', 's-ink', 4) + solid('M88 30L62 38 88 46Z', 'f-leaf');
 const ICON = {
   hop: GROUND + solid('M40 56h20a7 8 0 0 1 0 16H40Z', 'f-wood') + stroke('M16 62Q50 2 84 58M84 58l-13-6M84 58l1-15', 's-ink', 6),
@@ -255,7 +255,7 @@ export default {
 
     const bike = bikeOf(ctx.ride);
     const rider = h('span', { class: 'rider', role: 'img', 'aria-label': 'You, on your bike' }, draw(riderArt(bike)));
-    const pal = h('span', { class: 'pal' }, draw(riderArt({ kind: 'bike', body: 1, colour: bike.colour === 1 ? 3 : 1, wheels: 0, flag: 0 }, 'f-foam')));
+    const pal = h('span', { class: 'pal' }, draw(riderArt({ kind: 'bike', body: 0, colour: bike.colour === 1 ? 3 : 1, wheels: 0, flag: 0 }, 'f-foam')));
     const act = (cls, label, pictureId, fn, word = label) => button(scope, { class: `act ${cls}`, 'aria-label': label }, fn,
       draw(pictureId === 'ride' ? riderArt(bike) : icon(pictureId)), ctx.level ? h('span', { class: 'word' }, word) : null);
 
@@ -317,6 +317,7 @@ export default {
       startTile = h('div', { class: 'tile', role: 'img', 'aria-label': 'Start' }, draw(frame(START, 100, 90)));
       p.track.forEach((k, i) => {
         tiles[i] = h('div', { class: 'tile', role: 'img', 'aria-label': `Stretch ${i + 1}: ${KINDS[k].name}` }, draw(tileArt(k)));
+        tiles[i].setAttribute('data-ground', k); // the other rider stands on this tile's own ground
         if (planning) tiles[i].append(marks[i] = h('span', { class: 'mark', 'aria-hidden': 'true' }));
       });
       finishTile = h('div', { class: 'tile finish', role: 'img', 'aria-label': 'Finish banner, with your friends' }, draw(frame(BANNER, 100, 90)));
@@ -582,7 +583,7 @@ export default {
         : p.moves?.length === 2 ? 'Tap Hop for logs. Tap Low gear for hills.'
           : 'Tap the button for what is ahead. Brake for bends and downhills.',
       plan: p.max === 1 ? `Tap one move for each stretch, then Go.${level > 5 ? ' Brake is for bends too.' : ''}`
-        : p.max === 2 ? 'Lay your moves, then tap Go. Again means twice.' : 'Lay your moves, then tap Go. Again adds one more.',
+        : p.max === 2 ? 'Lay moves, tap Go. Again does the last card twice.' : 'Lay moves, tap Go. Again repeats the last card.',
       energy: `Tap one path at each fork, then Go. Bring ${p.need} stars.`,
     }[p.mode]);
 

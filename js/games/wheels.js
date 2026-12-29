@@ -107,7 +107,7 @@ function compose(rng, level) {
     throw new Error('wheels: no yard');
   }
   const p = mode === 'sum' ? { mode, shown: Array.from({ length: int(rng, 2, 3) }, () => one(rng, ['bike', 'trike', 'car'])) }
-    : mode === 'groups' ? (kind => ({ mode, kind, target: WHEELS[kind] * int(rng, 2, 6) }))(one(rng, Object.keys(WHEELS)))
+    : mode === 'groups' ? (kind => ({ mode, kind, target: WHEELS[kind] * int(rng, 3, 6) }))(one(rng, Object.keys(WHEELS)))
       : (kind => ({ mode, kind, target: WHEELS[kind] * int(rng, 2, 4) + int(rng, 1, WHEELS[kind] - 1) }))(one(rng, ['trike', 'car', 'truck']));
   return { ...p, choices: choicesFor(rng, p) };
 }
@@ -153,7 +153,7 @@ function mountYard(ctx, p) {
     ctx.tell({
       sum: 'Count all the wheels. Tap that number.',
       groups: `How many ${PLURAL[p.kind]} can these wheels make?`,
-      spare: `Make all the ${PLURAL[p.kind]} you can. Tap the spare wheels.`,
+      spare: `Make as many ${PLURAL[p.kind]} as you can. Tap the number left over.`,
     }[p.mode]);
     const hint = step => {
       const next = picks[p.choices.indexOf(right)];

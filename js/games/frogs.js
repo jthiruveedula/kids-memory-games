@@ -154,7 +154,7 @@ function mount(ctx, puzzle) {
     if (little && !opened) tapShown = true;
     opened = true;
     progress();
-    ctx.tell(backwards ? 'Your turn. Tap the last frog first!' : 'Your turn. Tap the frogs!');
+    ctx.tell(backwards ? 'Your turn. Tap them backwards, last frog first.' : 'Your turn. Tap the frogs in the same order.');
   };
 
   // Plays the whole song. The frogs already sung back stay sung.
@@ -191,7 +191,7 @@ function mount(ctx, puzzle) {
       ctx.slip(pads[i]);
       if (gentle && ++missed < 2) {
         progress();
-        ctx.tell('Good try. Watch again, then tap the frogs.');
+        ctx.tell('Good try. Tap again, or tap Hear it again.');
         return;
       }
       missed = 0;

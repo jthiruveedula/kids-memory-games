@@ -63,6 +63,9 @@ const ASK = { wash: 'Muddy! Tap the wash tub.', fuel: 'No fuel! Tap the fuel pum
 };
 const JOBS = ['wash', 'fuel', 'basket'];
 const ALL = [...JOBS, 'rinse', 'dry', 'air', 'polish'];
+/** A bike takes no fuel: its round stops at the tyre pump instead, unless the pump is already in it. */
+export const forRide = (puzzle, ride) => ride.kind === 'bike' && !puzzle.steps.includes('air')
+  ? JSON.parse(JSON.stringify(puzzle), (_, v) => (v === 'fuel' ? 'air' : v)) : puzzle;
 const NAME = { wash: 'washer', rinse: 'shower', dry: 'fan', fuel: 'fuel pump', basket: 'snack stall', air: 'tyre pump', polish: 'polisher' };
 // Jobs that only make sense in this order.
 const SENSE = ['wash', 'rinse', 'dry', 'polish'];
@@ -142,7 +145,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
   nearTap(scope, root);
   ctx.guide(null);
   paint();
-  ctx.tell(`Tap cars, then Go. Finish in ${limit} turns.`);
+  ctx.tell(`Tap cars, then Go. Finish every job in ${limit} turns.`);
   guide();
 
   function paint() {
@@ -155,6 +158,12 @@ function turns(ctx, { cars, turns: limit, friends }) {
         c.classList.toggle('now', k === at[i]);
       });
     });
+  }
+  // Too few turns are left for the jobs still waiting, so only Start again helps.
+  function stuck() { return plan(cars, at).turns > limit - used; }
+  function startOver() {
+    busy(ctx, again);
+    ctx.tell('Not enough turns now. Tap Start again.');
   }
   function guide() {
     ctx.guide(step => {
@@ -173,7 +182,8 @@ function turns(ctx, { cars, turns: limit, friends }) {
     unpoint([...rows, go, again, list]);
   }
   function toggle(i, el) {
-    if (over || at[i] >= cars[i].length || used >= limit) return busy(ctx, el);
+    if (over || at[i] >= cars[i].length) return busy(ctx, el);
+    if (stuck()) return startOver();
     clear();
     if (send.includes(i)) send = send.filter(k => k !== i);
     else if (clash(cars, at, [...send, i])) {
@@ -187,6 +197,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
   }
   function run(el) {
     if (over) return busy(ctx, el);
+    if (stuck()) return startOver();
     if (!send.length) { busy(ctx, list); return ctx.tell('First tap a car to send.'); }
     clear();
     send.forEach(i => { at[i]++; });
@@ -202,7 +213,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
       ctx.tell('All cars are ready. What a plan!');
       return scope.after(1400, () => ctx.win(list));
     }
-    if (plan(cars, at).turns > limit - used) ctx.tell('Not enough turns now. Tap Start again.');
+    if (stuck()) ctx.tell('Not enough turns now. Tap Start again.');
     else ctx.tell('Good. Tap the next cars, then Go.');
     guide();
   }
@@ -374,7 +385,7 @@ export default {
   mount(ctx, puzzle) {
     if (puzzle.mode === 'turns') return turns(ctx, puzzle);
     const ride = cleanRide(ctx.ride);
-    const { steps, stations, muck, friends, hide = [], clues } = puzzle;
+    const { steps, stations, muck, friends, hide = [], clues } = forRide(puzzle, ride);
     const { scope, audio } = ctx;
     const single = ctx.level < 1;
     let at = 0, working = true;

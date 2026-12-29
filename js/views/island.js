@@ -21,7 +21,7 @@ const HOLD_MS = 1200;
 export function topbar(scope, app, back) {
   const player = app.store.profile;
   const link = (glyph, label, hash, cls) => app.iconButton(scope, glyph, label, () => app.go(hash), cls);
-  const who = `Player: ${player.name}. Change player or age`;
+  const who = `Player: ${player.name}. Grown-ups: hold to change player or age`;
   const change = () => { app.audio.tap(); app.go('#/who'); };
   const me = { class: 'icon-btn me', 'aria-label': who, title: who };
   return [
@@ -78,8 +78,9 @@ export function island(view, scope, app, now = new Date()) {
   const says = fresh ? INTRO.at(-1) : (chapter > 0 && next === 0) || (total === 0 && !young) ? OONA_MORE : OONA_SAYS(total);
   const then = OONA_NEXT(next, nameOf(stops[next]));
   const shells = score(state);
-  const tell = () => audio.say([...(fresh ? INTRO : [says]), then, shells > 0 && !flowing ? `You have ${shellWords(shells)}.` : ''].join(' ').trim());
-  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, tell,
+  // asked: the child tapped to hear it, so it speaks even while sounds are off.
+  const tell = (asked = false) => audio.say([...(fresh ? INTRO : [says]), then, shells > 0 && !flowing ? `You have ${shellWords(shells)}.` : ''].join(' ').trim(), { asked });
+  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, () => tell(true),
     pic('speaker'), h('span', { class: 'oona-text' }, says));
 
   // Three picture doors. Play is the wider, ringed one; every age gets all three.
@@ -116,8 +117,8 @@ export function island(view, scope, app, now = new Date()) {
     fresh && !store.profile.born && link('quiet age-chip', '#/who', `Age ${agesOf(state.size)}`, h('b', {}, 'Change')),
     link('quiet all-places', '#/places', 'All the places'));
   if (baby) {
-    const open = hold(scope, { class: 'btn quiet grown-up', 'aria-label': 'Grown-ups: hold to show more' }, HOLD_MS,
-      () => { view.classList.add('opened'); open.remove(); }, pic('gear'), 'More');
+    const open = hold(scope, { class: 'btn quiet grown-up', 'aria-label': 'Hold for more, for grown-ups' }, HOLD_MS,
+      () => { view.classList.add('opened'); open.remove(); }, pic('gear'), 'Hold for more'); // said in sight: a plain tap does nothing
     more.append(open);
   }
 
@@ -131,7 +132,7 @@ export function island(view, scope, app, now = new Date()) {
       svg.classList.remove('eye-0', 'eye-1', 'eye-2');
       svg.classList.add('eye-3', 'sprayed');
     }
-    tell();
+    tell(true);
   });
   // Small things to find. Each shows itself once and then stays.
   const find = (cls, label, art) => {

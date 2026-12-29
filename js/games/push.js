@@ -88,7 +88,7 @@ function compose(rng, level) {
 }
 
 const at = (i, n) => LEFT + i * WIDE / (n - 1);
-const size = (n, bump) => Math.min(bump ? 0.55 : 0.62, Math.max(bump ? 0.2 : 0.36, WIDE / (n - 1) * (bump ? 1.05 : 1.8) / 140));
+const size = (n, bump) => Math.min(bump ? 0.55 : 0.62, Math.max(bump ? 0.23 : 0.4, WIDE / (n - 1) * (bump ? 1.05 : 1.8) / 140));
 const ROAD = land(215) + '<rect x="-900" y="232" width="2100" height="62" class="f-sand"/>';
 const squares = (n, rough) => Array.from({ length: n }, (_, i) => {
   const x = at(i, n), w = WIDE / (n - 1) - 3;
@@ -165,15 +165,17 @@ export default {
     const { scope, audio } = ctx;
     const { friend, spots: n, start, target, hands, rough, mode, sky: today } = p;
     const bump = mode === 'bump';
-    const k = size(n, bump);
+    // On the shortest road the car and garage are kept narrower than one square, so a push too far shows both.
+    const k = n === 4 ? Math.min(size(n, bump), WIDE / (n - 1) / 155) : size(n, bump);
     const ride = cleanRide(ctx.ride);
     const mine = ride.kind;
     const rival = ride.colour === 1 ? 'sun' : 'sea';
     const colour = rival === 'sun' ? 'yellow' : 'blue';
-    const box = machine(ROAD + weather(today, 36) + garage(friend, at(target, n), Math.min(84, Math.max(46, WIDE / (n - 1) * 1.8))) + squares(n, rough)
+    const box = machine(ROAD + weather(today, 36) + garage(friend, at(target, n), Math.min(n === 4 ? 64 : 84, Math.max(46, WIDE / (n - 1) * 1.8))) + squares(n, rough)
       + (bump ? other(k, rival) : '') + car(k, ride) + PUFF, 300, 300);
     // Frame the lane and the garage, not the empty sky above them.
-    box.querySelector('svg')?.setAttribute('viewBox', '0 112 300 186');
+    // A long lane also gives up its side margins, so phones draw the cars bigger.
+    box.querySelector('svg')?.setAttribute('viewBox', n >= 9 ? '14 112 272 186' : '0 112 300 186');
     const el = box.querySelector('.car');
     const them = bump ? box.querySelector('.other') : null;
     let pos = start, used = 0, busy = false;
@@ -199,11 +201,11 @@ export default {
     };
     park();
     const ask = {
-      try: `Push your ${mine} to the garage.`,
+      try: `Tap a hand. Push your ${mine} to the garage.`,
       once: `One push takes your ${mine} home.`,
       two: 'Reach the garage with two pushes.',
       bump: `Bump the ${colour} car into the garage.`,
-      few: 'Get to the garage in fewest pushes.',
+      few: rough.length ? 'Reach the garage in few pushes.' : 'Reach the garage. Use as few pushes as you can.',
     }[mode] + (rough.length ? ' Stones cost two dots.' : bump ? ` Your ${mine} stops there.` : '');
     ctx.tell(ask);
     const hint = step => {

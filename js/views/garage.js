@@ -1,6 +1,6 @@
 // My ride: a child builds a car or a bike by tapping pictures. Every tap is saved at once.
 import { button, draw, h, pic } from '../engine/dom.js';
-import { BODIES, COLOURS, FLAGS, WHEELS, rideArt, rideSvg } from '../vehicle.js';
+import { BODIES, COLOURS, FLAGS, WHEELS, rideArt, rideSvg, flagArt, wheelArt } from '../vehicle.js';
 
 const COLOUR_NAMES = { red: 'red', sea: 'blue', sun: 'yellow', leaf: 'green', plum: 'purple', pink: 'pink' };
 const WHEEL_NAMES = { plain: 'plain wheels', spokes: 'spoked wheels', star: 'star wheels' };
@@ -8,23 +8,18 @@ const FLAG_NAMES = { none: 'no flag', pennant: 'pennant flag', star: 'star flag'
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
 const art = (box, inner) => `<svg class="art" viewBox="${box}" aria-hidden="true" focusable="false">${inner}</svg>`;
-// Where the back wheel sits in the side view, so the wheel choices can show it close up.
-const wheelBox = r => {
-  if (r.kind === 'car') return '12 36 26 26';
-  const [x, size] = [[22, 16], [24, 10], [20, 14], [20, 15]][r.body];
-  return `${x - size - 2} ${58 - 2 * size} ${2 * size + 4} ${2 * size + 4}`;
-};
 const swatch = colour => art('0 0 40 40', `<circle cx="20" cy="20" r="17" class="f-${colour} s-ink" stroke-width="2.5"/>`);
-// The same for the flag: a square about the foot of its pole.
-const flagBox = r => {
-  const [x, y] = (r.kind === 'car' ? [[15, 24], [12, 30], [14, 12], [22, 28]] : [[31, 18], [14, 30], [12, 27], [12, 21]])[r.body];
-  return `${x - 26} ${y - 30} 40 40`;
-};
+// Wheels and flags are drawn alone, so no sliced piece of the ride comes with them.
+const wheelPic = (r, v) => art('0 0 24 24', wheelArt(v, r.kind === 'bike' && r.body === 0));
+const flagPic = (r, v) => art('0 -1 21 22', flagArt(v, r.colour));
+// The colour row shows several paints, so it is not taken for one more round thing like a wheel.
+const paints = () => art('0 0 40 40', ['red', 'sun', 'sea'].map((c, i) => `<circle cx="${[20, 11, 29][i]}" cy="${[11, 28, 28][i]}" r="9.5" class="f-${c} s-ink" stroke-width="2"/>`).join(''));
 // The first row is a car above a bike; the others show what is chosen now.
 const BOTH = r => art('-6 -14 108 150', `${rideArt({ ...r, kind: 'car', body: 0, flag: 0 })}<g transform="translate(0 74)">${rideArt({ ...r, kind: 'bike', body: 0, flag: 0 })}</g>`);
 const tabPicture = (part, r) => {
   if (part.key === 'kind') return BOTH(r);
   if (part.key === 'flag') return part.picture(r, r.flag || 1);
+  if (part.key === 'colour') return paints();
   return part.picture(r, r[part.key]);
 };
 
@@ -37,9 +32,9 @@ const PARTS = [
   { key: 'colour', title: 'Colour', values: () => COLOURS.map((_, i) => i), name: v => cap(COLOUR_NAMES[COLOURS[v]]),
     picture: (r, v) => swatch(COLOURS[v]) },
   { key: 'wheels', title: 'Wheels', values: () => WHEELS.map((_, i) => i), name: v => cap(WHEEL_NAMES[WHEELS[v]]),
-    picture: (r, v) => art(wheelBox(r), rideArt({ ...r, wheels: v, flag: 0 })) },
+    picture: wheelPic },
   { key: 'flag', title: 'Flag', values: () => FLAGS.map((_, i) => i), name: v => cap(FLAG_NAMES[FLAGS[v]]),
-    picture: (r, v) => (v ? art(flagBox(r), rideArt({ ...r, flag: v }))
+    picture: (r, v) => (v ? flagPic(r, v)
       : art('0 0 40 40', '<circle cx="20" cy="20" r="13" class="s-stone" fill="none" stroke-width="4"/><path d="M11 29 29 11" class="s-stone" stroke-width="4" stroke-linecap="round"/>')) },
 ];
 

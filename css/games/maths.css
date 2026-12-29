@@ -112,7 +112,7 @@
 
 /* Steps: a staircase across the whole stage, up to the house. */
 .g-steps .yard { --floor: 68%; display: flex; align-items: flex-end; width: min(100cqw, 700px); flex: 1; min-height: 0; border-bottom: 10px solid var(--a-moss); }
-.g-steps .yard.to-small { --floor: 46%; }
+.g-steps .yard.to-small { --floor: 24%; }
 .g-steps .owl { position: relative; z-index: 1; width: 22%; height: 30%; transform: translate(var(--x, 0), var(--y, 0)); transition: transform 320ms ease-in-out; }
 .g-steps .owl svg { object-position: bottom; }
 .g-steps .tree { position: relative; width: 24%; height: 100%; }
@@ -125,7 +125,6 @@
 .g-steps .yard .spot.middle { height: 46%; }
 .g-steps .yard .spot.big { height: 68%; }
 .g-steps .yard.single .spot { width: 54%; }
-.g-steps .yard.single .spot.small { height: 46%; }
 .g-steps .yard.bare .spot:not(.filled) { border-color: transparent; }
 .g-steps .stone { position: absolute; inset: -4px 0 0; background: var(--paint); border-top: 12px solid var(--a-wood); border-left: 3px solid var(--c-paper); }
 .g-steps .tray { display: flex; gap: 2cqw; justify-content: center; }

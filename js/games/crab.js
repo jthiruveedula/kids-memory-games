@@ -312,6 +312,18 @@ function verify(puzzle, level) {
   return true;
 }
 
+// What to tap and what winning is, in 60 characters or fewer. `first` adds how to go.
+export function goalLine(p, first = false) {
+  if (p.box) {
+    const win = p.shell == null ? 'Then get home.' : 'Get the shell, then home.';
+    return p.box.kind === 'move' ? `Tap the star box, make a move. ${win}`
+      : `Tap the box, fill it. ×3 repeats it. ${p.shell == null ? win : 'Shell, then home.'}`;
+  }
+  const what = p.shell == null ? 'Tap arrows to get home.' : p.turns ? 'Tap arrows: shell, then home.' : 'Tap arrows: get the shell, then home.';
+  if (!first) return what;
+  return `${what} ${p.turns ? 'The point is the front.' : 'Then press Play.'}`;
+}
+
 function mount(ctx, puzzle) {
   const { scope, audio } = ctx;
   const { cols, rows, turns, slots, box: kit } = puzzle;
@@ -374,9 +386,7 @@ function mount(ctx, puzzle) {
   const root = h('div', { class: `g g-crab${kit ? ' boxed' : ''}` }, sand, panel);
   ctx.stage.append(root);
 
-  const goal = kit?.kind === 'move' ? 'Make your own move in the box, then use it.'
-    : kit ? 'Fill the box. A ×3 card runs it three times.'
-      : puzzle.shell == null ? 'Tap arrows to get home.' : 'Get the shell, then go home.';
+  const goal = goalLine(puzzle);
   let angle = puzzle.dir * 90;
   function show(state) {
     crab.style.setProperty('--x', state.pos % cols);
@@ -671,8 +681,9 @@ function mount(ctx, puzzle) {
   describe();
   draw();
   layout();
-  ctx.tell(kit ? goal : turns ? `${goal} The point shows the way it faces.` : `${goal} Then press Play.`);
-  ctx.goal?.(puzzle.shell == null ? ['crab', 'house'] : ['crab', 'shell', 'house']);
+  ctx.tell(goalLine(puzzle, true));
+  // A boxed board on a small phone needs the picture card's room for Play; those levels are for readers.
+  if (!kit || !globalThis.matchMedia?.('(max-width: 480px) and (max-height: 600px)').matches) ctx.goal?.(puzzle.shell == null ? ['crab', 'house'] : ['crab', 'shell', 'house']);
   ctx.guide(tips);
 }
 

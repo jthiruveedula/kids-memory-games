@@ -48,7 +48,7 @@ test('a saved level survives a reload, and a damaged one is brought into range',
 });
 
 test('the expert games go past ten for older children only', () => {
-  for (const id of ['crab', 'jam', 'road']) {
+  for (const id of ['shells', 'crab', 'jam', 'road']) {
     const g = ALL.find(x => x.id === id);
     assert.equal(g.top, TOP_LEVEL, id);
     assert.equal(reachOf('teen', g), TOP_LEVEL, id);

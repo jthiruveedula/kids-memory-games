@@ -6,8 +6,12 @@
 .g-road .piece, .g-road .water, .g-road .mud { position: relative; width: var(--cell); height: var(--cell); padding: 0; border: 0; background: none; }
 .g-road .piece { cursor: pointer; border-radius: 12%; touch-action: manipulation; }
 .g-road .piece.fixed { cursor: default; }
-.g-road .piece:focus-visible { z-index: 2; outline-offset: -3px; }
-.g-road .piece.hint, .g-road .piece.hint-still { z-index: 1; outline-offset: -4px; }
+/* The road art covers the whole piece and would paint over an inner outline, so the rings are drawn on top of it. */
+.g-road .piece:focus-visible { z-index: 2; outline: none; }
+.g-road .piece.hint, .g-road .piece.hint-still { z-index: 1; outline: none; }
+.g-road .piece:focus-visible::after, .g-road .piece.hint::after, .g-road .piece.hint-still::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; border: 4px solid var(--k-amber-deep); border-radius: inherit; pointer-events: none; }
+.g-road .piece:focus-visible::after { border-color: var(--c-focus); }
 .g-road .piece .pic, .g-road .water .pic { position: absolute; inset: 0; }
 .g-road .pic svg { display: block; width: 100%; height: 100%; }
 .g-road .ground { fill: var(--a-foam); }
