@@ -192,6 +192,17 @@ test('a child whose record cannot be read is kept in the list, not dropped', () 
   assert.deepEqual(new Store(d).profiles.map(p => p.name).sort(), ['Ann', 'Bo', 'Cy']);
 });
 
+test('a damaged save or list entry never stops the game from starting', () => {
+  const d = disk();
+  const a = new Store(d); const ann = a.create(child('Ann')); a.create(child('Bo'));
+  const bad = JSON.stringify({ name: { toString: 1, valueOf: 1 }, snap: {}, journal: [{ t: 1, k: 'round', g: { toString: 1, valueOf: 1 } }] });
+  d.setItem(`oona:v1:${ann}`, bad);
+  const index = JSON.parse(d.getItem('oona:v1'));
+  d.setItem('oona:v1', JSON.stringify({ ...index, ids: [...index.ids, { toString: 1, valueOf: 1 }] }));
+  assert.deepEqual(new Store(d).profiles.map(p => p.name), ['Bo']);
+  assert.equal(d.getItem(`oona:v1:${ann}`), bad, 'the damaged save is left where it was');
+});
+
 test('a full disk still shows the children already saved', () => {
   const d = disk();
   const a = new Store(d); a.create(child('Ann')); a.log(trip);
