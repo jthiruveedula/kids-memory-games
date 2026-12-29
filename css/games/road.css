@@ -1,0 +1,38 @@
+/* The Road Home: a board of road pieces, cars waiting on one edge and houses on the other. */
+.g-road .yard { --cell: 60px; flex: 1; align-self: stretch; min-height: 0; min-width: 0; display: grid; place-content: center; }
+.g-road .board { display: grid; position: relative;
+  grid-template-columns: calc(var(--cell) * var(--g)) repeat(var(--n), var(--cell)) calc(var(--cell) * var(--g));
+  grid-template-rows: repeat(var(--m), var(--cell)); }
+.g-road .piece, .g-road .water { position: relative; width: var(--cell); height: var(--cell); padding: 0; border: 0; background: none; }
+.g-road .piece { cursor: pointer; border-radius: 12%; touch-action: manipulation; }
+.g-road .piece.fixed { cursor: default; }
+.g-road .piece:focus-visible { z-index: 2; outline-offset: -3px; }
+.g-road .piece.hint, .g-road .piece.hint-still { z-index: 1; outline-offset: -4px; }
+.g-road .piece .pic, .g-road .water .pic { position: absolute; inset: 0; }
+.g-road .pic svg { display: block; width: 100%; height: 100%; }
+.g-road .ground { fill: var(--a-foam); }
+.g-road .bridge .ground, .g-road .water { background: var(--a-sky); fill: var(--a-sky); }
+.g-road .turner { transform: rotate(calc(var(--turn) * 90deg)); transition: transform 280ms ease-out; }
+
+/* Joined road turns dark and gains a centre line: dashes for Pip, dots for the van. */
+.g-road .tar { stroke: var(--a-stone); }
+.g-road .mid { opacity: 0; stroke: var(--a-sun); }
+.g-road .lit .tar, .g-road .lit2 .tar { stroke: var(--a-navy); }
+.g-road .lit .mid { opacity: 1; stroke-dasharray: 13 9; }
+.g-road .lit2 .mid { opacity: 1; stroke: var(--a-foam); stroke-dasharray: 1 15; stroke-linecap: round; stroke-width: 9; }
+
+.g-road .stop { inset: 2% 2% auto auto !important; width: 44%; height: 44%; }
+.g-road .called .stop { outline: 3px solid var(--k-leaf); border-radius: 50%; }
+
+.g-road .home, .g-road .car { display: grid; align-items: center; height: var(--cell); width: calc(var(--cell) * var(--g)); min-width: 0; }
+.g-road .home .pic, .g-road .car .pic { display: block; width: 100%; aspect-ratio: 1; }
+.g-road .car { position: relative; z-index: 3; pointer-events: none; }
+/* The house steps up as the car pulls in, so home stays in view. */
+.g-road .home { position: relative; z-index: 4; pointer-events: none; transition: transform 400ms ease-out; }
+.g-road.won .home { transform: translateY(-80%); }
+.g-road .car .pic { width: 138%; filter: drop-shadow(0 2px 0 var(--a-foam)); }
+.g-road .car.west { transform: scaleX(-1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .g-road .turner, .g-road .home { transition: none; }
+}

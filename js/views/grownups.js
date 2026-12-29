@@ -1,6 +1,6 @@
 // For parents: what each game practises, settings, players and backups.
 import { button, buzzes, h, hold, pic } from '../engine/dom.js';
-import { gameOf, isBaby, isCalm, isMisty, score, spanOf } from '../engine/keeper.js';
+import { baseOf, climbs, gameOf, isBaby, isCalm, isMisty, reachOf, score, spanOf } from '../engine/keeper.js';
 import { PLAYS } from '../games/index.js';
 import { seeded } from '../engine/random.js';
 import { friends, USUAL } from '../rest.js';
@@ -95,10 +95,11 @@ function dashboard(body, scope, app, who) {
   const all = [...games, ...PLAYS];
   const played = all.filter(p => { const g = state.games[p.id]; return g && (g.rounds > 0 || g.trips > 0); });
   const today = friends(store.current).map(id => all.find(g => g.id === id)).filter(Boolean);
-  const skillOf = game => SKILL[game.id]?.(game.skill, spanOf(state.size, game)[1]) ?? game.skill;
-  // The age sets the range; rounds move up and down inside it. Nothing here is ever shown to a child.
+  const skillOf = game => SKILL[game.id]?.(game.skill, climbs(state.size, game) ? Math.min(reachOf(state.size, game), baseOf(state, game) + 2) : spanOf(state.size, game)[1]) ?? game.skill;
+  // The age sets where a game starts; each finished set starts the next one a level higher.
   const levelOf = game => {
     const [low, high] = spanOf(state.size, game);
+    if (climbs(state.size, game)) return `${baseOf(state, game)} of ${game.top ?? 10}, climbs with each finished set`;
     if (high === 0) return 'first steps, set by age';
     return `${low === high ? low : `${low} to ${high}`} of 10, set by age`;
   };

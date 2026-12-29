@@ -8,7 +8,7 @@ import steps from '../js/games/steps.js';
 import { seeded, sample } from '../js/engine/random.js';
 
 const GAMES = [basket, picnic, same, steps];
-GAMES.forEach(g => assert.equal(g.top, 9));
+GAMES.forEach(g => assert.ok(g.top >= 9 && g.top <= 10));
 const build = (game, level, seed) => {
   const rng = seeded(seed * 100 + level);
   return game.make(level, rng, (pool, n) => sample(rng, pool, n));
@@ -73,7 +73,7 @@ const clean = (game, text) => assert.doesNotMatch(text, /[0-9+=?]{2}|[0-9+=]|und
 
 for (const game of GAMES) {
   test(`${game.id}: fields, pictures and words`, () => {
-    assert.equal(game.top, 9);
+    assert.ok(game.top >= 9 && game.top <= 10);
     assert.equal(game.family, 'maths');
     assert.equal(game.voice, 'maths');
     assert.equal(game.paper, 'maths');
@@ -236,7 +236,7 @@ test('levels 3 to 9 play to one win with no slips, and never repeat a choice', a
     }
     if (game === steps) {
       assert.equal(new Set(p.tray).size, 4);
-      p.seq.forEach((n, i) => i && assert.equal(n, p.seq[i - 1] * p.mul + p.add));
+      p.seq.forEach((n, i) => i && assert.equal(n, p.seq[i - 1] * p.mul + p.add + p.grow * (i - 1)));
       if (level === 7) assert.ok(Math.min(...p.seq) < 0 && Math.max(...p.seq) > 0);
     }
     const out = await play(game, p, level);

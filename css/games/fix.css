@@ -1,0 +1,70 @@
+/* Fix It With Shapes: a big picture, then the tools and the tray (beside it on wide stages). */
+.g-fix { container-type: size; gap: var(--s-2); overflow: hidden; }
+.g-fix .board { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; container-type: size; display: grid; place-items: center; }
+.g-fix .box { position: relative; width: min(100cqw, calc(100cqh * var(--ar))); aspect-ratio: var(--ar); }
+.g-fix .scene, .g-fix .scene svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.g-fix .fx-ink { stroke-width: 1.6px; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.g-fix .fx-gap { stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.g-fix .fx-fill { stroke-width: 0.3px; }
+.g-fix .fx-ink:is(path, circle, rect) { stroke-width: 2px; }
+
+/* Spaces are clear buttons over the picture; the picture shows their shape. */
+.g-fix .space { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); min-width: 44px; min-height: 44px; translate: -50% -50%; padding: 0; border: 0; border-radius: var(--r-s); background: transparent; cursor: pointer; }
+.g-fix .space.cell { translate: none; min-width: 0; min-height: 0; border-radius: 4px; }
+html.baby .g-fix .space { min-width: var(--tap); min-height: var(--tap); }
+.g-fix .space.filled { pointer-events: none; }
+.g-fix .space:focus-visible { outline: 4px solid var(--c-focus); outline-offset: -2px; }
+
+.g-fix .side { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); max-width: 100%; }
+.g-fix .tools { display: flex; gap: var(--s-3); }
+.g-fix .tool { min-height: 48px; min-width: 96px; font-size: var(--t-m); }
+.g-fix .tray { --p: clamp(52px, min(17cqw, 13cqh), 112px); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; }
+html.baby .g-fix .tray { --p: clamp(var(--tap), min(36cqw, 24cqh), 150px); gap: var(--s-4); }
+.g-fix .piece { width: var(--p); height: var(--p); flex: none; padding: 6px; border: 3px solid var(--c-line); border-radius: var(--r-m); background: var(--c-paper); cursor: pointer; }
+.g-fix .piece .pic, .g-fix .piece svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.g-fix .piece.picked { border: 5px solid var(--k-teal); padding: 4px; box-shadow: 0 0 0 3px var(--c-ink); transform: translateY(-4px); }
+.g-fix .piece.used { border-style: dashed; background: transparent; }
+.g-fix .piece:focus-visible, .g-fix .tool:focus-visible { outline: 4px solid var(--c-focus); outline-offset: 3px; }
+
+.g-fix .hint { animation: fix-hint 1000ms var(--ease-in-out); outline: 4px solid var(--k-amber-deep); outline-offset: 1px; }
+.g-fix .hint-still { outline: 4px solid var(--k-amber-deep); outline-offset: 1px; }
+.g-fix .show-how { outline: 6px solid var(--k-amber-deep); outline-offset: 1px; }
+.g-fix .piece.faded:not(.try-again) { opacity: 0.55; }
+@keyframes fix-hint { 50% { scale: 1.08; } }
+
+/* Mended: one calm move. */
+.g-fix.won .space { pointer-events: none; outline: none; }
+.g-fix.go-drive .scene { animation: fix-drive 1500ms var(--ease-in-out) 200ms forwards; }
+.g-fix.go-sail .scene { animation: fix-sail 1500ms var(--ease-in-out) 200ms forwards; }
+.g-fix.go-fly .scene { animation: fix-fly 1500ms var(--ease-in-out) 200ms forwards; }
+.g-fix.go-lift .scene { animation: fix-lift 1500ms var(--ease-in) 200ms forwards; }
+.g-fix.go-cheer .scene { animation: fix-cheer 1100ms var(--ease-in-out) 200ms; }
+@keyframes fix-drive { to { transform: translateX(45%); opacity: 0.35; } }
+@keyframes fix-sail { to { transform: translate(30%, -4%); opacity: 0.5; } }
+@keyframes fix-fly { to { transform: translate(30%, -35%); opacity: 0.3; } }
+@keyframes fix-lift { to { transform: translateY(-45%); opacity: 0.3; } }
+@keyframes fix-cheer { 50% { transform: scale(1.07); } }
+
+/* A media query: a container query cannot turn its own container into a row. */
+@media (min-aspect-ratio: 1/1) {
+  .g-fix { flex-direction: row; }
+  .g-fix .side { width: clamp(132px, 30cqw, 300px); justify-content: center; }
+  .g-fix .tray { --p: clamp(50px, min(13cqw, 17cqh), 112px); }
+  .g-fix:is(.n7, .n8, .n9) .tray { --p: clamp(46px, min(9cqw, 14cqh), 92px); }
+  .g-fix .tools { flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+  .g-fix .tool { min-width: 0; min-height: 44px; }
+  html.baby .g-fix .tray { --p: clamp(var(--tap), min(24cqw, 36cqh), 150px); }
+}
+/* Short upright phones: Turn and Flip join the tray, so grid squares stay big enough to tap. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .g-fix.grid .side { flex-flow: row wrap; justify-content: center; gap: 2px; max-width: 18.75rem; }
+  .g-fix.grid :is(.tools, .tray) { display: contents; }
+  .g-fix.grid .side { --p: 44px; }
+  .g-fix.grid .piece { width: 44px; height: 44px; padding: 3px; }
+  .g-fix.grid .tool { width: 44px; min-width: 0; min-height: 44px; padding: 0; font-size: 1rem; line-height: 1.1; white-space: normal; }
+}
+html.calm .g-fix .hint { animation: none; }
+html.calm .g-fix.won .scene { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .g-fix .hint, .g-fix.won .scene { animation: none; }
+}

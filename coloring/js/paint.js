@@ -120,6 +120,13 @@ export function patterned(flat, id, u) {
   };
 }
 
+// The order keys walk the spaces in: top to bottom in eight bands, left to right. The paper round the drawing comes last.
+export function readingOrder(parts, [, height]) {
+  const band = p => Math.floor(p.seed[1] * 8 / height);
+  const inside = parts.filter(p => p.id > 1 && p.deep > 2).sort((a, b) => band(a) - band(b) || a.seed[0] - b.seed[0]);
+  return inside.concat(parts.filter(p => p.id === 1));
+}
+
 // Pages kept before parts remembered their tool held only [part, colour].
 export const recall = saved => new Map(saved?.regions ?? (saved?.fills ?? []).map(([id, colour]) => [id, { colour, tool: 'fill', patternId: null }]));
 
@@ -440,6 +447,19 @@ export class Easel {
     const x = Math.max(0, Math.min(p.mw - 1, Math.floor(u * p.mw)));
     const y = Math.max(0, Math.min(p.mh - 1, Math.floor(v * p.mh)));
     return nearest(p.map, p.mw, p.mh, x, y, p.reach) || BACKGROUND;
+  }
+
+  // A space chosen by key: the stamp lands in it, and every other tool fills it.
+  keyPress(part) {
+    if (!this.#page || this.#stroke) return;
+    const [w, h] = this.mapSize;
+    const u = (part.seed[0] + .5) / w, v = (part.seed[1] + .5) / h;
+    if (this.mode === 'stamp') { this.#stampAt(u * this.#page.w, v * this.#page.h); return; }
+    const wiping = this.brush === 'eraser';
+    const mid = this.mirror ? this.partAt(1 - u, v) : null;
+    const colour = wiping ? null : this.colour;
+    const changed = this.fillPart(part.id, colour, wiping ? null : this.pattern, mid === BACKGROUND && part.id !== BACKGROUND ? null : mid);
+    this.#on.fill(part.id, changed ? colour : undefined);
   }
 
   // `twin` is the mirrored part, coloured in the same step.

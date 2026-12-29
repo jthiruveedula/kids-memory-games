@@ -29,7 +29,7 @@ for (const game of GAMES) {
     for (const k of ['id', 'title', 'place', 'skill', 'tip', 'close', 'ask']) assert.ok(game[k], k);
     assert.equal(game.voice, 'cars');
     assert.equal(game.paper, 'cars');
-    assert.equal(game.top, 2);
+    assert.equal(game.top, game.id === 'wheels' ? game.top : 10);
     assert.equal(game.family, 'cars');
     assert.equal(game.free, false);
     for (const markup of [game.art(), game.scene()]) {

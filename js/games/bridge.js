@@ -3,7 +3,7 @@ import { at, int, one, sample, shuffle } from '../engine/random.js';
 
 const GAPS = [4, 5, 6, 7, 8, 10, 10, 12, 14, 16];
 const PARTS = [[2], [2], [2], [2, 3], [3], [2, 3], [3], [3], [3, 4], [3, 4]];
-const DECOYS = [1, 1, 2, 2, 2, 2, 3, 3, 3, 4];
+const DECOYS = [2, 2, 2, 2, 2, 2, 3, 3, 3, 4];
 const WALKERS = ['cat', 'duck', 'frog'];
 
 // Indices of planks (from `free`) that add up to exactly `space`, or null.
@@ -22,6 +22,8 @@ export function fill(planks, space, free = planks.map((_, i) => i)) {
 export const usedPair = (laid, bond, gap) => laid.includes(bond) || laid.includes(gap - bond);
 
 // The two smallest levels move one step around their gap, or there would be only two sums to find.
+// Level 0 has one spare plank, level 1 two.
+const decoysFor = level => level === 0 ? 1 : at(DECOYS, level);
 const gapsFor = level => { const g = at(GAPS, level); return g <= 5 ? [g - 1, g, g + 1] : [g]; };
 
 // pick() serves missed bonds first, so a bond the child slipped on comes back at this gap.
@@ -43,7 +45,7 @@ function make(level, rng, pick = (pool, n) => sample(rng, pool, n)) {
   }
   planks.push(left);
   const longest = Math.min(gap - 1, Math.ceil(gap * 0.7));
-  for (let i = 0; i < at(DECOYS, level); i++) planks.push(int(rng, min, longest));
+  for (let i = 0; i < decoysFor(level); i++) planks.push(int(rng, min, longest));
   return { gap, bond, planks: shuffle(rng, planks) };
 }
 
@@ -165,7 +167,7 @@ function mount(ctx, puzzle) {
     const path = fill(planks, space(), free());
     if (!path) {
       lift.classList.add('br-hint');
-      ctx.tell('Lift the last plank.');
+      ctx.tell('Tap the arrow to lift the last plank.');
       return { el: lift, answer: true };
     }
     const i = path[0];
@@ -194,7 +196,7 @@ function mount(ctx, puzzle) {
     const dead = left > 0 && !fill(planks, left, free());
     const speak = none || (dead && (slipped || slips >= 2));
     lift.classList.toggle('br-want', speak);
-    if (speak) ctx.tell(none ? 'No plank fits now. Lift the last plank.' : 'Lift the last plank.');
+    if (speak) ctx.tell(none ? 'No plank fits. Tap the arrow to lift one.' : 'Tap the arrow to lift the last plank.');
     return speak;
   }
 
@@ -210,7 +212,7 @@ function mount(ctx, puzzle) {
       ctx.slip(b);
       nudge(scope, deck, 'br-full', 1000);
       ghost(planks[i], 2500);
-      if (!check(true)) ctx.tell(`Too long by ${planks[i] - left}. ${left} ${left === 1 ? 'space' : 'spaces'} left.`);
+      if (!check(true)) ctx.tell(`Too long by ${planks[i] - left}. Try a shorter plank.`);
       return;
     }
     const from = b.firstChild.getBoundingClientRect();
@@ -290,7 +292,7 @@ function mount(ctx, puzzle) {
   scope.add(() => ro.disconnect());
   size();
   equation();
-  ctx.tell(ctx.first ? `Tap planks to fill ${gap} spaces so the ${friend} can cross.` : `Fill the gap so the ${friend} can cross.`);
+  ctx.tell(`Tap planks to fill ${gap} spaces for the ${friend}.`);
   ctx.guide(tips);
 }
 

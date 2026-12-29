@@ -1,0 +1,82 @@
+/* Bike Race: stretches of track read left to right like a comic, a rider on top, big move buttons below. */
+.g-bikes { flex: 1; align-self: stretch; min-height: 0; min-width: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.g-bikes .view { flex: 1; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; overflow: hidden; }
+.g-bikes .pic { display: block; pointer-events: none; }
+.g-bikes .pic svg { display: block; width: 100%; height: 100%; }
+
+.g-bikes .course { --cols: var(--cn); --rows: var(--rn); --cell: min(calc(100cqw / var(--cols) - 1px), calc((100cqh / var(--rows) - 4px) / .9), 180px);
+  display: flex; flex-wrap: wrap; row-gap: 4px; width: calc(var(--cell) * var(--cols)); }
+@container (min-aspect-ratio: 2/1) { .g-bikes .course { --cols: var(--cw); --rows: var(--rw); } }
+.g-bikes .tile { position: relative; width: var(--cell); height: calc(var(--cell) * .9); }
+.g-bikes .tile > .pic:first-child { width: 100%; height: 100%; }
+.g-bikes .tile.next { outline: 4px solid var(--c-ink); outline-offset: -4px; border-radius: 6px; z-index: 1; }
+.g-bikes .mark { position: absolute; top: 2px; left: 2px; width: 40%; aspect-ratio: 1.11; }
+.g-bikes .mark:not(:empty) { background: var(--c-paper); border: 2px solid var(--c-ink); border-radius: 6px; }
+.g-bikes .mark .pic { width: 100%; height: 100%; }
+
+.g-bikes .rider { position: absolute; left: 4%; bottom: 20%; width: 72%; z-index: 3; pointer-events: none; }
+.g-bikes .pal { position: absolute; right: 2%; top: 2%; width: 40%; z-index: 2; pointer-events: none; opacity: .85; }
+.g-bikes .finish .pal { display: none; }
+.g-bikes .rider .pic, .g-bikes .rider svg, .g-bikes .pal .pic, .g-bikes .pal svg { width: 100%; height: auto; display: block; overflow: visible; }
+.g-bikes .riding .wheel { transform-box: fill-box; transform-origin: center; animation: bikes-spin 450ms linear infinite; }
+@keyframes bikes-spin { to { transform: rotate(360deg); } }
+
+.g-bikes .panel { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); max-width: 100%; }
+.g-bikes .moves, .g-bikes .actions, .g-bikes .cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-1); }
+.g-bikes .act { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 72px; min-height: var(--tap); padding: 4px 6px;
+  border: 3px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font: inherit; font-size: 16px; font-weight: 700; line-height: 1.1; cursor: pointer; touch-action: manipulation; }
+.g-bikes .act .pic { width: 48px; height: 43px; }
+.g-bikes .actions .act { flex-direction: row; min-height: 48px; }
+.g-bikes .actions .act .pic { width: 30px; height: 27px; }
+.g-bikes .act.ride { min-width: 140px; min-height: 96px; }
+.g-bikes .act.ride .pic { width: 90px; height: 75px; }
+.g-bikes .slot { width: 34px; height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 2px dashed var(--c-ink); border-radius: 8px; font-size: 16px; font-weight: 700; line-height: 1; }
+.g-bikes .slot.full { border-style: solid; }
+.g-bikes .slot .pic { width: 28px; height: 25px; }
+.g-bikes.plan .moves { flex-wrap: nowrap; }
+.g-bikes.plan .moves .act { min-width: 68px; padding-inline: 1px; }
+
+/* Forks and energy */
+.g-bikes.energy .course { display: flex; flex-direction: column; flex-wrap: nowrap; width: auto; gap: var(--s-1); align-items: center;
+  --m: min(calc(25cqw - 16px), calc(((100cqh - 68px) / var(--f) - 14px) / .9), 110px); }
+.g-bikes .top { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
+.g-bikes .start { position: relative; width: 56px; height: 46px; }
+.g-bikes .start .rider { position: static; display: block; width: 100%; }
+.g-bikes .end { width: 56px; height: 50px; }
+.g-bikes .end .pic { width: 100%; height: 100%; }
+.g-bikes .battery { display: flex; flex-wrap: wrap; justify-content: center; max-width: 180px; align-items: center; gap: 2px; font-size: 16px; font-weight: 700; }
+.g-bikes .battery .word { margin-right: 4px; }
+.g-bikes .battery .goal { margin-left: var(--s-2); }
+.g-bikes .want { display: block; width: 18px; height: 18px; opacity: .25; }
+.g-bikes .want.got { opacity: 1; }
+.g-bikes .want .pic { width: 100%; height: 100%; }
+.g-bikes .star { position: absolute; left: 0; top: 0; width: 24px; height: 24px; }
+.g-bikes .star .pic { width: 100%; height: 100%; }
+.g-bikes .cell { width: 10px; height: 24px; border: 2px dashed var(--c-ink); border-radius: 3px; }
+.g-bikes .cell.on { border-style: solid; background: var(--k-leaf); }
+.g-bikes .forks { display: flex; flex-direction: column; gap: 6px; }
+.g-bikes .fork { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.g-bikes .num { font-size: 16px; font-weight: 700; min-width: 1ch; text-align: center; }
+.g-bikes .path { position: relative; display: flex; gap: 2px; padding: 3px; min-width: 44px; min-height: 44px; border: 3px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); cursor: pointer; touch-action: manipulation; }
+.g-bikes .path[aria-pressed="true"] { background: var(--k-yellow); outline: 4px solid var(--c-ink); }
+.g-bikes .mini { position: relative; display: block; width: var(--m); height: calc(var(--m) * .9); }
+.g-bikes .mini > .pic:first-child { width: 100%; height: 100%; }
+.g-bikes .cost { position: absolute; right: 0; bottom: 0; min-width: 2.2ch; padding: 0 2px; background: var(--c-paper); color: var(--c-ink); border-radius: 4px; font-size: 16px; font-weight: 700; line-height: 1.1; }
+.g-bikes .mini .rider { position: absolute; left: 0; bottom: 20%; width: 90%; }
+
+@container (min-aspect-ratio: 2/1) {
+  .g-bikes.energy .course { --m: min(calc((100cqw / var(--f) - 24px) / 2), calc((100cqh - 100px) / 2 / .9), 110px); }
+  .g-bikes .forks { flex-direction: row; }
+  .g-bikes .fork { flex-direction: column; gap: 4px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .g-bikes { flex-direction: row; }
+  .g-bikes .view .course { --cols: 3; --rows: var(--rl); }
+  .g-bikes .panel { flex: 0 0 auto; max-width: 200px; justify-content: center; align-self: center; }
+  .g-bikes.plan .moves { flex-wrap: wrap; max-width: 164px; }
+  .g-bikes.energy .panel { max-width: 90px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .g-bikes .riding .wheel { animation: none; }
+}
+:root.calm .g-bikes .riding .wheel { animation: none; }

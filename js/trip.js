@@ -2,12 +2,12 @@
 // and play flows on: into the next set, or in today's adventure to the next place.
 import { button, h, nearest, nudge, pic, touch } from './engine/dom.js';
 import { burst, setCalm } from './engine/fx.js';
-import { gameOf, isBaby, isCalm, pickItems, pieces, score, spanOf } from './engine/keeper.js';
+import { baseOf, climbs, gameOf, isBaby, isCalm, pickItems, pieces, reachOf, riseOf, score, spanOf } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
 import { hoard, shellWords } from './hoard.js';
 import { limit, rest, sit } from './rest.js';
 import * as scenes from './scenes.js';
-import { OONA_ELSEWHERE, STORY } from './story.js';
+import { OONA_ONWARD, STORY } from './story.js';
 import { beat, bloom, freshSeed, mix, wave } from './today.js';
 import { nameOf, painted } from './views/island.js';
 
@@ -22,6 +22,8 @@ export const PRAISE = {
   basket: 'Basket is full!', picnic: 'Picnic picked!', same: 'Partners matched!', roll: 'They rolled down!',
   steps: 'Up to the treehouse!', drop: 'Down it came!', ramp: 'Down it rolled!', pond: 'Splash!',
   seesaw: 'Up and down!', push: 'Pip got there!', paint: 'Lovely puddles!',
+  jam: 'The way is clear!', road: 'The road is whole!', race: 'What a race!', bikes: 'What a ride!', parade: 'What a parade!',
+  garage: 'All parked!', fix: 'Good as new!',
 };
 // Rounds seen lately, per game, kept for this tab so a reload does not bring them straight back.
 const LATELY = 12;
@@ -202,25 +204,32 @@ export function trip(view, scope, app, game, stop = null) {
     sc.add(() => watch.disconnect());
   }
 
-  // Free play moves on too: after each set Oona names another place, and waits for the child to tap it.
-  function between() {
+  // After each set the child chooses: keep going, one level higher, or see another place. Nothing moves until they tap.
+  function between(n, played) {
     const rng = seeded(freshSeed());
     app.recent = [...app.recent, id].slice(-6);
-    const next = bloom(id, store.state.size, app.games, app.plays, app.recent, rng);
-    if (!next || next.id === id) return round(0);
+    const next = stop ? null : bloom(id, store.state.size, app.games, app.plays, app.recent, rng);
+    const { size } = store.state;
+    const [lo] = spanOf(size, game);
+    const base = baseOf(store.state, game);
     roundScope?.dispose();
     roundScope = scope.child();
     guiding = null;
     cheer.textContent = '';
     cheer.classList.remove('show');
-    const go = () => app.go(`#/play/${next.id}`);
-    const place = button(roundScope, { class: 'go-place', 'aria-label': `Go to ${nameOf(next)}` }, go,
-      painted(next), h('span', { class: 'go-word' }, pic('play'), h('span', {}, nameOf(next))));
-    const more = button(roundScope, { class: 'btn quiet' }, () => round(0), 'Play this again');
-    stage.replaceChildren(h('div', { class: 'g between' }, place, more));
-    tell(OONA_ELSEWHERE(nameOf(next)));
-    place.focus({ preventScroll: true });
-    // No timer: the next place waits until the child taps it. The pace is the child's.
+    const more = button(roundScope, { class: 'btn onward' }, () => round(n + 1), pic('play'), h('span', { class: 'onward-word' },
+      'Keep going', climbs(size, game) && h('span', { class: 'onward-level' }, `Level ${base}`)));
+    const easier = climbs(size, game) && played > lo && button(roundScope, { class: 'btn quiet' }, () => {
+      log({ k: 'step', g: id, v: Math.max(lo, played - 1) });
+      round(n + 1);
+    }, 'Easier ones');
+    const elsewhere = stop
+      ? button(roundScope, { class: 'btn quiet' }, () => { app.flow = true; app.go('#/'); }, 'Next stop')
+      : next && next.id !== id && button(roundScope, { class: 'go-place', 'aria-label': `Go to ${nameOf(next)}` }, () => app.go(`#/play/${next.id}`),
+        painted(next), h('span', { class: 'go-word' }, h('span', {}, nameOf(next))));
+    stage.replaceChildren(h('div', { class: 'g between' }, h('div', { class: 'between-on' }, more, easier), elsewhere));
+    tell(stop ? 'Shall we keep going, or walk on?' : OONA_ONWARD);
+    more.focus({ preventScroll: true });
   }
 
   let roundScope = null;
@@ -239,8 +248,9 @@ export function trip(view, scope, app, game, stop = null) {
     guiding = null;
     // Rounds are made as they are played.
     const at = mix(base, n);
-    // Age alone sets how hard a round may be. The last round is the easy one, so every set ends on one that goes well.
+    // Age sets where a game starts; every finished set starts the next one higher. The youngest stay in gentle waves.
     const wanted = app.level != null ? Math.min(app.level, game.top ?? 10)
+      : climbs(store.state.size, game) ? riseOf(baseOf(store.state, game), k, ROUNDS, reachOf(store.state.size, game))
       : wave({ span: spanOf(store.state.size, game), n: k, rounds: ROUNDS, swing: seeded(mix(at, 7))() });
     const pickWith = from => (pool, count, prefix) => pickItems(store.state, pool, count, `${prefix}:`, from, Date.now());
     const { puzzle, print, level, rng } = compose(game, wanted, at, pickWith, fixed ? seen : [...seen, ...(lately.get(id) ?? [])]);
@@ -331,10 +341,12 @@ export function trip(view, scope, app, game, stop = null) {
         shells.show(count(), true);
         const last = k + 1 === ROUNDS;
         const before = pieces(store.state, id);
+        const played = baseOf(store.state, game);
         // Saved at once, not after the cheer: a child who leaves early keeps the memory they earned.
         keep(last ? 0 : k + 1);
         if (last) {
           log({ k: 'trip', g: id });
+          if (climbs(store.state.size, game)) log({ k: 'step', g: id, v: Math.min(10, played + 1) });
           app.trips++;
           if (stop && !test) beat(player, stop.day, stop.n, undefined, stop.chapter);
         }
@@ -362,8 +374,8 @@ export function trip(view, scope, app, game, stop = null) {
           if (gone) return;
           gone = true;
           if (tired) app.go('#/rest');
-          else if (last && stop) { app.flow = true; app.go('#/'); }
-          else if (last && !test) between();
+          else if (last && stop && (baby || test || game.free)) { app.flow = true; app.go('#/'); }
+          else if (last && !test) between(n, played);
           else round(n + 1);
         };
         sc.after(memory ? STORY_TIME : CHEER, on);

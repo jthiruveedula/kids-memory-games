@@ -21,10 +21,18 @@ import pond from './pond.js';
 import seesaw from './seesaw.js';
 import push from './push.js';
 import paint from './paint.js';
+import jam from './jam.js';
+import road from './road.js';
+import race from './race.js';
+import bikes from './bikes.js';
+import parade from './parade.js';
+import garage from './garage.js';
+import fix from './fix.js';
 
 export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, moth];
 
 /* Small machines to play with. They are not part of the whale's story. */
 export const PLAYS = [
-  park, wash, wheels, flag, basket, picnic, same, roll, steps, drop, ramp, pond, seesaw, push, paint,
+  jam, road, race, bikes, parade, park, wash, wheels, flag, garage, paint, fix, basket, picnic, same, roll, steps,
+  drop, ramp, pond, seesaw, push,
 ];

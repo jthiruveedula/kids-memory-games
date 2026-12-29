@@ -3,10 +3,10 @@ import { int, one, shuffle, at } from '../engine/random.js';
 
 // Per level: objects on the shelf, how many the magpie takes, and the tray's decoys:
 // objects never shown, and objects that are still on the shelf.
-const COUNT = [3, 3, 4, 4, 5, 5, 6, 6, 7, 8];
+const COUNT = [3, 4, 5, 5, 5, 5, 6, 6, 7, 8];
 const TAKEN = [1, 1, 1, 1, 1, 2, 2, 2, 3, 3];
 const EXTRA = [2, 2, 3, 3, 2, 2, 2, 3, 2, 2];
-const HERE = [0, 0, 0, 0, 1, 2, 2, 2, 2, 2];
+const HERE = [0, 0, 0, 1, 1, 2, 2, 2, 2, 2];
 const REARRANGE_FROM = 5;
 
 export const POOL = ['sun', 'hat', 'cat', 'bus', 'cup', 'key', 'egg', 'fish', 'star', 'tree', 'moon', 'boat', 'frog', 'leaf',
@@ -183,8 +183,8 @@ export default {
 
     function question() {
       const n = missing.size;
-      if (level === 0) return 'Which one is gone?';
-      return n === 1 ? 'What is missing?' : `${n} things are missing. Which?`;
+      if (level === 0) return 'Which thing is gone? Tap it below.';
+      return n === 1 ? 'Which thing is gone? Tap it below.' : `${n} things are gone. Tap them below.`;
     }
 
     function guess(moveFocus) {
@@ -231,7 +231,7 @@ export default {
             ctx.tell('Try the one that glows.');
           } else ctx.tell('Here are the shadows. Do they help?');
         } else if (baby) ctx.tell(question());
-        else ctx.tell(here ? `The ${name} is still on my shelf.` : `The ${name} was not on my shelf.`);
+        else ctx.tell(here ? `The ${name} is still on my shelf. Tap another.` : `The ${name} was not there. Tap another.`);
         return;
       }
       missing.delete(name);

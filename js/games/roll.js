@@ -17,16 +17,24 @@ const MORE = [SPLITS, [...SPLITS, [2, 2], [1, 3], [3, 1]], [...SPLITS, [2, 2], [
 const NUMBER = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 // What each hill holds at levels 3 to 8. A minus on the right hill takes away.
+// Level 5 has one sum to work out, level 6 has two.
 function loads(level, rng) {
   const n = a => ({ f: 'n', a });
   if (level === 3) return [n(int(rng, 3, 10)), n(int(rng, 2, 10))];
   if (level === 4) return rng() < 0.5 ? [n(int(rng, 5, 12)), n(int(rng, 2, 8))] : [n(int(rng, 11, 20)), n(-int(rng, 2, 9))];
   const sum = () => express(rng, level, amountFor(level, rng));
   if (level === 7) return [sum(), n(-int(rng, 20, 70))];
+  if (level === 5) return [sum(), n(int(rng, 5, 40))];
+  if (level === 6) return [sum(), sum()];
   return [sum(), rng() < 0.5 ? sum() : n(int(rng, 5, 40))];
 }
-// The total the child picks; at level 9 it is the number in one sack.
-const answerTo = ({ hills, sum }) => sum ? value(sum) : value(hills[0]) + value(hills[1]);
+// The total the child picks; at levels 9 and 10 it is the number in one sack.
+// Level 10 ('both'): a sacks and b loose weigh the same as m sacks and k loose.
+const answerTo = ({ hills, sum }) => !sum ? value(hills[0]) + value(hills[1]) : sum.f === 'both' ? (sum.k - sum.b) / (sum.a - sum.m) : value(sum);
+function bothSacks(rng) {
+  const a = int(rng, 4, 7), m = int(rng, 2, a - 2), b = int(rng, 1, 12);
+  return { f: 'both', a, b, m, k: (a - m) * int(rng, 3, 12) + b };
+}
 
 export default {
   id: 'roll',
@@ -35,7 +43,7 @@ export default {
   skill: 'Shows that two little groups put together make one bigger group.',
   tip: 'Put your apples and mine in one bowl, and count them all together.',
   free: false,
-  top: TOP,
+  top: TOP + 1,
   family: 'maths',
   css: ['maths', 'physics'],
   voice: 'maths',
@@ -49,8 +57,8 @@ export default {
   make(level, rng) {
     return unlike(rng, 'roll', () => {
       if (level >= 3) {
-        const round = level >= 9 ? { food: one(rng, FRUIT), sum: { f: 'unk', a: int(rng, 2, 6), b: int(rng, 1, 12) } } : { food: one(rng, FRUIT), hills: loads(level, rng) };
-        if (round.sum) round.sum.c = round.sum.a * int(rng, 2, 12) + round.sum.b;
+        const round = level > TOP ? { food: one(rng, FRUIT), sum: bothSacks(rng) } : level >= 9 ? { food: one(rng, FRUIT), sum: { f: 'unk', a: int(rng, 2, 6), b: int(rng, 1, 12) } } : { food: one(rng, FRUIT), hills: loads(level, rng) };
+        if (round.sum?.f === 'unk') round.sum.c = round.sum.a * int(rng, 2, 12) + round.sum.b;
         const v = answerTo(round);
         return { ...round, choices: near(rng, v, 3, level === 7 ? -100 : 0) };
       }
@@ -69,6 +77,7 @@ export default {
     if (!FRUIT.includes(food)) throw new Error('roll: unknown food');
     if (level >= 3) {
       const v = answerTo({ hills, sum });
+      if (level > TOP && !(sum?.f === 'both' && v > 0 && sum.a * v + sum.b === sum.m * v + sum.k)) throw new Error('roll: sacks do not balance');
       if (!Number.isInteger(v) || choices.length !== 3 || new Set(choices).size !== 3 || !choices.includes(v)) throw new Error('roll: missing answer');
       return true;
     }
@@ -127,7 +136,7 @@ export default {
       }
       el.firstElementChild.classList.add('gone');
       scope.after(800, () => thump(ctx, 'bounce'));
-      if (++rolled < 2) return ctx.tell('And the other hill.');
+      if (++rolled < 2) return ctx.tell('Now tap the other hill.');
       ctx.guide(null);
       await scope.wait(850);
       // One utterance, ending on how many there are; each apple lights as its word is said.
@@ -151,7 +160,7 @@ export default {
       // The hills are finished with: the pictures take their place, the meadow stays.
       root.firstElementChild.replaceChildren(...buttons);
       root.firstElementChild.className = 'choices';
-      ctx.tell('Which picture shows them together?');
+      ctx.tell('Tap the picture with all of them.');
       ctx.guide(hint);
     }
 
@@ -159,7 +168,7 @@ export default {
       if (done) return wiggle(ctx, el);
       if (n !== total) {
         ctx.slip(el);
-        return ctx.tell('Which picture shows them together?');
+        return ctx.tell('Not that one. Count them all, then tap.');
       }
       done = true;
       ctx.guide(null);
@@ -177,21 +186,24 @@ function crateRoll(ctx, puzzle) {
   const { food, hills, sum, choices } = puzzle;
   const total = answerTo(puzzle);
   // What is written on each hill and how it is read.
-  const parts = sum ? [{ text: `${sum.a} × ?`, say: `${sum.a} sacks` }, { text: `+ ${sum.b}`, say: `${sum.b} loose ones` }]
+  const both = sum?.f === 'both';
+  const parts = both ? [{ text: `${sum.a} × ? + ${sum.b}`, say: `${sum.a} sacks and ${sum.b}` }, { text: `= ${sum.m} × ? + ${sum.k}`, say: `${sum.m} sacks and ${sum.k}` }]
+    : sum ? [{ text: `${sum.a} × ?`, say: `${sum.a} sacks` }, { text: `+ ${sum.b}`, say: `${sum.b} loose ones` }]
     : hills.map((e, i) => e.f === 'n' && e.a < 0 ? { text: `take away ${-e.a}`, say: `take away ${-e.a}` }
       : { text: e.f === 'n' ? '' : `${i ? '+ ' : ''}${text(e)}`, say: say(e), load: e.f === 'n' ? e.a : null });
   const show = p => p.load != null ? amount(p.load, food) : h('b', {}, p.text);
-  const question = sum ? 'How many are in one sack?' : 'How many are there now?';
+  const question = sum ? 'Tap how many are in one sack.' : 'Tap how many there are now.';
   let rolled = 0, done = false;
   const used = new Set();
-  const meadow = h('div', { class: 'meadow' }, sum && h('b', { class: 'goal' }, `makes ${sum.c}`));
+  const meadow = h('div', { class: 'meadow' }, sum && h('b', { class: 'goal' }, both ? 'both the same' : `makes ${sum.c}`));
   const buttons = parts.map((p, i) => button(scope, { class: `hill ${i ? 'right' : 'left'}`, 'aria-label': p.say }, roll,
     h('span', { class: 'group' }, show(p))));
   const picks = choices.map(n => button(scope, { class: 'choice', 'aria-label': signed(n).replace('−', 'minus ') }, el => choose(n, el), h('b', {}, signed(n))));
   const top = h('div', { class: 'chutes' }, buttons);
   const root = h('div', { class: 'g g-roll sums' }, top, h('div', { class: 'basin' }, meadow));
   ctx.stage.append(root);
-  ctx.tell('Tap each hill. Let them roll together.');
+  ctx.tell(both ? 'Both hills hold the same. Tap each one.'
+    : sum ? 'Tap both hills. Then find one sack.' : 'Tap both hills. Then add them up.');
   hints(ctx, () => done ? { target: null } : rolled < 2
     ? { target: buttons[used.has(buttons[0]) ? 1 : 0], say: 'Tap this hill.' }
     : { target: picks[choices.indexOf(total)], gesture: picks[0], answer: true, others: picks.filter((b, i) => choices[i] !== total), say: `It is ${total}. Tap it.` });
@@ -211,14 +223,16 @@ function crateRoll(ctx, puzzle) {
     if (++rolled < 2) return ctx.tell(`${p.say}. And the other hill.`);
     top.replaceChildren(...picks);
     top.className = 'choices';
-    ctx.tell(`${parts[0].say}, ${sum ? 'and ' : 'then '}${parts[1].say}${sum ? `, make ${sum.c}` : ''}. ${question}`);
+    ctx.tell(both ? `${parts[0].say}, the same as ${parts[1].say}. ${question}`
+      : `${parts[0].say}, ${sum ? 'and ' : 'then '}${parts[1].say}${sum ? `, make ${sum.c}` : ''}. ${question}`);
   }
 
   function choose(n, el) {
     if (done) return wiggle(ctx, el);
     if (n !== total) {
       ctx.slip(el);
-      return ctx.tell(question);
+      return ctx.tell(both ? 'Not yet. Try that number in both hills.'
+        : sum ? `Not yet. Take away ${sum.b}, then share by ${sum.a}.` : 'Not that one. Work out both hills again.');
     }
     done = true;
     ctx.guide(null);

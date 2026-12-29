@@ -275,6 +275,7 @@ function mount(ctx, puzzle) {
 export default {
   id: 'shells',
   title: 'Shell Pairs',
+  top: 10,
   place: 'Shell Beach',
   skill: 'Remembering where things are, then matching shells, numbers, letters, words and sums as it gets harder.',
   tip: 'Lay a few pairs of cards or socks face down and take turns finding two that go together.',

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
-import { allowed, neighbours } from '../coloring/js/paint.js';
+import { allowed, neighbours, readingOrder } from '../coloring/js/paint.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
 import { CHIPS, BOXES, mixPaints, mixWords, paint } from '../coloring/js/mix.js';
 import { THEMES, allowed as mayOpen, blankId, fresh, route, shelfOrder, themesOf, todaysPage, wanted, WHOLE as WHOLE_SHELF } from '../coloring/js/catalog.js';
-import { pixelIds, pixelPage } from '../coloring/js/pixels.js';
+import { numeralSize, pixelIds, pixelPage, regions } from '../coloring/js/pixels.js';
 import { KINDS, drawnId, drawnPage, readId, sketch, swapOf } from '../coloring/js/draw.js';
 import { FrameAsk, LINES, Noticer } from '../coloring/js/voice.js';
 import { BUDGET, Gallery, modern, tooMany } from '../coloring/js/gallery.js';
@@ -745,4 +745,25 @@ test('a number picture opens by its address, and only easy ones for the youngest
   assert.equal(route(`page/${hard}`, catalog, { band: 'B', spooky: false }).page.id, hard);
   assert.equal(route('page/pixel-nothing', catalog, { band: 'C', spooky: true }).page, null);
   assert.ok(pixelIds('A').every(id => pixelPage(id).tier === 1));
+});
+
+test('a numeral stands wholly inside its space, and grows with it', () => {
+  for (const id of pixelIds('C')) {
+    const { cols, at, list } = regions(pixelPage(id).picture);
+    list.forEach(({ spot }, n) => {
+      for (let y = spot.y - spot.s / 2; y < spot.y + spot.s / 2; y++) {
+        for (let x = spot.x - spot.s / 2; x < spot.x + spot.s / 2; x++) assert.equal(at[y * cols + x], n, `${id} space ${n}`);
+      }
+    });
+  }
+  assert.ok(numeralSize(12, 2) > 12, 'a roomy space takes a numeral bigger than a square');
+  assert.ok(numeralSize(12, 1, 2) * 1.2 <= 12, 'two digits stay inside one square');
+  assert.equal(numeralSize(40, 3, 1, 28), 32, 'never smaller than before on a big screen');
+  assert.equal(numeralSize(20, 3, 1, 28), 28);
+});
+
+test('keys walk the spaces top to bottom, left to right, with the paper last', () => {
+  const part = (id, x, y, deep = 9) => ({ id, seed: [x, y], deep });
+  const parts = [part(1, 1, 1), part(2, 50, 90), part(3, 80, 10), part(4, 10, 12), part(5, 40, 40, 1)];
+  assert.deepEqual(readingOrder(parts, [100, 100]).map(p => p.id), [4, 3, 2, 1]);
 });

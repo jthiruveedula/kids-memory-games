@@ -1,6 +1,6 @@
 # The Whale Who Forgot
 
-Eight memory and puzzle games and fifteen little machines (cars, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
+Eight memory and puzzle games and twenty-two little machines (cars, car and bike racing, patterns, sorting, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
 
 **Play: https://jthiruveedula.github.io/kids-memory-games/**
 
@@ -18,8 +18,18 @@ different game. Finishing one brings back a piece of a memory, and all of them t
 | Bottles | Builds words from letters | Spelling |
 | Moth | Completes the other wing | Symmetry |
 
-The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first screen. It shows today's story as three stops and leads from one to the next. Rounds go on for as
-long as a child wants, with no results screen in between. Games for ages 4 and up stay hidden from younger children.
+The little machines sit beside the story, in four groups. A few of them:
+
+| Machine | What the child does | What it practises |
+| --- | --- | --- |
+| Out You Go! | Clears a way out of a full car park | Planning ahead |
+| The Road Home | Turns road pieces until they join | Spatial thinking |
+| The Car Parade | Works out which car comes next | Patterns |
+| Tidy Garage | Sorts cars by a rule | Sorting, changing a rule |
+| Fix It With Shapes | Fills a picture with shapes | Geometry |
+
+The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first screen. It shows today's story as three stops and leads from one to the next. From age 4,
+each finished set of rounds starts the next one a level higher, for as long as a child wants to keep going. "Easier ones" steps back down. Games for ages 4 and up stay hidden from younger children.
 
 There are no adverts, accounts, tracking, countdowns or ways to lose. Each sitting
 is six games and then goodnight, unless a grown-up picks another length or no limit. Sound and voice start off, and the
