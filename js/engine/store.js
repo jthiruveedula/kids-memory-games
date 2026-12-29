@@ -94,7 +94,7 @@ export class Store {
     for (const [k, ok] of Object.entries(SETTINGS)) if (ok(idx.settings?.[k])) this.settings[k] = idx.settings[k];
     // Sound starts off. Older saves hold the old default of on, so only a sound somebody switched on stays on.
     if (!this.settings.soundSet) this.settings.sound = false;
-    const ids = Array.isArray(idx.ids) ? idx.ids : [];
+    const ids = Array.isArray(idx.ids) ? idx.ids.filter(id => typeof id === 'string') : [];
     this.#lost.clear();
     for (const id of ids) {
       this.#saved.add(id);
@@ -102,7 +102,8 @@ export class Store {
       let raw = null;
       try { raw = this.#disk.getItem(`${ROOT}:${id}`); } catch { /* keep what we have */ }
       if (raw === null || raw === this.#raw.get(id)) continue;
-      const rec = cleanRecord(this.#read(`${ROOT}:${id}`));
+      let rec = null;
+      try { rec = cleanRecord(this.#read(`${ROOT}:${id}`)); } catch { /* a damaged save must not stop the game */ }
       if (rec) { this.#records.set(id, rec); this.#raw.set(id, raw); this.#states.delete(id); }
       else if (!this.#records.has(id)) this.#lost.add(id);
     }

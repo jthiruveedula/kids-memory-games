@@ -202,3 +202,27 @@ test('every place has its own paper colour', () => {
   assert.ok(papers.length >= 12);
   assert.equal(new Set(papers).size, papers.length);
 });
+
+// Opened pages are kept on the device by address, so changed art under an old number would never arrive.
+test('page art never changes without a new packVersion', () => {
+  const known = {
+    lion: '1:39a79767aef11cd2',
+    elephant: '1:33aabab7856c8e22',
+    oona: '1:46a3d31590908706',
+    car: '1:69932150cb33911c',
+    firetruck: '1:e71b98e115dcb5f1',
+    ambulance: '1:29cb3a744de084cb',
+    police: '1:c8ca3ae0af3bad1f',
+    bus: '1:e891b9fe9c1e34bf',
+    'shapes-friends': '1:a5109e8f1998940b',
+    'shape-house': '1:661cc7651ac367ee',
+    'shape-rocket': '1:c446decde893b5fb',
+    'shape-train': '1:601c4e38584b22ec',
+  };
+  const now = Object.fromEntries(JSON.parse(read('coloring/pages/manifest.json')).map(p => {
+    const hash = createHash('sha256');
+    for (const f of ['lines.webp', 'mask.png']) hash.update(readFileSync(join(ROOT, `coloring/pages/${p.id}/${f}`)));
+    return [p.id, `${p.packVersion}:${hash.digest('hex').slice(0, 16)}`];
+  }));
+  assert.deepEqual(now, known, 'raise packVersion in coloring/pages/pages.json, then update this list');
+});

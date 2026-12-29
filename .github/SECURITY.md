@@ -22,6 +22,9 @@ Only the version live on the `main` branch is supported.
 - GitHub Actions are pinned to full commit hashes, and Dependabot proposes updates. Tokens are
   read-only by default. CodeQL may also write its findings, and the deploy job may write to Pages, which it cannot do
   unless the tests pass.
+- The release job, which runs only after a deploy from `main` has been checked, may write contents, issues and pull
+  requests, to open the release pull request and to publish the tag and release. It uses the `RELEASE_TOKEN` secret, a
+  fine-grained token for this repository only. Workflows on pull requests from forks are never given it.
 - After each deploy, every live file is compared byte for byte with the commit.
 - CodeQL, secret scanning with push protection, and branch protection on `main`.
 
