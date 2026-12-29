@@ -83,7 +83,9 @@ test('a child adds a player with two taps and no sum, and never sees ages side b
   who(view, new Scope(), a);
   assert.ok(!view.all().some(e => e.tag === 'input'));
   for (const [, digits] of AGES) assert.ok(!view.text.includes(digits), digits);
-  view.named('New player').fire('click');
+  view.named('New player').fire('click', { detail: 1 });
+  assert.ok(view.named('New player'), 'at two, a stray tap changes nothing');
+  view.named('New player').fire('click', { detail: 0 });
   assert.ok(!view.named(AVATARS[0]), 'an animal has one player');
   view.named(AVATARS[1]).fire('click');
   view.named('Eight to ten').fire('click');

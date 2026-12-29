@@ -57,41 +57,55 @@ function jumble(rng, level) {
   }
 }
 
-// ---- level 5 up: sliding blocks on 6 by 6, Pip in row 2 or 3, exit on the right ----
+// ---- level 5 up: sliding blocks, Pip in a middle row, exit on the right ----
 // Layouts found by a search; each has positions up to 6+ (easy), 10+ (middle) and 15+ (hard) moves from the exit.
 const LAYOUTS = {
   easy: '..BGG...B.E.AAB.E..CDDD..C.....CFF.. ...G.E...G.E..AA.B...D.B...DCC.FF... ...GDD...GFB..AAFBEEECC............. ...FEE...FG...AAG....B..CC.BD....BD. ...C.F...C.F..AA.D..BB.D...EGG...E.. ....E....FEBAA.FEB...CCD...GGD.....D ...C.....CDEAABCDE..BFFG..B..G...... ..CE....CEFF..BAAD..B..D.....G.....G .........BBBAADF.E..DF.E..D..C.GG..C .CCGBB...GE...AAE...FFD.....D....... ..D.....DGGB..CAAB..CF.B...FEE...... .......BB....FAAE..F.GE..D.GE..D.GCC ..BC....BC..AABDF..EEDF....D.....GG. ...GD....GD...AAE...BBE....FCC...F.. ..GDD..FG....FAAB..EEEB.....C.....C. ...DEE...D...AAG.....GC.BBFFC....... .......DD.E..AA.ECFFF.EC..GBBB..G... ...GGG...EEE.AABCF...BCF...BCD.....D C..DEEC..DF...AAF.......GGBBB....... .EC....EC.G.AAC.G..FFFDB....DB.....B G.....G.DDC.AAB.C...B.....EFF...E... .DD.FF....E.AA..E.G...E.GCC.BB...... CC.BBB.....FD.AA.FD..E.F...E.....EGG ...E.....ECC..AAG....DG....DF...BBF.',
   middle: '.FFIHH.EEICC..AADG....DG..BBJG....J. .....I.DEEFI.DAAFG.HHB.G..JB.G..JBCC .B.IGG.B.I.JEBAA.JEFFCCDH....DH..... ...B.....BJJ.AAGI....GIDEEECCD..FFHH ....G..DD.G..FAAGI.FCBBIHHCJJE.....E D..I..D..IHEDAAGHE..BG.JF.BCCJF..... ..F...E.FCCJEAAI.JG.HIDDG.HB..G..B.. .BHHH..BIGJ.AAIGJ.CCIDDE.....E.FF... G.HH.DGFFF.DAA.C.IJJ.C.I...B.I...BEE H.IIG.H.J.G.AAJ...CCEBBB.DE....DFF.. ..GGGF.DDD.FAA.C.F...C..HEEBBBH...II .DDCBBHHHCI.AA.CI.JJ.FF.G.EEE.G..... ..FG....FGBB.AACI...ECI.JJEDD....HH. .DG....DGJJ.AABC..IIBCF..HHHF...EEE. F.EHHHFCE.IGBCAAIGB...DG.J..D..J..D. EEJ.GG..JCI..AACI..FFFDH....DH.BBB.H ......CCCIIJ..HAAJ..HB.J.DDBFF..EEGG IIGFF...GBBB.AAH.J...H.JEEDDDJ....CC .GGIIF...J.FDAAJ..D.CCEED..HBB...H.. .HHHE..IIIE...AAC..BDDC..BFJJ...F.GG ..EFBB..EFGIJAA.GIJDDCCC...H.....H.. .EDDCCBEHHGGBAAJF....JF.....I.....I. ..J.CC..J...AADEIH..DEIH..D.BHGGFFB. .IBBEE.I...D.AA.JD....JD.FFCCC.HHHGG',
   hard: 'DDDEE.CCCHJ.AABHJ...B...K.BFF.KGG.II CKKEEECGGBBBAAI.....ID.HLLLD.HJJFFF. EIII..E..GDDHAAG..H..FFFCCBBBKJJJLLK DDDBB...CGGGAAC..HJJFF.HEEEI.....IKK ..HHC.FFBBC.IAA.C.I..LJJKE.L..KEDDGG .DFFEE.D.JJG.AA.KGHHLLKG..CBII..CB.. FFIIIL..HDCLAAHDCJ.BGEEJ.BG....KK... J.FFG.J.L.GDAALHKDBBBHKDIII....EEECC ...H..G..HD.GAAKDLGC.KBLICJJBLIFFEEE JIIE..J.HE.LAAH..LDDDCKKFF.C.B..GG.B EEFFJG...LJGAA.LIDKCCLIDKH....KH.BBB .CCJEEIIIJ.FAA.J.F..HDDDL.H.BGLKK.BG EHHJJDE..C.DAA.C..GB.CIIGBKKF.G.LLF. .GG.EEJJL...AALH...CLHII.CDDKB.CFFKB GGCCDKH..IDKHAAI..HFFBB.E..LJJE..L.. ..IEEE.DI.GB.DAAGBKKCCCB.HH.FF...JJJ FHHLLKF..I.KDAAI..DG.IEE.GCCJ..GBBJ. E..B..E..BFL.AADFL.G.DCI.GJJCI.HHHKK .IIIFE..J.FEAAJ....GDDHH.G.CCLKKBBBL L.IIH.L.K.HGAAKCBGDDDCBJ.E...J.EFFF. L...G.LJJDG.AAIDEF.KI.EF.KBBBF.CCCHH .D.BCC.D.B..JGKAALJGK.EL.G..EIHHFFEI .BBLL...IEDDAAIE..K.GECCK.GFFJK.HH.J .BB.C..KK.C.FEAAC.FEL...GHLJJ.GHDDII',
 };
-export const band = level => (level < 6 ? [3, 4] : level < 7 ? [5, 6] : level < 8 ? [6, 7] : level < 9 ? [7, 8] : level < 10 ? [8, 9] : level < 11 ? [10, 12] : [12, 14]);
+// From level 11 there are flower boxes ('#') that never move; from 13 the car park is 7 by 7.
+const WALLED = {
+  six: 'B..GEEBCCGIJAADGIJ..DHH#.#D.F..KK.F. JJD...#EDBBB.EAAF..IIHF.#..HG..CC.G. KKFE....FE##AACD...ICDHJ.IBBHJ...GGG FFCCG...E.GDAAEB.D.#EB#.IHHB.KI.JJ.K IHJJCKIHGBCKAAGB.D..F.#D..F#......EE ..#..#...BE..AABE....BGG.F.CCD.FHHHD ...H..#..HFI.AACFI.DDCEJ.BGGEJ#B.KK. #CCCDE.JIIDEFJHAAEF#HG.....GBB..LLKK #GGGIC..E.ICAAEBI...HBFFJ.H..#JKKDD. #.BGG#..B.EEAAB.LDFKCCLDFKJJJD.IIHH. G.CC..G.JJE.AAFDEHIIFDBH.##DBH...... .HHHF..#..F..AAJDECCBJDEI.BJGGI.#...',
+  seven: '.FFFMMJHG.#..JHGKDBBNAAKD.LNE.KOOL.E#IIIL.CC.#... IIIH..JKFFH.#JK.MC..#AAMC....#MBBBL.GGG.EL.DDD.E. .FF..CC.LLIIH##.KKEHOAAD.EHOG.D.BBOG.D.M...#JJMNN KKK.#...#CCCFF.#LHEEEAALH...MIIBBBDM.GGG.D...JJ.. .#.FDDDH..FBBBHGGGJ.IAA..JNIMMM#ENI.CC.EKK.OO#LL. LLI.K..FFI.KHH.MCCCE..MAA.E..BB#.D#.#OO.DN.GGJJJN J.BEDD#J.BE...CCCMMI..AA.FI.#.GLFKK..GLHHH.#..... ......#II.GLL.KK.G##.H.AAJD.H.M.JD.CCMFFD..EEEBB.',
+};
+const BANDS = [[3, 4], [5, 6], [6, 7], [7, 8], [8, 9], [10, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 26]];
+export const band = level => BANDS[Math.min(16, Math.max(5, level)) - 5];
 const tier = level => (level < 7 ? 'easy' : level < 10 ? 'middle' : 'hard');
+const layouts = level => (level < 11 ? LAYOUTS[tier(level)] : WALLED[level < 13 ? 'six' : 'seven']).split(' ');
+const sizeAt = level => (level < 13 ? 6 : 7);
 // cars[0] is Pip. { h: lies across, len, lane: its row or column, p: where it starts along the lane }
 function parse(text) {
+  const size = Math.sqrt(text.length), walls = [];
   const cells = {};
-  [...text].forEach((ch, i) => { if (ch !== '.') (cells[ch] ??= []).push(i); });
-  return Object.keys(cells).sort().map(ch => {
-    const [a, b] = cells[ch], h = b - a === 1;
-    return { h, len: cells[ch].length, lane: h ? Math.floor(a / 6) : a % 6, p: h ? a % 6 : Math.floor(a / 6) };
+  [...text].forEach((ch, i) => {
+    if (ch === '#') walls.push(i);
+    else if (ch !== '.') (cells[ch] ??= []).push(i);
   });
+  const cars = Object.keys(cells).sort().map(ch => {
+    const [a, b] = cells[ch], h = b - a === 1;
+    return { h, len: cells[ch].length, lane: h ? Math.floor(a / size) : a % size, p: h ? a % size : Math.floor(a / size) };
+  });
+  return { size, walls, cars };
 }
 const POW = Array.from({ length: 16 }, (_, i) => 8 ** i);
 // Every position reachable from here, and how many moves each one is from the exit (a move is one slide, any length).
-export function explore(cars) {
+export function explore(cars, size = 6, walls = []) {
   const start = cars.reduce((a, c, i) => a + c.p * POW[i], 0);
-  const ids = new Map([[start, 0]]), states = [start], next = [], grid = new Uint8Array(36), pos = [];
+  const ids = new Map([[start, 0]]), states = [start], next = [], grid = new Uint8Array(size * size), pos = [];
   for (let q = 0; q < states.length && states.length < 40000; q++) {
     let s = states[q];
     grid.fill(0);
+    for (const w of walls) grid[w] = 1;
     cars.forEach((c, i) => {
       pos[i] = s % 8; s = Math.floor(s / 8);
-      for (let k = 0; k < c.len; k++) grid[c.h ? c.lane * 6 + pos[i] + k : (pos[i] + k) * 6 + c.lane] = 1;
+      for (let k = 0; k < c.len; k++) grid[c.h ? c.lane * size + pos[i] + k : (pos[i] + k) * size + c.lane] = 1;
     });
     const out = [];
     for (let i = 0; i < cars.length; i++) {
-      const c = cars[i], p = pos[i], step = c.h ? 1 : 6, base = c.h ? c.lane * 6 : c.lane;
+      const c = cars[i], p = pos[i], step = c.h ? 1 : size, base = c.h ? c.lane * size : c.lane;
       for (const dir of [-1, 1]) {
-        for (let n = p + dir; n >= 0 && n <= 6 - c.len && !grid[base + step * (dir < 0 ? n : n + c.len - 1)]; n += dir) {
+        for (let n = p + dir; n >= 0 && n <= size - c.len && !grid[base + step * (dir < 0 ? n : n + c.len - 1)]; n += dir) {
           const t = states[q] + (n - p) * POW[i];
           let id = ids.get(t);
           if (id === undefined) { id = states.push(t) - 1; ids.set(t, id); }
@@ -102,23 +116,23 @@ export function explore(cars) {
     next.push(out);
   }
   const far = new Array(states.length).fill(-1), queue = [];
-  states.forEach((s, i) => { if (s % 8 === 4) { far[i] = 0; queue.push(i); } });
+  states.forEach((s, i) => { if (s % 8 === size - 2) { far[i] = 0; queue.push(i); } });
   for (let q = 0; q < queue.length; q++) {
     for (const n of next[queue[q]] ?? []) if (far[n] < 0) { far[n] = far[queue[q]] + 1; queue.push(n); }
   }
   return { states, next, far };
 }
 // The first move of a shortest way out from where the cars are now: { i, to }, or null when there is none.
-export function solve(cars) {
-  const { states, next, far } = explore(cars);
+export function solve(cars, size, walls) {
+  const { states, next, far } = explore(cars, size, walls);
   if (far[0] < 1) return null;
   let s = states[next[0].find(n => far[n] === far[0] - 1)];
   for (let i = 0; i < cars.length; i++, s = Math.floor(s / 8)) if (s % 8 !== cars[i].p) return { i, to: s % 8, moves: far[0] };
   return null;
 }
 function park(rng, level) {
-  const cars = parse(one(rng, LAYOUTS[tier(level)].split(' ')));
-  const found = explore(cars), [lo, hi] = band(level), want = int(rng, lo, hi);
+  const { size, walls, cars } = parse(one(rng, layouts(level)));
+  const found = explore(cars, size, walls), [lo, hi] = band(level), want = int(rng, lo, hi);
   let pool = [], d = want;
   while (!pool.length) pool = found.states.filter((_, i) => found.far[i] === d), d += pool.length ? 0 : -1;
   let s = one(rng, pool);
@@ -126,17 +140,21 @@ function park(rng, level) {
   const flip = rng() < 0.5, paint = int(rng, 0, 3);
   return {
     mode: 'slide',
+    size,
+    walls: walls.map(w => (flip ? (size - 1 - Math.floor(w / size)) * size + w % size : w)),
     moves: found.far[found.states.indexOf(s)],
     cars: cars.map((c, i) => {
       const p = s % 8;
       s = Math.floor(s / 8);
       const car = { h: c.h, len: c.len, lane: c.lane, p, c: i ? (i + paint) % 4 : 'pip' };
-      if (flip) { if (c.h) car.lane = 5 - c.lane; else car.p = 6 - c.len - p; }
+      if (flip) { if (c.h) car.lane = size - 1 - c.lane; else car.p = size - c.len - p; }
       return car;
     }),
   };
 }
 
+const PLANTER = frame('<rect x="8" y="8" width="84" height="84" rx="14" class="f-wood s-ink" stroke-width="5"/><rect x="20" y="20" width="60" height="60" rx="10" class="f-moss s-ink" stroke-width="4"/>'
+  + [[36, 38], [64, 46], [44, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" class="f-foam s-ink" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3.5" class="f-sun"/>`).join(''), 100, 100);
 // ---- drawing: top view, drawn facing right, then turned ----
 const PAINT = ['f-blue', 'f-teal', 'f-purple', 'f-sun'];
 const NAMES = ['Blue', 'Green', 'Purple', 'Yellow'];
@@ -256,7 +274,16 @@ function mountOut(ctx, { size, cars }) {
 
 function mountSlide(ctx, puzzle) {
   const { scope, audio } = ctx;
-  const { root, board } = lot(ctx, 6, 'slide');
+  const { size, walls } = puzzle;
+  const { root, board } = lot(ctx, size, 'slide');
+  if (size > 6) root.classList.add('big');
+  const boxes = walls.map(w => {
+    const box = draw(PLANTER, 'wall');
+    box.style.setProperty('--x', w % size);
+    box.style.setProperty('--y', Math.floor(w / size));
+    scope.on(box, 'click', () => { audio.tap(); ctx.tell('That flower box never moves.'); });
+    return box;
+  });
   const cars = puzzle.cars.map(c => ({ ...c }));
   const history = [];
   let picked = -1, done = false, drag = null, dragged = false;
@@ -276,7 +303,7 @@ function mountSlide(ctx, puzzle) {
       if (done || drag || e.button > 0) return;
       dragged = false;
       const [lo, hi] = range(i);
-      drag = { i, lo, hi, at: c.h ? e.clientX : e.clientY, cell: board.getBoundingClientRect().width / 6, now: c.p };
+      drag = { i, lo, hi, at: c.h ? e.clientX : e.clientY, cell: board.getBoundingClientRect().width / size, now: c.p };
       el.setPointerCapture?.(e.pointerId);
     });
     scope.on(el, 'pointermove', e => {
@@ -317,15 +344,16 @@ function mountSlide(ctx, puzzle) {
     place();
   }, 'Start again');
   root.append(h('div', { class: 'tools' }, undo, reset));
-  board.append(exit, ...els, spots);
+  board.append(exit, ...boxes, ...els, spots);
 
   function range(i) {
     const c = cars[i], grid = new Set();
-    cars.forEach((o, j) => { if (j !== i) for (let k = 0; k < o.len; k++) grid.add(o.h ? o.lane * 6 + o.p + k : (o.p + k) * 6 + o.lane); });
-    const free = n => !grid.has(c.h ? c.lane * 6 + n : n * 6 + c.lane);
+    cars.forEach((o, j) => { if (j !== i) for (let k = 0; k < o.len; k++) grid.add(o.h ? o.lane * size + o.p + k : (o.p + k) * size + o.lane); });
+    for (const w of walls) grid.add(w);
+    const free = n => !grid.has(c.h ? c.lane * size + n : n * size + c.lane);
     let lo = c.p, hi = c.p;
     while (lo > 0 && free(lo - 1)) lo--;
-    while (hi + c.len < 6 && free(hi + c.len)) hi++;
+    while (hi + c.len < size && free(hi + c.len)) hi++;
     return [lo, hi];
   }
   function place() {
@@ -356,7 +384,7 @@ function mountSlide(ctx, puzzle) {
       if (to === c.p) continue;
       // A spot is the square the front end of the car will cover.
       const at = to < c.p ? to : to + c.len - 1, d = c.h ? (to < c.p ? 'w' : 'e') : (to < c.p ? 'n' : 's');
-      const out = picked === 0 && to === 4;
+      const out = picked === 0 && to === size - 2;
       const b = button(scope, {
         class: `spot${out ? ' out' : ''}`, 'data-to': to, style: { '--x': c.h ? at : c.lane, '--y': c.h ? c.lane : at },
         'aria-label': out ? 'Drive Pip to the exit' : `Move ${FACING[d]} ${Math.abs(to - c.p)}`,
@@ -368,7 +396,7 @@ function mountSlide(ctx, puzzle) {
   function blocked(i) {
     const c = cars[i];
     cars.forEach((o, j) => {
-      const touches = [c.p - 1, c.p + c.len].some(n => n >= 0 && n < 6 && Array.from({ length: o.len }, (_, k) => k)
+      const touches = [c.p - 1, c.p + c.len].some(n => n >= 0 && n < size && Array.from({ length: o.len }, (_, k) => k)
         .some(k => (o.h ? o.lane : o.p + k) === (c.h ? c.lane : n) && (o.h ? o.p + k : o.lane) === (c.h ? n : c.lane)));
       els[j].classList.toggle('in-way', j !== i && touches);
     });
@@ -394,7 +422,7 @@ function mountSlide(ctx, puzzle) {
     place();
     if (hadFocus) els[i].focus({ preventScroll: true });
     audio.roll?.(0.25);
-    if (i === 0 && to === 4) return leave();
+    if (i === 0 && to === size - 2) return leave();
     if (!keys) audio.tap();
     guide();
   }
@@ -405,13 +433,13 @@ function mountSlide(ctx, puzzle) {
     els[0].classList.add('gone');
     for (const b of [undo, reset]) b.setAttribute('aria-disabled', 'true');
     ctx.tell('Pip is out!', { say: false });
-    scope.after(300, () => { els[0].style.setProperty('--x', 7); audio.vroom(0.5); });
+    scope.after(300, () => { els[0].style.setProperty('--x', size + 1); audio.vroom(0.5); });
     cheer(ctx, board);
   }
   function guide() {
     ctx.guide(step => {
       if (done || drag) return null;
-      const best = solve(cars);
+      const best = solve(cars, size, walls);
       if (!best) return null;
       const el = els[best.i];
       if (picked !== best.i) select(-1);
@@ -426,7 +454,7 @@ function mountSlide(ctx, puzzle) {
     });
   }
   place();
-  ctx.tell('Tap a car, then its new spot. Free red Pip.');
+  ctx.tell(walls.length ? 'Flower boxes stay put. Move cars to free Pip.' : 'Tap a car, then its new spot. Free red Pip.');
   guide();
 }
 
@@ -438,7 +466,7 @@ export default {
   skill: 'Works out which car must move first so the others can leave. Later, plans several moves ahead.',
   tip: 'Line up toy cars in a box lid and take turns driving them out without a bump.',
   free: false,
-  top: 10,
+  top: 16,
   voice: 'cars',
   paper: 'cars',
   close: 'Every car is on its way. Good planning!',
@@ -473,14 +501,17 @@ export default {
       }
       return true;
     }
+    const n = sizeAt(l), { walls } = puzzle;
+    if (size !== n || !Array.isArray(walls) || (l < 11 ? walls.length : walls.length < 1)) fail('wrong car park');
+    for (const w of walls) take(w % n, Math.floor(w / n), n);
     for (const c of cars) {
       if (![2, 3].includes(c.len) || !(c.c === 'pip' || PAINT[c.c])) fail('unknown vehicle');
-      for (let k = 0; k < c.len; k++) take(c.h ? c.p + k : c.lane, c.h ? c.lane : c.p + k, 6);
+      for (let k = 0; k < c.len; k++) take(c.h ? c.p + k : c.lane, c.h ? c.lane : c.p + k, n);
     }
     const [pip] = cars;
-    if (pip?.c !== 'pip' || !pip.h || pip.len !== 2 || ![2, 3].includes(pip.lane)) fail('Pip is missing');
+    if (pip?.c !== 'pip' || !pip.h || pip.len !== 2 || !(n === 7 ? [3] : [2, 3]).includes(pip.lane)) fail('Pip is missing');
     if (cars.some((c, i) => i && c.h && c.lane === pip.lane)) fail('a car shares Pip\'s row');
-    const found = explore(cars).far[0], [lo, hi] = band(l);
+    const found = explore(cars, n, walls).far[0], [lo, hi] = band(l);
     if (found !== moves || found < lo || found > hi) fail(`needs ${found} moves, not ${lo} to ${hi}`);
     return true;
   },

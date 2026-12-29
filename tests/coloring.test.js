@@ -246,7 +246,7 @@ test('the swap button goes there and back', () => {
     assert.notEqual(other.id, page);
     assert.equal(swapOf(other.id).id, page);
   }
-  assert.equal(swaps, 311);
+  assert.equal(swaps, 319);
 });
 
 test('a family can leave Halloween out', () => {
@@ -766,4 +766,34 @@ test('keys walk the spaces top to bottom, left to right, with the paper last', (
   const part = (id, x, y, deep = 9) => ({ id, seed: [x, y], deep });
   const parts = [part(1, 1, 1), part(2, 50, 90), part(3, 80, 10), part(4, 10, 12), part(5, 40, 40, 1)];
   assert.deepEqual(readingOrder(parts, [100, 100]).map(p => p.id), [4, 3, 2, 1]);
+});
+
+test('every car and bike page names its vehicle and as many wheels as it says it has', () => {
+  const rides = KINDS.filter(k => k.wheels);
+  assert.ok(rides.length >= 20);
+  for (const { id, wheels } of rides) for (const big of [true, false]) {
+    const stack = [];
+    let turning = 0;
+    const pen = new Proxy({ layer(name) {
+      if (name === undefined) return void stack.pop();
+      if (name === 'wheel' && stack.includes('body') && !stack.includes('wheel')) turning++;
+      stack.push(name);
+    } }, { get: (o, key) => key in o ? o[key] : () => {}, set: () => true });
+    sketch(pen, drawnId(id, 7, big), 1);
+    assert.equal(stack.length, 0, `${id}: a layer is left open`);
+    assert.equal(turning, wheels(big).length, `${id} ${big ? 'a' : 'b'}: wheels drawn and wheels listed differ`);
+  }
+});
+
+test('every ride a child can build draws cleanly, with two wheels and a name the app can read back', async () => {
+  const { PARTS, rigName, rigged } = await import('../coloring/js/pages-rig.js');
+  for (const kind of ['car', 'bike']) {
+    for (let body = 0; body < PARTS[kind].body.length; body++) for (let wheels = 0; wheels < PARTS[kind].wheels.length; wheels++) for (let extra = 0; extra < PARTS[kind].extra.length; extra++) {
+      const name = rigName(kind, { body, wheels, extra }), made = rigged(name);
+      assert.ok(made, name);
+      assert.equal(made.wheels(false).length, 2, name);
+      for (const young of [true, false]) assert.ok(readId(drawnId(name, 7, young)), name);
+    }
+  }
+  for (const wrong of ['rigz', 'rigcaaaa', 'rigcazzz', 'rig']) assert.equal(rigged(wrong), null);
 });

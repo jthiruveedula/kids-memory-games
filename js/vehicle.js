@@ -102,6 +102,6 @@ export function rideArt(ride, { view = 'side' } = {}) {
 export function rideSvg(ride, { view = 'side' } = {}) {
   const [w, h] = RIDE_BOX[view] ?? RIDE_BOX.side;
   // A little headroom over the side view keeps the flag inside the picture.
-  const box = view === 'top' ? `0 0 ${w} ${h}` : `0 -16 ${w} ${h + 18}`;
+  const box = view === 'top' ? `0 0 ${w} ${h}` : `-6 -16 ${w + 8} ${h + 18}`;
   return `<svg class="art ride-art" viewBox="${box}" aria-hidden="true" focusable="false">${rideArt(ride, { view })}</svg>`;
 }

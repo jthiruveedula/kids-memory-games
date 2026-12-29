@@ -39,3 +39,10 @@ test('a ride is kept, survives edits and backups, and belongs to one child', () 
   assert.equal(store.profile.chosen, false);
   assert.ok(code.length > 20);
 });
+
+test('a bike game gives a car owner a bicycle in their own colour, wheels and flag', async () => {
+  const { bikeOf } = await import('../js/games/bikes.js');
+  const car = { kind: 'car', body: 3, colour: 4, wheels: 2, flag: 3 };
+  assert.deepEqual(bikeOf(car), { ...car, kind: 'bike', body: 0 });
+  assert.deepEqual(bikeOf(RIDE), RIDE);
+});

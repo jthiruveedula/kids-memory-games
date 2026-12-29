@@ -1,6 +1,9 @@
 // A trip is one game whose rounds never run out. After each short set one piece of memory comes back,
 // and play flows on: into the next set, or in today's adventure to the next place.
-import { button, h, nearest, nudge, pic, touch } from './engine/dom.js';
+import { button, draw, h, nearest, nudge, pic, touch } from './engine/dom.js';
+import { goalCard } from './goal.js';
+import { forgive, scrolls } from './touch.js';
+import { built, pieceFor } from './island-pieces.js';
 import { burst, setCalm } from './engine/fx.js';
 import { baseOf, climbs, gameOf, isBaby, isCalm, pickItems, pieces, reachOf, riseOf, score, spanOf } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
@@ -23,7 +26,7 @@ export const PRAISE = {
   steps: 'Up to the treehouse!', drop: 'Down it came!', ramp: 'Down it rolled!', pond: 'Splash!',
   seesaw: 'Up and down!', push: 'Pip got there!', paint: 'Lovely puddles!',
   jam: 'The way is clear!', road: 'The road is whole!', race: 'What a race!', bikes: 'What a ride!', parade: 'What a parade!',
-  garage: 'All parked!', fix: 'Good as new!',
+  garage: 'All parked!', fix: 'Good as new!', drive: 'You got home!',
 };
 // Rounds seen lately, per game, kept for this tab so a reload does not bring them straight back.
 const LATELY = 12;
@@ -123,9 +126,10 @@ export function trip(view, scope, app, game, stop = null) {
   view.classList.toggle('dark', id === 'fireflies');
   app.title(game.title);
 
-  let said = '', tells = 0;
+  let said = '', tells = 0, mute = false, demoNow = null;
   const bubble = h('p', { class: 'bubble-text', 'aria-live': 'polite' });
   const tell = (text, { say = true } = {}) => {
+    if (mute) return; // a demonstration only points: the goal stays on screen
     said = text;
     tells++;
     bubble.textContent = text;
@@ -147,7 +151,8 @@ export function trip(view, scope, app, game, stop = null) {
     again.classList.remove('cue');
     guiding?.();
     bubble.textContent = '';
-    scope.after(30, () => { bubble.textContent = said; audio.say(said); });
+    scope.after(30, () => { bubble.textContent = said; audio.say(said, { asked: true }); });
+    if (!audio.canSay) demoNow?.();
   }, 'listen');
   // A child who cannot read yet needs to see which button talks.
   again.classList.toggle('cue', first && audio.canSay);
@@ -217,28 +222,45 @@ export function trip(view, scope, app, game, stop = null) {
     guiding = null;
     cheer.textContent = '';
     cheer.classList.remove('show');
-    const more = button(roundScope, { class: 'btn onward' }, () => round(n + 1), pic('play'), h('span', { class: 'onward-word' },
+    goal?.remove();
+    // The youngest get pictures; the words stay as names for a screen reader.
+    const named = (name, props) => baby ? { ...props, 'aria-label': name } : props;
+    const more = button(roundScope, named('Keep going', { class: 'btn onward' }), () => round(n + 1), pic('play'), !baby && h('span', { class: 'onward-word' },
       'Keep going', climbs(size, game) && h('span', { class: 'onward-level' }, `Level ${base}`)));
-    const easier = climbs(size, game) && played > lo && button(roundScope, { class: 'btn quiet' }, () => {
+    const easier = climbs(size, game) && played > lo && button(roundScope, named('Easier ones', { class: 'btn quiet' }), () => {
       log({ k: 'step', g: id, v: Math.max(lo, played - 1) });
       round(n + 1);
-    }, 'Easier ones');
+    }, baby ? pic('down') : 'Easier ones');
     const elsewhere = stop
-      ? button(roundScope, { class: 'btn quiet' }, () => { app.flow = true; app.go('#/'); }, 'Next stop')
+      ? button(roundScope, named('Next stop', { class: 'btn quiet' }), () => { app.flow = true; app.go('#/'); }, baby ? pic('right') : 'Next stop')
       : next && next.id !== id && button(roundScope, { class: 'go-place', 'aria-label': `Go to ${nameOf(next)}` }, () => app.go(`#/play/${next.id}`),
         painted(next), h('span', { class: 'go-word' }, h('span', {}, nameOf(next))));
-    stage.replaceChildren(h('div', { class: 'g between' }, h('div', { class: 'between-on' }, more, easier), elsewhere));
+    const piece = built(store.state).includes(id) && newPiece();
+    stage.replaceChildren(h('div', { class: 'g between' }, piece, h('div', { class: 'between-on' }, more, easier), elsewhere));
+    if (piece) frame(piece.querySelector('svg'));
     tell(stop ? 'Shall we keep going, or walk on?' : OONA_ONWARD);
     more.focus({ preventScroll: true });
   }
 
-  let roundScope = null;
+  let roundScope = null, goal = null;
+
+  // What this game has just added to the island.
+  const newPiece = () => h('div', { class: 'new-piece', role: 'img', 'aria-label': 'New on your island' },
+    draw(`<svg xmlns="http://www.w3.org/2000/svg">${pieceFor(id).svg}</svg>`));
+  // A piece is drawn around its own spot, so the view is fitted to what was drawn.
+  function frame(art) {
+    const { x, y, width, height } = art.getBBox?.() ?? {};
+    if (width && height) art.setAttribute('viewBox', `${x - 4} ${y - 4} ${width + 8} ${height + 8}`);
+  }
   function round(n) {
     roundScope?.dispose();
     // A finished round can leave focus on a control that is now disabled or gone.
     const hadFocus = stage.contains(document.activeElement) || (n > 0 && won && document.activeElement === document.body);
     roundScope = scope.child();
     stage.replaceChildren();
+    goal?.remove();
+    goal = null;
+    demoNow = null;
     cheer.textContent = '';
     cheer.classList.remove('show');
     const k = n % ROUNDS; // place in this set
@@ -260,7 +282,9 @@ export function trip(view, scope, app, game, stop = null) {
     const sc = roundScope;
     let waits = null, show = null, pawed = false, sendOff = null;
     const pointAt = step => {
-      return aim(show(Math.min(step, 3))).ends;
+      // Only the last step, showing how, may bring its own words.
+      mute = step < 3;
+      try { return aim(show(Math.min(step, 3))).ends; } finally { mute = false; }
     };
     const hint = step => {
       if (!show || won || sc.dead || step < 1) return;
@@ -273,6 +297,7 @@ export function trip(view, scope, app, game, stop = null) {
       if (!ends.length) ends = [stage.querySelector('.hint, .hint-still')].filter(Boolean);
       if (ends.length) sendOff = ghostPaw(sc, ends);
     };
+    demoNow = () => { sendOff?.(); demo(); };
     // Only a tap on something that can be used restarts the wait; taps on the background do not.
     const touched = e => {
       sendOff?.();
@@ -288,8 +313,19 @@ export function trip(view, scope, app, game, stop = null) {
       const near = nearest(stage, e.clientX, e.clientY);
       if (near) ctx.busy(near);
     });
+    let brief = '';
     const ctx = {
       stage, scope: sc, level, rng, audio, first, baby,
+      // The goal in pictures. A tap on it says the goal again and shows the move.
+      goal(pics) {
+        goal?.remove();
+        goal = goalCard(sc, pics, () => {
+          audio.say(brief || said, { asked: true });
+          guiding?.();
+          demoNow?.();
+        });
+        if (goal) bubble.parentNode.insertBefore(goal, shells.el);
+      },
       // The child's own car or bike, for games that draw one.
       ride: store.profile.ride,
       tell,
@@ -362,7 +398,9 @@ export function trip(view, scope, app, game, stop = null) {
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;
         const memory = now > before && story ? story.lines[(now - 1) % story.lines.length] : null;
-        cheer.textContent = line;
+        // The youngest get a star; the words are still there to be heard.
+        if (baby) cheer.replaceChildren(pic('star'), h('span', { class: 'sr-only' }, line));
+        else cheer.textContent = line;
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;
         audio.say([line, `You have ${shellWords(count())}!`, memory].filter(Boolean).join(' '));
@@ -385,10 +423,15 @@ export function trip(view, scope, app, game, stop = null) {
       },
     };
     game.mount(ctx, puzzle);
+    brief = said;
+    // A slid finger must not become a scroll, unless the board needs scrolling.
+    if (baby) stage.classList.toggle('steady', !scrolls(stage));
     if (hadFocus) focusFirst(sc);
   }
 
   // A game's own stylesheet comes first, so its first round is never shown bare.
+  forgive(scope, view, baby);
+
   const start = () => { if (!scope.dead) round(resume()); };
   const sheet = app.css?.(game);
   if (sheet?.then) sheet.then(start, start);

@@ -118,7 +118,7 @@
 
 /* A wide screen: Oona across the whole sea, the two boats in the middle of the water in front of her,
    today's route to one side and the small signs to the other. */
-@media (min-aspect-ratio: 1/1) and (min-width: 1000px) and (min-height: 521px) {
+@media (min-aspect-ratio: 1/1) and (min-width: 900px) and (min-height: 521px) {
   .island-view { grid-template-columns: minmax(0, 1fr) clamp(470px, 46vw, 640px) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'top top top' 'warn warn warn' 'says says says' 'hero hero hero' 'line doors more'; }
   .island-view > :is(.not-saved, .oona-says) { grid-column: 1 / -1; }
@@ -175,7 +175,7 @@
   .door-word .pic { width: 28px; height: 28px; }
   :is(.go-art, .baby .go-art) { width: clamp(110px, 46vh, 220px); }
   .how-old { grid-column: 1 / -1; width: min(94%, 44rem); gap: var(--s-2); }
-  .how-old .age-digits { font-size: var(--t-l); }
+  .how-old .age-digits { font-size: min(var(--t-l), 30cqi); }
 }
 
 /* ---- The storybook sea: richer skies, ink outlines and solid shadows on everything a finger can press. ---- */
@@ -268,4 +268,31 @@
   .island-view .lineup li + li::before { top: 22px; }
   .island-view .stop { gap: 0; }
   .island-view .stop-name { margin-top: 3px; }
+}
+
+/* Three boats: Play, Colour and the garage. Each word is sized by its own boat, so they can never meet. */
+.island-view .doors { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); }
+.island-view .door { container-type: inline-size; }
+.island-view .door .door-word { flex-wrap: wrap; align-content: center; gap: 0 var(--s-1); min-width: 0; padding-inline: 2px; font-size: clamp(0.8rem, 17cqi, var(--t-xxl)); white-space: nowrap; }
+.island-view .door-garage .door-word { background: var(--k-purple); }
+@media (hover: hover) { .island-view .door-garage:hover .door-art { background: var(--c-paper); } }
+@container (max-width: 190px) { .island-view .door .door-word { flex-direction: column; line-height: 1.1; } }
+
+/* Under four: three big pictures and Oona. The day's places and the list wait behind the held button. */
+.island-view.baby:not(.opened) :is(.lineup, .more a) { display: none; }
+.island-view.baby .door-word .pic { width: max(32px, 30cqi); height: max(32px, 30cqi); max-width: 56px; max-height: 56px; }
+.island-view .grown-up { min-height: 48px; }
+.island-view .grown-up .pic { width: 30px; height: 30px; border-radius: 0; }
+.island-view .door .door-art { max-height: 140cqi; }
+@media (max-height: 520px) and (min-width: 560px) {
+  .island-view { row-gap: 2px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .island-view .doors { margin-top: var(--s-3); }
+  .island-view .door { gap: 6px; }
+  .island-view .door .door-art { height: clamp(56px, 19vh, 160px); }
+  .island-view .door .door-word { min-height: 56px; padding-block: 2px; }
+  .island-view .lineup { margin-top: var(--s-2); }
+  .island-view .stone { width: 48px; height: 48px; }
+  .island-view .lineup li + li::before { top: 21px; }
+  .island-view .stop { gap: 0; font-size: 0.8rem; }
+  .island-view .stop-name { margin-top: 4px; }
 }

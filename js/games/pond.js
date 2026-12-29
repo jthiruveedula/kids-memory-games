@@ -9,6 +9,7 @@ import { place } from '../art.js';
 import { art as frame } from '../pals.js';
 import { wiggle } from './basket.js';
 import { land, machine, move, rest, sky, still, thump, weather } from './drop.js';
+import { scene } from '../goal.js';
 
 export const FLOATS = ['duck', 'leaf', 'boat', 'apple'];
 export const SINKS = ['key', 'spoon', 'bell', 'rock', 'egg'];
@@ -91,7 +92,7 @@ export default {
       if (!ctx.level || held === i || moving.has(i)) { hold(null); return plop(i, el); }
       hold(i);
       audio.tap();
-      ctx.tell('Float or sink? Guess, or tap it again.');
+      ctx.tell('Float or sink? Tap a water picture below.');
     }, pic(t.name)));
     const guesses = ctx.level ? [true, false].map(floats => button(scope, { class: 'pick guess', 'aria-label': floats ? 'It floats' : 'It sinks' }, el => {
       const i = held;
@@ -103,7 +104,10 @@ export default {
     ctx.stage.append(h('div', { class: 'g g-pond' },
       h('div', { class: 'exit' }, done), box, h('div', { class: 'row' }, picks), guesses.length ? h('div', { class: 'row' }, guesses) : null));
     things.forEach((t, i) => rest(box.querySelector(`.thing-${i}`), xs[i], ABOVE));
-    ctx.tell('Tap one. Watch it in the pond.');
+    ctx.tell(ctx.level ? 'Float or sink? Tap a thing to find out.' : 'Tap a thing. Watch it in the water!');
+    // One rides on the water, one goes to the bottom.
+    const water = (y, name) => scene(100, `<path class="f-sea" d="M0 40H100V96H0Z"/>${place(name, 50, y, 0.5)}`);
+    ctx.goal?.(['paw', water(34, 'duck'), water(74, 'rock')]);
     ctx.guide(() => { nudge(scope, picks[0], 'point', 1000); return picks[0]; });
 
     async function plop(i, el, guess) {

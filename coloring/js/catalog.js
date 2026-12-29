@@ -13,6 +13,7 @@ export const THEMES = [
   { id: 'animals', say: 'Animals', art: 'cat', few: true },
   { id: 'birds', say: 'Birds', art: 'duck', few: true },
   { id: 'cars', say: 'Cars', art: 'car', few: true },
+  { id: 'bikes', say: 'Bikes', ride: { kind: 'bike', body: 2 }, few: true },
   { id: 'vehicles', say: 'Vehicles', art: 'bus', few: true },
   { id: 'shapes', say: 'Shapes', art: 'shapes', few: true },
   { id: 'food', say: 'Food', art: 'apple', few: true },
@@ -95,7 +96,7 @@ export function todaysPage(day, band, starters = [], spooky = true, south = sout
 
 const whenOf = (k) => k.when ?? (k.spooky ? ['halloween'] : []);
 // These shelves show every page they have: two hold every time of year, and nobody wants to miss an animal, a car or a shape.
-export const WHOLE = ['numbers', 'seasons', 'festivals', 'animals', 'birds', 'cars', 'shapes'];
+export const WHOLE = ['numbers', 'seasons', 'festivals', 'animals', 'birds', 'cars', 'bikes', 'shapes'];
 const own = (seed, k, band) => drawnId(k.id, mix(seed, KINDS.indexOf(k) + 1), band === 'A');
 
 /**

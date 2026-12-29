@@ -1,2 +1,6 @@
 /* Push levels with dotted hands: up to five, so they are a little narrower. */
 .g-push .pick.dotted { width: clamp(var(--tap), 17vw, calc(var(--tap) * 1.3)); height: clamp(var(--tap), 13vh, calc(var(--tap) * 1.3)); padding: var(--s-1); }
+
+.g-push .puff { opacity: 0; }
+.g-push .puff.on { animation: g-push-puff 700ms var(--ease-out) both; }
+@keyframes g-push-puff { from, to { opacity: 0; } 30%, 70% { opacity: 1; } }

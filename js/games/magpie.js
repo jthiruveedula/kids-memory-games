@@ -1,5 +1,6 @@
 import { h, pic, button, nudge, fit } from '../engine/dom.js';
 import { int, one, shuffle, at } from '../engine/random.js';
+import { line } from '../goal.js';
 
 // Per level: objects on the shelf, how many the magpie takes, and the tray's decoys:
 // objects never shown, and objects that are still on the shelf.
@@ -74,8 +75,11 @@ export default {
     let slips = 0;           // since the last thing found
     let peeking = false;
 
-    ctx.tell(level === 0 ? 'Look at my things. Then tap the big button.'
-      : ctx.first ? 'Say each one. Then tap Ready.' : 'Say them out loud. Tap Ready when you like.');
+    ctx.tell(level === 0 ? 'Remember these. Some will hide!'
+      : ctx.first ? 'Remember these. Some will hide! Then tap Ready.' : 'Remember these. Some will hide! Tap Ready.');
+    // Look, then which one is gone. Only the first few things fit on the card.
+    const few = objects.slice(0, 3);
+    ctx.goal?.(['eye', line(few), line(few, 1)]);
 
     // Which gap each missing thing goes back into.
     const owner = new Map();
@@ -134,7 +138,7 @@ export default {
     function readyHint(step) {
       if (phase !== 'look') return;
       if (step === 2) bird.classList.add('faded');
-      if (step === 3) ctx.tell('Tap the big button.');
+      if (step === 3) ctx.tell('Know them all? Tap the tick.');
       nudge(scope, ready, 'hinting', 1000);
       return ready;
     }

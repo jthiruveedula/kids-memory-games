@@ -33,14 +33,14 @@ a.btn { text-decoration: none; }
 .tile { display: grid; place-items: center; width: var(--cell, 64px); height: var(--cell, 64px); min-width: 44px; min-height: 44px; border: 0; border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); }
 /* How old are you? Six equal picks, said in numerals and in dots. */
 .ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); width: 100%; max-width: 30rem; }
-.age { display: grid; align-content: center; justify-items: center; gap: var(--s-2); min-width: 72px; min-height: 104px; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); }
-.age-digits { font-size: var(--t-xl); font-weight: 800; line-height: 1; white-space: nowrap; }
+.age { container-type: inline-size; display: grid; align-content: center; justify-items: center; gap: var(--s-2); min-width: 72px; min-height: 104px; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); }
+.age-digits { font-size: min(var(--t-xl), 30cqi); font-weight: 800; line-height: 1; white-space: nowrap; }
 .age-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 80px; min-height: 24px; }
 .age-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-action); }
 .age[aria-pressed="true"], .age.picked { background: var(--c-action); border-color: var(--c-action-2); color: var(--c-on-action); }
 .age:is([aria-pressed="true"], .picked) i { background: var(--c-on-action); }
 .age:active { translate: 0 3px; }
-@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } .age-digits { font-size: var(--t-l); } }
+@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } .age-digits { font-size: min(var(--t-l), 30cqi); } }
 .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-3); }
 .row.start { justify-content: flex-start; }
 .pic { display: inline-block; line-height: 0; }
@@ -182,3 +182,13 @@ html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   *:not(.hold-fill), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Small hands: a smeared tap stays a tap. The youngest see pictures where others read. */
+.trip-view.baby .stage.steady { touch-action: none; }
+.trip-view.baby .hoard-total, .trip-view.baby .go-word { display: none; }
+.cheer > .pic svg { display: block; width: 56px; height: 56px; }
+.trip-view.baby .btn.onward, .trip-view.baby .btn.quiet { min-width: var(--tap); min-height: var(--tap); }
+.new-piece { display: grid; place-items: center; animation: piece-in 900ms var(--ease-out) both; }
+.new-piece svg { display: block; width: clamp(96px, 28vmin, 180px); height: clamp(96px, 28vmin, 180px); }
+@keyframes piece-in { from { opacity: 0; } }
+.bubble-text { overflow-wrap: anywhere; font-size: min(var(--t-m), 6.4vw); }

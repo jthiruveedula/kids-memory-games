@@ -122,10 +122,11 @@ export class Audio {
     bus.gain.setTargetAtTime?.(0, this.#ctx.currentTime, 0.015);
     setTimeout(() => bus.disconnect?.(), 120);
   }
-  say(text) {
+  // asked: a child or grown-up tapped to hear it, so it speaks even while sounds are off.
+  say(text, { asked = false } = {}) {
     const synth = globalThis.speechSynthesis;
     // With no English voice listed, the browser still gets the words and uses whatever it has.
-    if (!synth || !this.settings.voice || !this.settings.sound) return;
+    if (!synth || !this.settings.voice || !(this.settings.sound || (asked && !this.settings.lockSound))) return;
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     if (this.#voice) u.voice = this.#voice;

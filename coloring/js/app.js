@@ -11,6 +11,7 @@ import { Gallery, GUEST, settle } from './gallery.js';
 import { Prefs } from './prefs.js';
 import { hello } from './hello.js';
 import { pick } from './pick.js';
+import { build } from './build.js';
 import { painting } from './painting.js';
 import { gallery } from './wall.js';
 import { numbers } from './numbers.js';
@@ -62,7 +63,7 @@ async function change() {
   const scope = new Scope();
   const { name, id, page, refused } = route(where, app.catalog, app.prefs);
   if (refused) history.replaceState(null, '', '#');
-  const view = page ? (page.pixels ? numbers : painting)(app, scope, page) : name === 'pick' ? pick(app, scope, id) : name === 'gallery' ? gallery(app, scope) : hello(app, scope);
+  const view = page ? (page.pixels ? numbers : painting)(app, scope, page) : name === 'pick' ? pick(app, scope, id) : name === 'gallery' ? gallery(app, scope) : name === 'build' ? build(app, scope, id) : hello(app, scope);
   screen = { scope, close: view.close };
   root.replaceChildren(view.el);
   document.title = `${view.title} · Colouring · The Whale Who Forgot`;

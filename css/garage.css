@@ -1,0 +1,80 @@
+/* My ride: the road on top (or on the left), the parts below (or on the right). */
+.ride-view { height: 100vh; height: 100dvh; overflow: auto; }
+.ride-shop {
+  width: min(100%, 64rem); min-height: 100%; margin-inline: auto; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(7rem, 1fr) auto; gap: var(--s-2);
+  padding: var(--s-2) var(--s-2) max(var(--s-2), env(safe-area-inset-bottom));
+}
+.shop-top { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.shop-top h1 { margin: 0; font-size: var(--t-l); text-align: center; }
+
+.shop-stage { position: relative; overflow: hidden; min-height: 0; border-radius: var(--r-l); background: var(--c-sky-low); }
+.shop-road { position: absolute; inset: auto 0 0; height: 24%; }
+.shop-hills { position: absolute; inset: auto 0 24%; height: 34%; }
+.shop-road .art, .shop-hills .art { width: 100%; height: 100%; display: block; }
+.shop-ride { position: absolute; inset: 6% 4% 10%; }
+.shop-ride .pic, .shop-ride .art { display: block; width: 100%; height: 100%; }
+.shop-ride .art { max-width: 34rem; margin-inline: auto; }
+.shop-ride.arrive { animation: shop-arrive 600ms var(--ease-out) both; }
+@keyframes shop-arrive { from { opacity: 0; transform: translateX(-40%); } }
+
+.shop-bench { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; }
+.shop-tabs, .shop-choices { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); width: 100%; }
+.shop-tab, .shop-face {
+  box-sizing: border-box; display: grid; place-items: center; padding: var(--s-1);
+  border: 3px solid var(--c-line); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink);
+}
+.shop-tab { width: 56px; height: 56px; }
+.shop-tabs { gap: var(--s-1); }
+.shop-tab[aria-pressed='true'] { border: 3px solid var(--c-ink); background: var(--c-paper-2); box-shadow: 0 4px 0 var(--k-amber-deep); }
+.shop-tab .pic, .shop-face .pic, .shop-tab .art, .shop-face .art { display: block; width: 100%; height: 100%; min-height: 0; }
+.shop-panels { width: 100%; min-height: 10rem; display: flex; align-items: center; }
+.shop-panel { width: 100%; margin: 0; padding: 0; border: 0; min-width: 0; }
+.shop-panel[hidden] { display: none; }
+.shop-legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.shop-choice { position: relative; display: block; width: 88px; height: 76px; }
+.shop-colour .shop-choice { width: 76px; }
+.shop-choice input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.shop-face { width: 100%; height: 100%; pointer-events: none; }
+.shop-choice input:checked + .shop-face { border: 6px solid var(--k-amber-deep); }
+.shop-choice input:focus-visible + .shop-face { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.shop-go { min-height: 72px; width: min(100%, 16rem); }
+.shop-go .pic { width: 48px; height: 48px; }
+
+@media (min-width: 640px) {
+  .shop-tab { width: 72px; height: 72px; }
+  .shop-choice, .shop-colour .shop-choice { width: 104px; height: 88px; }
+}
+@media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (min-width: 900px) {
+  .ride-shop { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .shop-top { grid-column: 1 / -1; }
+  .shop-stage { max-height: 34rem; align-self: center; height: 100%; }
+  .shop-bench { justify-content: center; }
+}
+@media (max-height: 420px) {
+  .shop-panels { min-height: 0; flex: 1; }
+  .shop-tab { width: 56px; height: 56px; }
+  .shop-choice, .shop-colour .shop-choice { width: 76px; height: 60px; }
+  .shop-go { min-height: 56px; }
+}
+@media (min-width: 900px) and (min-height: 640px) {
+  .shop-tabs { gap: var(--s-2); }
+  .shop-tab { width: 80px; height: 80px; }
+  .shop-panels { min-height: 17rem; }
+  .shop-choice, .shop-colour .shop-choice { width: 128px; height: 112px; }
+  .shop-go { min-height: 96px; width: min(100%, 22rem); }
+  .shop-go .pic { width: 64px; height: 64px; }
+}
+html.baby .shop-tab { width: var(--tap); height: var(--tap); }
+html.baby .shop-choice { min-width: var(--tap); min-height: var(--tap); }
+
+@media (prefers-reduced-motion: reduce) { .shop-ride.arrive { animation: shop-fade 300ms linear both; } }
+.calm .shop-ride.arrive { animation: shop-fade 300ms linear both; }
+@keyframes shop-fade { from { opacity: 0; } }
+/* A small phone held upright: the road gives up height so the go button stays in sight. */
+@media (orientation: portrait) and (max-height: 640px) {
+  .ride-shop { grid-template-rows: auto minmax(4rem, 1fr) auto; }
+  .shop-panels { min-height: 0; }
+  .shop-choice, .shop-colour .shop-choice { width: 72px; height: 72px; }
+  html.baby .shop-tab { width: 72px; height: 72px; }
+}

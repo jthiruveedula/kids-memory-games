@@ -1,5 +1,7 @@
 import { h, pic, button, nudge } from '../engine/dom.js';
 import { at, int, one, sample, shuffle } from '../engine/random.js';
+import { place } from '../art.js';
+import { scene as goalScene } from '../goal.js';
 
 const GAPS = [4, 5, 6, 7, 8, 10, 10, 12, 14, 16];
 const PARTS = [[2], [2], [2], [2, 3], [3], [2, 3], [3], [3], [3, 4], [3, 4]];
@@ -293,6 +295,12 @@ function mount(ctx, puzzle) {
   size();
   equation();
   ctx.tell(`Tap planks to fill ${gap} spaces for the ${friend}.`);
+  // A gap between two banks, then the friend across it.
+  const banks = '<path class="f-moss" d="M0 62H34V96H0ZM146 62H180V96H146Z"/>';
+  ctx.goal?.([
+    goalScene(180, `${banks}<path class="f-wood" d="M52 16H128V34H52Z"/><path class="s-navy" fill="none" stroke-width="7" stroke-linecap="round" d="M90 42V72M76 60L90 74L104 60"/>`),
+    goalScene(180, `${banks}<path class="f-wood" d="M34 62H146V78H34Z"/>${place(friend, 90, 36, 0.56)}`),
+  ]);
   ctx.guide(tips);
 }
 

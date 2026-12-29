@@ -11,6 +11,7 @@ import { int, one } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
 import { hints, unhint, heard, unlike, wiggle, TOP, value, text, say, express, amountFor, amount } from './basket.js';
+import { scene } from '../goal.js';
 
 export const FOODS = ['apple', 'carrot', 'mushroom', 'flower', 'shell'];
 export const PAIRS = [[[1, 3]], [[1, 3], [1, 2]], [[1, 3], [1, 2]]];
@@ -76,9 +77,11 @@ export default {
     const sizes = sums ? piles.map(worth) : piles;
     const double = ctx.level > TOP;
     const forms = sums ? piles.flat().map(n => n.f) : [];
+    const hidden = forms.filter(f => ['bond', 'unk', 'ratio'].includes(f)).length;
     const ask = double ? 'Add up each blanket. Tap the bigger total.'
-      : !sums ? 'Tap the picnic with more.'
-        : forms.some(f => ['bond', 'unk', 'ratio'].includes(f)) ? 'Find each ? number. Tap the bigger one.'
+      : !sums ? 'Tap the blanket with more food.'
+        : hidden === 1 ? 'Find the ? number. Then tap the bigger one.'
+        : hidden ? 'Find both ? numbers. Tap the bigger one.'
           : forms.every(f => f === 'n') ? 'Tap the blanket with the bigger number.' : 'Work out both blankets. Tap the bigger one.';
     const big = sizes[0] > sizes[1] ? 0 : 1;
     let busy = false, done = false;
@@ -96,6 +99,9 @@ export default {
       h('span', { class: 'knob', 'aria-hidden': 'true' })));
     ctx.stage.append(root);
     ctx.tell(ask);
+    // A few, more, and the finger on the one with more.
+    const pile = n => scene(120, Array.from({ length: n }, (_, k) => place(food, 30 + 60 * (k % 2), 28 + 44 * Math.floor(k / 2), 0.5)).join(''));
+    ctx.goal?.([pile(2), pile(4), 'paw']);
     const pans = blankets.map(b => b.children[1]);
     hints(ctx, () => ({
       // The paw always shows the left blanket, so it says nothing about which has more.

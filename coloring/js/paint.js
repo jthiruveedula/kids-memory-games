@@ -22,6 +22,8 @@ const REST = 120;
 // How long, and how far, one finger may be the first of two before it starts to paint.
 const HOLD = 120;
 const DRIFT = 6;
+// A finger that has strayed no farther than this is only resting.
+const STILL = 24;
 export const STAMP = 130;
 const WIDEST = 1600;
 // Slower devices paint a smaller copy, and the page remembers that it did.
@@ -551,14 +553,30 @@ export class Easel {
   // Notes a touch, and says whether it may paint. A second finger never does.
   #first(e) {
     const others = [...this.#held];
-    const mine = { x: e.clientX, y: e.clientY, time: e.timeStamp, extra: true };
+    const mine = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, time: e.timeStamp, extra: true };
     this.#held.set(e.pointerId, mine);
+    // Without a pinch to wait for, a finger that draws may take the stroke from one that only rests.
+    if (!this.zooms && this.#resting()) { mine.next = true; return false; }
     if (this.#pointer !== null || this.#pinch) return false;
     const partner = this.#wait?.id ?? others.find(([, h]) => this.zooms && h.pinched)?.[0];
     if (partner !== undefined) { this.#grip(partner, e.pointerId); return false; }
     if (e.timeStamp < this.#lock || others.some(([, h]) => e.timeStamp - h.time < TOGETHER)) return false;
     mine.extra = false;
     return true;
+  }
+
+  #resting() {
+    const h = this.#held.get(this.#pointer);
+    return !!this.#stroke && !!h && !h.moved;
+  }
+
+  // Ends the resting finger's stroke and starts one where the other finger came down.
+  #takeOver(id) {
+    const h = this.#held.get(id);
+    h.next = h.extra = false;
+    this.#end();
+    const [u, v] = this.#where({ clientX: h.x0, clientY: h.y0 });
+    this.#press(u, v, id, h.time);
   }
 
   #go() {
@@ -750,7 +768,12 @@ export class Easel {
 
   #move(e) {
     const mine = this.#held.get(e.pointerId);
-    if (mine) { mine.x = e.clientX; mine.y = e.clientY; }
+    if (mine) {
+      mine.x = e.clientX; mine.y = e.clientY;
+      const far = Math.hypot(mine.x - mine.x0, mine.y - mine.y0);
+      if (far > STILL) mine.moved = true;
+      if (mine.next && far > DRIFT && this.#resting()) this.#takeOver(e.pointerId);
+    }
     const two = this.#pinch;
     if (two) {
       if (e.pointerId !== two.a && e.pointerId !== two.b) return;
@@ -800,6 +823,8 @@ export class Easel {
 
   #up(e) {
     const mine = this.#held.get(e.pointerId);
+    // A tap beside a resting finger still leaves its dot.
+    if (mine?.next && e.type === 'pointerup' && this.#resting()) this.#takeOver(e.pointerId);
     this.#held.delete(e.pointerId);
     if (mine?.extra) this.#lock = e.timeStamp + REST;
     if (this.#pinch && (e.pointerId === this.#pinch.a || e.pointerId === this.#pinch.b)) { this.#pinch = null; return; }
@@ -807,12 +832,15 @@ export class Easel {
       if (e.type === 'pointercancel') { clearTimeout(this.#wait.timer); this.#wait = null; return; }
       this.#go();
     }
-    if (e.pointerId !== this.#pointer) return;
+    if (e.pointerId === this.#pointer) this.#end(e);
+  }
+
+  #end(e) {
     this.#pointer = null;
     const s = this.#stroke;
     if (!s) return;
     // The last few dots of the way often arrive only as the finger lifts.
-    if (e.type === 'pointerup') this.#extend(e);
+    if (e?.type === 'pointerup') this.#extend(e);
     s.path.end();
     if (!s.wiping && s.path.dist < s.brush.size * this.#page.k * 0.25) this.#dot(s);
     cancelAnimationFrame(this.#frame);

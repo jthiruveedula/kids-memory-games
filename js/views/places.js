@@ -10,6 +10,8 @@ const FAMILIES = [['cars', 'Little cars'], ['colour', 'Colours'], ['maths', 'Cou
 // The machine whose picture stands for its group in the jump row: the one that says it plainest.
 const SIGN = { cars: 'wash', maths: 'basket' };
 const OONA = ['oona', "Oona's places"];
+// From eight, the games that need planning come first, on a shelf of their own.
+const PUZZLES = ['jam', 'drive', 'road', 'ramp', 'fix', 'wash'];
 
 export function places(view, scope, app) {
   const { state } = app.store, now = Date.now();
@@ -46,13 +48,22 @@ export function places(view, scope, app) {
 
   view.classList.add('shelves-view');
   app.title('All the places');
-  // The youngest get one row of pictures to push sideways, with the place to go first. Colouring, with
-  // its page picker and its mixing table, starts at four.
-  const groups = FAMILIES.map(([id, title]) => [id, title, PLAYS.filter(p => p.family === id && fits(p.id))]).filter(g => g[2].length);
+  // The youngest get big pictures, two across, cars first. Colouring, with its page picker and its
+  // mixing table, starts at four.
+  const older = state.size === 'big' || state.size === 'teen';
+  const shown = PLAYS.filter(p => fits(p.id));
+  const puzzles = older ? PUZZLES.map(id => shown.find(p => p.id === id)).filter(Boolean) : [];
+  const groups = FAMILIES.map(([id, title]) => [id, title, shown.filter(p => p.family === id && !puzzles.includes(p))]).filter(g => g[2].length);
+  // Older children meet Oona's places last.
+  if (puzzles.length) groups.unshift(['puzzles', 'Puzzles', puzzles]);
+  const story = () => shelf(...OONA, spots.map(spot));
+  const family = groups.map(([id, title, list]) => shelf(id, title, [...list.map(play), ...(id === 'colour' ? [colouring] : [])]));
+  const cars = shown.filter(p => p.family === 'cars').sort((a, b) => (b.id === 'drive') - (a.id === 'drive'));
   const shelves = small
-    ? h('ul', { class: 'tiles row' }, [...spots].sort((a, b) => (b.id === next) - (a.id === next)).map(spot), PLAYS.filter(p => fits(p.id)).map(play))
-    : [shelf(...OONA, spots.map(spot)), ...groups.map(([id, title, list]) => shelf(id, title,
-      [...list.map(play), ...(id === 'colour' ? [colouring] : [])]))];
-  const bar = !small && jumps([[...OONA, spotArt(spots[0].id)], ...groups.map(([id, title, list]) => [id, title, (list.find(game => game.id === SIGN[id]) || list[0]).art()])]);
+    ? h('ul', { class: 'tiles big' }, cars.map(play), [...spots].sort((a, b) => (b.id === next) - (a.id === next)).map(spot), shown.filter(p => p.family !== 'cars').map(play))
+    : older ? [...family, story()] : [story(), ...family];
+  const signs = groups.map(([id, title, list]) => [id, title, (list.find(game => game.id === SIGN[id]) || list[0]).art()]);
+  const oona = !small && [...OONA, spotArt(spots[0].id)];
+  const bar = !small && jumps(older ? [...signs, oona] : [oona, ...signs]);
   view.append(...topbar(scope, app, true), ...(bar ? [bar] : []), h('nav', { class: 'shelves', 'aria-label': 'Games' }, shelves));
 }

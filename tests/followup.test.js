@@ -33,8 +33,9 @@ test('every script is valid, including the screens no other test loads', async (
   while (files.length) await Promise.all(files.splice(0, 6).map(f => run(process.execPath, ['--check', f])));
 });
 
-test('the youngest get places on one sideways row that never wraps', () => {
-  assert.match(read('css/views.css'), /\.tiles\.row \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/);
+test('the youngest get places two across, cars first', () => {
+  assert.match(read('css/views.css'), /\.tiles\.big \{[^}]*grid-template-columns: repeat\(2,/);
+  assert.match(read('js/views/places.js'), /class: 'tiles big' \}, cars\.map\(play\)/);
 });
 
 test('colouring and mixing wait until a child is four', () => {

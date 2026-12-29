@@ -1,6 +1,6 @@
 // Switching players, and the grown-ups' form for adding or changing one.
-import { button, h, pic } from '../engine/dom.js';
-import { bandOf } from '../engine/keeper.js';
+import { button, h, hold, pic } from '../engine/dom.js';
+import { bandOf, isBaby } from '../engine/keeper.js';
 import { AVATARS } from '../engine/store.js';
 import { agePicker, HOW_OLD } from '../ages.js';
 import { resting } from '../rest.js';
@@ -75,7 +75,11 @@ export function who(view, scope, app) {
   const title = h('h1', { tabindex: '-1' });
   const show = (text, ...kids) => { title.textContent = text; body.replaceChildren(...kids); title.focus({ preventScroll: true }); audio.say(text); };
   const home = () => { audio.good(); app.go('#/'); };
-  const quiet = (text, fn) => button(scope, { class: 'btn quiet' }, () => { audio.tap(); fn(); }, text);
+  // Under four, a new player or a new age takes a held button: a stray tap changes nothing.
+  const grown = (props, fn, ...kids) => {
+    const run = () => { audio.tap(); fn(); };
+    return isBaby(store.state.size) ? hold(scope, props, 1200, run, ...kids) : button(scope, props, run, ...kids);
+  };
 
   const age = (onPick, current) => show(HOW_OLD, agePicker(scope, onPick, current));
   const animal = () => show('Pick your animal', h('div', { class: 'row players' },
@@ -95,7 +99,7 @@ export function who(view, scope, app) {
         if (p.id !== id) store.select(p.id);
         home();
       }, pic(p.avatar), h('span', { class: 'player-name' }, p.name))),
-      free && room && button(scope, { class: 'player new-player', 'aria-label': 'New player' }, () => { audio.tap(); animal(); }, h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'player-name' }, 'New'))),
-    free && !born ? quiet('Change my age', () => age(size => { store.edit({ size }); home(); }, store.state.size)) : '');
+      free && room && grown({ class: 'player new-player', 'aria-label': 'New player' }, animal, h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'player-name' }, 'New'))),
+    free && !born ? grown({ class: 'btn quiet' }, () => age(size => { store.edit({ size }); home(); }, store.state.size), 'Change my age') : '');
   view.append(h('header', { class: 'topbar' }, app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')), title), body);
 }

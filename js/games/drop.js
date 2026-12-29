@@ -6,6 +6,7 @@
 import { h, button, nudge, draw } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { art as frame } from '../pals.js';
+import { scene } from '../goal.js';
 
 export const still = () => Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 const css = ([x, y, r = 0, , s = 1]) => `translate(${x}px, ${y}px) rotate(${r}deg) scale(${s})`;
@@ -235,13 +236,15 @@ function mountSky(ctx, p) {
   const order = still0 ? answer0 : null;
   let done = 0, busy = false;
   ctx.tell({
-    order: things.some(t => !t.area) ? 'Tap them in landing order. Big chutes are slow.' : 'Tap in landing order. Big chute slow, stones fast.',
-    race: 'Tap what lands first. Big chute slow, stones fast.',
-    basket: 'Tap its basket. Each arrow moves it one per dot.',
-    spot: winds?.length > 1 ? 'Two winds add up. Tap the right drop spot.' : 'Tap a drop spot. Each arrow moves it one per dot.',
-    thing: 'Tap what to drop. Each arrow moves it one per dot.',
-    pair: 'Tap the spot that fills both baskets.',
+    order: 'Tap them all, first to land first.',
+    race: 'Which one will land first? Tap it.',
+    basket: 'The wind will push it. Tap where it lands.',
+    spot: winds?.length > 1 ? 'Both winds push. Tap where to drop it in.' : 'The wind pushes. Tap where to drop it in.',
+    thing: 'Tap the one the wind will blow into the basket.',
+    pair: 'Tap where to drop, to fill both baskets.',
   }[mode]);
+    // Tap, then watch it come down where it should.
+    ctx.goal?.(mode === 'order' || mode === 'race' ? ['paw', 'down', 'check'] : ['paw', 'right', 'down', 'check']);
 
   const wanted = () => still0 ? order[done] : values.indexOf(answer0);
   const hint = step => {
@@ -387,7 +390,12 @@ export default {
     // The pair due at i: two side by side, or the last one alone in the middle.
     const from = i => (i - i % 2 + 1 < drops.length ? PAIR[i % 2] : FALL);
     drops.forEach((d, i) => rest(el(i), from(i), top(d.kind)));
-    ctx.tell(ctx.level ? 'Which lands first? Tap it, or the tree.' : 'Tap! Down they go.');
+    ctx.tell(ctx.level ? 'Which lands first? Tap it, or tap the tree.' : 'Tap the tree. Watch them fall!');
+    // Tap, and down they come to the grass.
+    const grass = '<path class="f-leaf" d="M0 80H160V100H0Z"/>';
+    ctx.goal?.(['paw',
+      scene(160, `${at(drops[0].kind, 30, 36, 0.45)}${at(drops[1].kind, 130, 36, 0.45)}<path class="s-navy" fill="none" stroke-width="7" stroke-linecap="round" d="M80 22V74M64 60L80 76L96 60"/>`),
+      scene(160, `${grass}${drops.slice(0, 2).map((d, i) => at(d.kind, 40 + 80 * i, 80 - ITEM[d.kind].foot * 0.45, 0.45)).join('')}`)]);
     const hint = () => { point(scope, face(next)); return tree; };
     ctx.guide(hint);
 

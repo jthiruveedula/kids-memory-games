@@ -10,7 +10,7 @@
   background-size: var(--cell) var(--cell);
 }
 /* Room beside the sliding board for the way out. */
-.g-jam .board.slide { --cell: min(calc((100cqw - 10px) / 6.42), calc((100cqh - 10px) / 6), 130px); margin-right: calc(var(--cell) * 0.4); }
+.g-jam .board.slide { --cell: min(calc((100cqw - 10px) / (var(--n) + 0.42)), calc((100cqh - 10px) / var(--n)), 130px); margin-right: calc(var(--cell) * 0.4); }
 .g-jam .car, .g-jam .spot { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
 .g-jam .car {
   width: calc(var(--w, 1) * var(--cell)); height: calc(var(--l, 1) * var(--cell)); min-width: 0; min-height: 0;
@@ -34,6 +34,12 @@
 .g-jam .jam-c3 { fill: color-mix(in oklab, var(--k-yellow) 70%, var(--c-paper)); }
 .jam-slat { opacity: 0.35; }
 .jam-arrow { stroke: var(--c-ink); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
+
+.g-jam .wall { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); translate: calc(var(--x) * var(--cell)) calc(var(--y) * var(--cell)); }
+.g-jam .wall svg { width: 100%; height: 100%; }
+/* Seven squares on a small phone: a touch just outside a car still finds it. */
+.g-jam.big .car::after { content: ''; position: absolute; inset: -3px; }
+.g-jam.big { gap: var(--s-1); }
 
 .g-jam .spot { z-index: 3; width: var(--cell); height: var(--cell); min-width: 0; min-height: 0; translate: calc(var(--x) * var(--cell)) calc(var(--y) * var(--cell)); }
 .g-jam .spot .pic { box-sizing: border-box; padding: 16%; border: 3px dashed var(--c-ink); border-radius: var(--r-m); background: color-mix(in oklab, var(--k-yellow) 45%, var(--c-paper)); }

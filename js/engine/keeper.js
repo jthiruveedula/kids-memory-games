@@ -69,8 +69,8 @@ export function baseOf(state, game) {
   if (!climbs(state.size, game)) return lo;
   return Math.max(lo, Math.min(gameOf(state, game.id).at ?? 0, reachOf(state.size, game) - 2));
 }
-// Inside a set the rounds rise as well: settle in, two steps up, then the fullest.
-export const riseOf = (base, n, rounds, reach) => Math.min(reach, base + (n === 0 ? 0 : n + 1 >= rounds ? 2 : 1));
+// Inside a set: settle in, a step up, the fullest, then one a little easier to finish on.
+export const riseOf = (base, n, rounds, reach) => Math.min(reach, base + (n === 0 ? 0 : n + 1 >= rounds ? 1 : n + 2 >= rounds ? 2 : 1));
 
 // Pure: returns a new state.
 export function apply(state, ev) {

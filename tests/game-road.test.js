@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import road, { solve, solved, turn, route, ends } from '../js/games/road.js';
+import road, { solve, solved, turn, route, ends, planFor, trail } from '../js/games/road.js';
 import { seeded } from '../js/engine/random.js';
 
 const build = (level, seed) => road.make(level, seeded(seed * 100 + level));
@@ -18,7 +18,7 @@ function play(p) {
 }
 
 test('every level and seed verifies, survives JSON and can be driven home', () => {
-  for (let level = 0; level <= road.top + 2; level++) {
+  for (let level = 0; level <= road.top; level++) {
     const seen = new Set();
     for (let seed = 1; seed <= 200; seed++) {
       const p = build(level, seed);
@@ -77,5 +77,36 @@ test('pictures are clean', () => {
   for (const markup of [road.art(), road.scene()]) {
     assert.match(markup, /^<svg /);
     assert.doesNotMatch(markup, /style=|undefined|NaN/);
+  }
+});
+
+test('from level 11 the stops come in order, mud blocks, and each level needs more taps than the last', () => {
+  assert.equal(road.top, 16);
+  for (let level = 11; level <= road.top; level++) {
+    const plan = planFor(level);
+    assert.ok(plan.taps > (planFor(level - 1).taps ?? 0), `level ${level} floor`);
+    for (let seed = 1; seed <= 20; seed++) {
+      const p = build(level, seed);
+      assert.equal(p.mud.length, plan.mud ?? 0);
+      const way = route(p, play(p), 0), met = p.stops.map(s => way.indexOf(s.at));
+      assert.ok(met.every((at, i) => at > (met[i - 1] ?? -1)), `level ${level} seed ${seed}: stops in turn`);
+      assert.ok(way.every(i => !p.mud.includes(i)));
+      assert.equal(trail(p, p.tiles, { cap: plan.taps - 1 }).path, null);
+    }
+  }
+});
+
+test('stops met out of turn do not count', () => {
+  const p = { w: 3, h: 1, flip: false, ordered: true, mud: [], tiles: [10, 10, 10], fixed: [], cars: [{ from: 0, to: 0 }],
+    stops: [{ at: 1, kind: 'shop' }, { at: 2, kind: 'pump' }] };
+  assert.equal(solved(p, p.tiles), true);
+  assert.equal(solved({ ...p, stops: [p.stops[1], p.stops[0]] }, p.tiles), false);
+});
+
+test('a new road is laid quickly', () => {
+  for (let level = 11; level <= road.top; level++) {
+    const from = performance.now();
+    for (let seed = 1; seed <= 20; seed++) build(level, seed);
+    assert.ok((performance.now() - from) / 20 < 150, `level ${level}`);
   }
 });

@@ -3,13 +3,17 @@ import { h, draw, button, nudge, fit } from '../engine/dom.js';
 import { at, int, shuffle } from '../engine/random.js';
 
 const PAIRS = [3, 4, 4, 5, 5, 6, 6, 7, 7, 8];
-const KINDS = ['shell', 'shell', 'count', 'count', 'case', 'case', 'word', 'word', 'sum', 'sum'];
+const KINDS = ['shell', 'shell', 'count', 'count', 'case', 'case', 'word', 'mean', 'sum', 'sum'];
 const SHELLS = ['shell1', 'shell2', 'shell3', 'shell4', 'shell5', 'shell6', 'shell7', 'shell8'];
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 const LETTERS = [...'ABDEFGHJKMNPQRTUY']; // no I or L: a capital I looks like a small l
 const MIRRORS = ['BD', 'PQ']; // never both of a mirrored couple on one beach
-const WORDS = ['sun', 'hat', 'cat', 'bus', 'cup', 'key', 'egg', 'fish', 'star', 'tree', 'moon',
-  'boat', 'frog', 'leaf', 'kite', 'bell', 'crab', 'duck', 'drum'];
+const WORDS = ('apple house snail cloud shell whale candle flower carrot puffin magpie bottle lantern spoon ' +
+  'mushroom firefly crayon').split(' ');
+// Two words with one meaning, for readers of eight and up.
+const MEANS = Object.fromEntries(('big huge,quick fast,begin start,glad happy,shut close,little small,present gift,' +
+  'angry cross,simple easy,silent quiet,ocean sea,stone rock,leap jump,shout yell,weary tired,brave bold,gaze stare,hurry rush')
+  .split(',').map(pair => pair.split(' ')));
 
 function sumPool(max) {
   const out = [];
@@ -23,6 +27,7 @@ function values(kind, level, n, rng, pick) {
   if (kind === 'shell') return { prefix: 'shell', list: pick(SHELLS, n, 'shell') };
   if (kind === 'count') return { prefix: 'num', list: pick(NUMBERS.slice(0, level === 3 ? 6 : 10), n, 'num') };
   if (kind === 'word') return { prefix: 'read', list: pick(WORDS, n, 'read') };
+  if (kind === 'mean') return { prefix: 'read', list: pick(Object.keys(MEANS), n, 'read') };
   if (kind === 'case') {
     const list = [];
     const add = c => {
@@ -48,6 +53,7 @@ function faces(kind, v) {
   if (kind === 'count') return [{ t: 'num', v }, { t: 'dots', v }];
   if (kind === 'case') return [{ t: 'text', v }, { t: 'text', v: v.toLowerCase() }];
   if (kind === 'word') return [{ t: 'pic', v }, { t: 'text', v }];
+  if (kind === 'mean') return [{ t: 'text', v }, { t: 'text', v: MEANS[v] }];
   return [{ t: 'text', v }, { t: 'num', v: String(answer(v)) }];
 }
 
@@ -85,6 +91,7 @@ function verify(puzzle, level) {
     if (two.map(c => `${c.face.t}=${c.face.v}`).sort().join() !== want) fail('the two cards do not match');
     if (puzzle.kind === 'case' && /^[IL]$/.test(v)) fail('confusable letter');
     if (puzzle.kind === 'word' && !WORDS.includes(v)) fail('unknown word');
+    if (puzzle.kind === 'mean' && !MEANS[v]) fail('unknown word');
     if (puzzle.kind === 'sum') {
       if (answers.has(answer(v))) fail('two sums share an answer');
       answers.add(answer(v));
@@ -99,6 +106,7 @@ const ASK = {
   count: ['Match each number to its dots.', 'Tap a number, then its dots.'],
   case: ['Match big and small letters.', 'Tap big A, then small a.'],
   word: ['Match each picture to its word.', 'Tap a picture, then its word.'],
+  mean: ['Match words that mean the same.', 'Tap big, then huge: they mean the same.'],
   sum: ['Match each sum to its answer.', 'Tap a sum, then its answer.'],
 };
 // The lid of a closed shell, resting in the sand.
@@ -120,7 +128,7 @@ function dots(n) {
 function front({ t, v }) {
   if (t === 'pic') return draw(svg(v), 'shells-pic');
   if (t === 'dots') return draw(dots(v), 'shells-pic');
-  return h('span', { class: `shells-text${v.length > 2 ? ' is-long' : ''}` }, v);
+  return h('span', { class: `shells-text${v.length > 2 ? ' is-long' : ''}${v.length > 4 ? ' is-longer' : ''}` }, v);
 }
 
 const spoken = ({ t, v }) => t === 'dots' ? `${v} dots`

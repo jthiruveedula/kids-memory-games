@@ -17,3 +17,26 @@
 .paint-orange { fill: var(--k-amber); }
 .paint-green { fill: var(--k-leaf); }
 .paint-purple { fill: var(--k-purple); }
+
+/* The picture goal under Pim's words: small, always there, and a button. */
+.goal { flex: none; display: flex; align-items: center; justify-content: center; gap: var(--s-1); min-width: 44px; min-height: 52px; max-width: 100%; margin-inline: auto; padding: var(--s-1) var(--s-3); background: var(--c-paper); color: var(--c-ink); border: 2px solid var(--c-line); border-radius: var(--r-l); animation: goal-in var(--d-slow) var(--ease-out); }
+.goal:focus-visible { outline: 3px solid var(--c-focus); outline-offset: 2px; }
+.goal:active { background: var(--c-paper-2); }
+.goal-pic { display: flex; align-items: center; min-width: 0; }
+.goal-pic + .goal-pic::before { content: ''; flex: none; width: 8px; height: 8px; margin-inline: 2px 4px; border-top: 3px solid var(--c-ink-soft); border-right: 3px solid var(--c-ink-soft); rotate: 45deg; }
+.goal-pic .pic { display: block; width: auto; height: auto; min-width: 0; }
+.goal-pic svg { display: block; width: auto; height: 44px; max-width: 100%; }
+.trip-view.baby .goal { min-height: var(--tap); }
+.trip-view.baby .goal-pic svg { height: 52px; }
+/* The card takes its own row, so Pim's words keep their width. Short landscape stacks them already. */
+@media not all and (orientation: landscape) and (max-height: 460px) {
+  .trip-view .bubble:has(> .goal) { flex-wrap: wrap; }
+  .trip-view .bubble:has(> .goal) .bubble-text { flex: 1 1 12rem; }
+  .trip-view .bubble .goal ~ .hoard { flex: 1 1 0; min-width: 44px; justify-content: center; }
+}
+@media (orientation: landscape) and (max-height: 460px) {
+  .trip-view .bubble:has(> .goal) .pim { display: none; }
+  .trip-view .bubble .goal { flex-wrap: wrap; min-height: 52px; }
+  .trip-view .bubble .goal .goal-pic svg { height: 32px; }
+}
+@keyframes goal-in { from { opacity: 0; } }
