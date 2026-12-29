@@ -4,6 +4,13 @@ _site/
 .env*
 *.pem
 *.key
+# App signing files
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+key.properties
 .claude/settings.local.json
 .claude/worktrees/
 docs/IMAGE-PROMPTS.md
@@ -14,6 +21,7 @@ docs/PERSONA-PROMPTS.md
 docs/RESEARCH-BRIEF.md
 docs/PERSONA-REPORT.md
 docs/COLORING-*.md
+!docs/COLORING-PROMPTS.md
 docs/FLEET-VALIDATION*.md
 docs/ITERATION2*.md
 docs/STORY-LINEUP-GATE.md
