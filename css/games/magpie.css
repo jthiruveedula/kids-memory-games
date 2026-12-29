@@ -95,9 +95,9 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-magpie *, .g-magpie *::before, .g-magpie *::after { animation: none !important; }
-  .g-magpie .half { transition: opacity 150ms, visibility 0s linear 150ms; opacity: 0; }
+  .g-magpie .half { transition: opacity 250ms, visibility 0s linear 250ms; opacity: 0; }
   .g-magpie .half.left, .g-magpie .half.right { transform: none; }
-  .g-magpie .shut .half { opacity: 1; transition: opacity 150ms; }
+  .g-magpie .shut .half { opacity: 1; transition: opacity 250ms; }
   .g-magpie .choice:active { transform: none; }
   .g-magpie .hinting { outline: 3px dashed var(--k-purple); }
 }

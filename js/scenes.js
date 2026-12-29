@@ -1,5 +1,7 @@
 // Picture-book scenes as pure SVG strings. No inline styles: colours are f-*/s-*/sc-* classes.
 import { place } from './art.js';
+import { SPOTS as SPOTS_ISLE, pieceFor } from './island-pieces.js';
+import { rideArt } from './vehicle.js';
 import { STORY, INTRO } from './story.js';
 import { seasonOf } from '../coloring/js/calendar.js';
 
@@ -163,13 +165,34 @@ function landscape() {
     islandBack();
 }
 
-function islandBack() {
+function islandShape() {
   return P('moss', 'M232 420C222 330 282 252 372 222C404 122 512 92 578 132C640 92 738 104 774 160C866 150 968 214 980 320C990 372 978 410 950 430Z') +
     P('sand', 'M222 420C240 372 300 372 380 372H900C956 374 1000 380 986 430C990 470 950 494 912 482C884 514 834 508 806 490C770 516 720 510 690 492C650 520 596 514 566 494C530 518 470 516 444 492C408 516 352 510 328 486C292 506 224 480 222 420Z') +
-    P('leaf', 'M226 414C224 340 300 306 382 318C440 258 560 264 622 306C692 250 800 250 858 312C928 296 984 344 978 414C970 466 936 472 908 458C876 488 832 484 806 464C768 492 724 488 692 468C654 498 598 494 566 470C530 492 476 492 448 468C412 494 356 488 332 462C290 480 232 466 226 414Z') +
+    P('leaf', 'M226 414C224 340 300 306 382 318C440 258 560 264 622 306C692 250 800 250 858 312C928 296 984 344 978 414C970 466 936 472 908 458C876 488 832 484 806 464C768 492 724 488 692 468C654 498 598 494 566 470C530 492 476 492 448 468C412 494 356 488 332 462C290 480 232 466 226 414Z');
+}
+
+function islandBack() {
+  return islandShape() +
     many([[300, 320, 0.700], [462, 190, 0.800], [640, 160, 0.900], [690, 290, 0.620], [462, 310, 0.660], [820, 190, 0.720], [952, 380, 0.600], [590, 300, 0.500], [375, 370, 0.500], [755, 370, 0.640]], (x, y, s) => place('tree', x, y, s)) +
     many([[560, 440, 0.400], [760, 455, 0.300], [240, 385, 0.450]], (x, y, s) => place('rock', x, y, s)) +
     many([[380, 420, 0.240], [590, 360, 0.220], [930, 440, 0.260], [810, 345, 0.200]], (x, y, s) => place('flower', x, y, s));
+}
+
+// On the home island plants and rocks only fill the spots no game has built on yet.
+const GREEN = { 1: ['tree', 0.8], 3: ['tree', 0.9], 6: ['tree', 0.66], 8: ['flower', 0.24], 9: ['tree', 0.7], 11: ['tree', 0.72], 13: ['flower', 0.22], 15: ['rock', 0.45],
+  17: ['tree', 0.5], 19: ['tree', 0.64], 20: ['rock', 0.4], 22: ['flower', 0.26], 24: ['rock', 0.3], 26: ['tree', 0.6] };
+
+function homeIsland(ids, ride) {
+  const taken = new Map(ids.map(pieceFor).filter(p => p.slot >= 0).map(p => [p.slot, p]));
+  return islandShape() +
+    '<g class="road">' + L('stone', 'M262 456C360 490 500 484 610 472S860 466 966 446', 34) +
+    '<path class="s-foam" d="M262 456C360 490 500 484 610 472S860 466 966 446" fill="none" stroke-width="4" stroke-dasharray="18 20"/></g>' +
+    SPOTS_ISLE.map(([x, y], i) => {
+      const piece = taken.get(i), [name, s] = GREEN[i] ?? [];
+      if (piece) return `<g class="home-piece" data-piece="${piece.kind}" transform="translate(${x} ${y})">${piece.svg}</g>`;
+      return name ? place(name, x, y - 40 * s, s) : '';
+    }).join('') +
+    (ride ? `<g class="home-ride" transform="translate(272 ${470 - 60 * 1.6}) scale(1.6)">${rideArt(ride)}</g>` : '');
 }
 
 // The cover: Oona, large and close, with no places on her. The window's shape chooses how much of her shows.
@@ -218,7 +241,7 @@ const foamLine = (y, len, x0, x1, w = 7) => {
 
 // Oona close up, with the sea around her. The box it is given frames her face and island; the sky,
 // the far islands and the water carry on past the box to the edges of the screen.
-export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1 } = {}) {
+export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1, pieces = [], ride = null } = {}) {
   const night = time === 'night';
   const [far, mid, near, hill, hill2] = SEAS[time] ?? SEAS.dusk;
   const rays = many([0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330], a =>
@@ -242,7 +265,7 @@ export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1 }
     lighthouse + paint(far, wave(432, 10, 150, -3000, 4240, 3000)) + isle(-60, 440, 1) + isle(1360, 440, 0.85) +
     glints + foamLine(500, 120, -700, -20, 6) + foamLine(496, 120, 1240, 1900, 6) +
     ink(WHALE, 18) + mapWhale(true) +
-    `<g class="home-isle">${islandBack()}</g>` + place('puffin', 236, 352, 0.95) + place('crab', 690, 512, 0.6) +
+    `<g class="home-isle">${homeIsland(pieces, ride)}</g>` + place('puffin', 236, 352, 0.95) + place('crab', 690, 512, 0.6) +
     '<g class="spray">' + L('sky', 'M122 340V250M122 272q-20-52-72-26M122 272q20-52 72-26', 16) +
     many([[40, 270, 11], [206, 270, 11], [78, 214, 8], [168, 214, 8], [122, 222, 10]], (x, y, r) => C('foam', x, y, r)) + '</g>' +
     paint(mid, wave(586, 16, 170, -3000, 4240, 3000)) + foamLine(582, 170, -3000, 4240, 8) +
@@ -442,7 +465,8 @@ export const introScene = n =>
 const GROUND = {
   cars: x => R('stone', 0, 520, 800, 44) + many([0, 1, 2, 3, 4, 5, 6], i => R('foam', 30 + i * 118, 540, 52, 6, 3)) + place('rock', x, 506, 0.6),
   maths: x => place('rock', x, 566, 0.5) + L('wood', 'M24 520H200M40 500v40M110 500v40M180 500v40', 7),
-  physics: x => P('sand', 'M520 600Q640 500 800 470V600Z') + many([0, 1, 2], i => place('rock', x + i * 62, 552 + (i % 2) * 10, 0.5)),
+  // The rocks lie to the right, clear of the buttons a game puts along the bottom middle.
+  physics: x => P('sand', 'M520 600Q640 500 800 470V600Z') + many([0, 1, 2], i => place('rock', x + 300 + i * 62, 552 + (i % 2) * 10, 0.5)),
   colour: x => many([['red', 0], ['sun', 1], ['pink', 2], ['plum', 3], ['amber', 4]], (c, i) =>
     L('moss', `M${x + i * 64} 566v-26`, 4) + C(c, x + i * 64, 536, 11) + C('foam', x + i * 64, 536, 4)),
 };

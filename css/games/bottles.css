@@ -19,8 +19,8 @@
 .g-bottles .bt-water { width: 100%; height: 14px; margin-top: -8px; border-radius: 50%; background: var(--a-sea); opacity: 0.35; }
 
 .g-bottles .bt-work { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); min-width: 0; padding-bottom: var(--s-1); }
-.g-bottles .bt-slots { display: flex; justify-content: center; gap: 6px; }
-.g-bottles .bt-slot { display: grid; place-items: center; width: var(--slot); height: var(--slot); border-radius: var(--r-s); border: 2px dashed var(--c-ink-soft); background: var(--c-paper); font-size: calc(var(--slot) * 0.62); font-weight: 800; color: var(--c-ink); }
+.g-bottles .bt-slots { display: flex; justify-content: center; gap: 4px; width: 100%; }
+.g-bottles .bt-slot { display: grid; place-items: center; flex: 0 1 var(--slot); min-width: 0; aspect-ratio: 1; box-sizing: border-box; border-radius: var(--r-s); border: 2px dashed var(--c-ink-soft); background: var(--c-paper); font-size: calc(var(--slot) * 0.62); font-weight: 800; color: var(--c-ink); }
 .g-bottles .bt-letter { line-height: 1; }
 .g-bottles.is-ghost .bt-slot:not(.is-full) .bt-letter, .g-bottles .bt-slot.is-hint:not(.is-full) .bt-letter { opacity: 0.55; }
 .g-bottles .bt-slot.is-next { border: 3px solid var(--k-amber-deep); }

@@ -1,6 +1,7 @@
 // The Road Home.  Skill: turning pieces in the mind and planning a way through.
 // Core loop: tap a road piece, it makes a quarter turn. Joined road lights up with a centre line.
-// Ramp: a row of three -> bends -> junctions -> stops -> screwed-down pieces -> a river -> two cars.
+// Ramp: a row of three -> bends -> junctions -> stops -> screwed-down pieces -> a river -> two cars
+// -> stops in a set order -> bigger boards with mud to drive round.
 import { h, draw, button, nudge, fit } from '../engine/dom.js';
 import { int, shuffle } from '../engine/random.js';
 import { art as frame, pipArt, palArt, wheelArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
@@ -17,7 +18,8 @@ const shapeOf = m => (m === X ? X : [I, L, T].find(b => [0, 1, 2, 3].some(n => t
 const count = m => SIDES.filter(s => m & s).length;
 const mirror = m => (m & 5) | (m & 2 ? 8 : 0) | (m & 8 ? 2 : 0);
 
-// w, h, cars, turned-wrong pieces, stops, screwed pieces, river, junctions.
+// w, h, cars, turned-wrong pieces, stops, screwed pieces, river, junctions; from 11 the stops are in order,
+// with mud patches and the fewest taps any answer can take.
 const PLAN = [
   { w: 3, h: 1, wrong: 1 },
   { w: 3, h: 1, wrong: 2 },
@@ -30,8 +32,14 @@ const PLAN = [
   { w: 5, h: 5, wrong: 10, min: 9, stops: 1, fixed: 2, river: 2, junctions: 1 },
   { w: 5, h: 5, wrong: 12, min: 11, stops: 2, fixed: 3, river: 2, junctions: 2 },
   { w: 5, h: 5, wrong: 12, min: 6, cars: 2, fixed: 2 },
+  { w: 5, h: 5, wrong: 14, min: 11, stops: 2, fixed: 3, river: 2, junctions: 2, order: true, taps: 15 },
+  { w: 5, h: 6, wrong: 16, min: 13, stops: 2, fixed: 3, river: 2, junctions: 2, order: true, mud: 1, taps: 18 },
+  { w: 5, h: 6, wrong: 18, min: 14, stops: 3, fixed: 3, river: 2, junctions: 2, order: true, mud: 1, taps: 21 },
+  { w: 5, h: 6, wrong: 20, min: 16, stops: 3, fixed: 3, river: 2, junctions: 2, order: true, mud: 2, taps: 24 },
+  { w: 5, h: 6, wrong: 21, min: 18, stops: 3, fixed: 3, river: 2, junctions: 2, order: true, mud: 2, taps: 27 },
+  { w: 5, h: 6, wrong: 22, min: 19, stops: 3, fixed: 3, river: 2, junctions: 2, order: true, mud: 3, taps: 30 },
 ];
-const planFor = level => PLAN[level] ?? (level % 2 ? PLAN[9] : { ...PLAN[10], wrong: 14, fixed: 1 });
+export const planFor = level => PLAN[Math.min(PLAN.length - 1, level)];
 const STOPS = ['pump', 'shop', 'friend'];
 const STOP_NAME = { pump: 'petrol pump', shop: 'shop', friend: 'friend waiting' };
 
@@ -68,6 +76,7 @@ const degree = (p, tiles, i, end) => SIDES.filter(s => {
 // Any arrangement that does the job counts: each car reaches its own house (and only its own),
 // and the road goes in and out of every stop.
 export function solved(p, tiles) {
+  if (p.ordered) return !!trail(p, tiles, { still: true }).path;
   const all = ends(p);
   return all.every((end, c) => {
     const road = joined(p, tiles, end);
@@ -79,6 +88,7 @@ export function solved(p, tiles) {
 
 // The cells Pip drives over, calling at each stop on the way.
 export function route(p, tiles, c) {
+  if (p.ordered) return trail(p, tiles, { still: true }).path.map(([i]) => i);
   const end = ends(p)[c];
   const walk = (a, b) => {
     const road = joined(p, tiles, { from: b, in: tiles[b] });
@@ -93,6 +103,10 @@ export function route(p, tiles, c) {
 // Search the turns for a way home: a path per car that never reuses a cell, so two cars stay apart.
 // Returns [[cell, sides needed], ...] per car, or null. Turns already right are tried first.
 export function solve(p, tiles = p.tiles) {
+  if (p.ordered) {
+    const { path } = trail(p, tiles);
+    return path && [path];
+  }
   const all = ends(p);
   const used = new Set(), paths = all.map(() => []);
   let budget = 200000;
@@ -128,11 +142,59 @@ export function solve(p, tiles = p.tiles) {
   return step(0, all[0].from, all[0].in) ? paths : null;
 }
 
+// Stops in order: one unbroken way that meets them in turn and keeps out of the mud.
+// still: only the pieces as they lie now. cap: only ways that take that many taps or fewer.
+// path is [[cell, sides needed], ...], reached the most stops any try got to, sure false when it gave up.
+export function trail(p, tiles = p.tiles, { still = false, cap = Infinity, budget = 200000 } = {}) {
+  const [end] = ends(p), stops = p.stops.map(s => s.at), used = new Set(), path = [];
+  let reached = 0, left = budget;
+  const open = (start, k) => {
+    const seen = new Set([start]);
+    for (const i of seen) for (const s of SIDES) {
+      const j = next(p, i, s);
+      if (j >= 0 && tiles[j] && !used.has(j)) seen.add(j);
+    }
+    return seen.has(end.to) && stops.slice(k).every(g => seen.has(g));
+  };
+  const taps = (i, need) => {
+    for (let n = 0; n < (still || p.fixed.includes(i) ? 1 : 4); n++) if ((turn(tiles[i], n) & need) === need) return n;
+    return Infinity;
+  };
+  const step = (i, from, k, spent) => {
+    if (--left < 0 || i < 0 || used.has(i) || !tiles[i] || (still && !(tiles[i] & from))) return false;
+    const stop = stops.indexOf(i);
+    if (stop >= 0 && stop !== k) return false;
+    const got = stop >= 0 ? k + 1 : k;
+    used.add(i);
+    if (i === end.to || still || open(i, got)) {
+      reached = Math.max(reached, got);
+      const tries = SIDES.filter(s => s !== from).map(s => [s, taps(i, from | s)])
+        .filter(([, n]) => spent + n <= cap && n < 4).sort((a, b) => a[1] - b[1]);
+      for (const [s, n] of tries) {
+        path.push([i, from | s]);
+        if (i === end.to) {
+          if (s === end.out && got === stops.length) return true;
+        } else if (step(next(p, i, s), back(s), got, spent + n)) return true;
+        path.pop();
+      }
+    }
+    used.delete(i);
+    return false;
+  };
+  const found = step(end.from, end.in, 0, 0);
+  return { path: found ? path : null, reached, sure: found || left >= 0 };
+}
+// No answer takes fewer taps than the level asks for.
+const deep = (p, plan) => {
+  const short = trail(p, p.tiles, { cap: plan.taps - 1 });
+  return short.sure && !short.path;
+};
+
 // A random wandering way from the left edge to the right edge.
 function wander(rng, p, y0, y1, taken, min) {
   const goal = y1 * p.w + p.w - 1;
   const path = [], seen = new Set(taken);
-  let budget = 600;
+  let budget = 900;
   const go = i => {
     if (--budget < 0 || seen.has(i)) return false;
     path.push(i);
@@ -153,6 +215,7 @@ function compose(rng, level) {
   const plan = planFor(level);
   const { w, h: tall, cars = 1 } = plan;
   const p = { w, h: tall, flip: int(rng, 0, 1) === 1, pal: PALS[int(rng, 0, PALS.length - 1)], tiles: [], fixed: [], bridge: [], water: [], stops: [], cars: [] };
+  if (plan.order) Object.assign(p, { ordered: true, mud: [] });
   if (plan.river) {
     const col = int(rng, 1, w - 2);
     const spans = shuffle(rng, [...Array(tall).keys()]).slice(0, plan.river);
@@ -189,9 +252,16 @@ function compose(rng, level) {
   }
   if (plan.stops) {
     const spots = shuffle(rng, path0.slice(1, -1).filter(i => !p.bridge.includes(i))).slice(0, plan.stops);
+    if (plan.order) spots.sort((a, b) => path0.indexOf(a) - path0.indexOf(b));
     if (spots.length < plan.stops) return null;
     const names = shuffle(rng, STOPS);
     p.stops = spots.map((at, k) => ({ at, kind: names[k] }));
+  }
+  if (plan.mud) {
+    // Mud goes beside the way, where a short cut looks tempting.
+    const beside = shuffle(rng, [...Array(w * tall).keys()].filter(i => !right.has(i) && !p.water.includes(i) && SIDES.some(s => right.has(next(p, i, s)))));
+    if (beside.length < plan.mud) return null;
+    p.mud = beside.slice(0, plan.mud);
   }
   const free = shuffle(rng, [...right.keys()].filter(i => !p.bridge.includes(i) && !p.stops.some(s => s.at === i)));
   p.fixed = free.slice(0, plan.fixed ?? 0).sort((a, b) => a - b);
@@ -201,9 +271,10 @@ function compose(rng, level) {
     const at = i => i - (i % w) + (w - 1 - (i % w));
     const tiles = p.tiles.slice();
     tiles.forEach((m, i) => { p.tiles[at(i)] = mirror(m); });
-    for (const k of ['fixed', 'bridge', 'water']) p[k] = p[k].map(at).sort((a, b) => a - b);
+    for (const k of ['fixed', 'bridge', 'water', ...(p.mud ? ['mud'] : [])]) p[k] = p[k].map(at).sort((a, b) => a - b);
     p.stops = p.stops.map(s => ({ ...s, at: at(s.at) }));
   }
+  p.mud?.forEach(i => { p.tiles[i] = 0; });
   return solved(p, p.tiles) ? null : p;
 }
 
@@ -219,6 +290,10 @@ const SCREWS = [[13, 13], [87, 13], [13, 87], [87, 87]].map(([x, y]) =>
   `<circle cx="${x}" cy="${y}" r="8" class="f-stone s-ink" stroke-width="2.5"/>` + line(`M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8`, 's-ink', 2.5)).join('');
 const PLANKS = '<rect x="20" width="60" height="100" class="f-wood"/>' + line('M22 0V100M78 0V100', 's-ink', 4)
   + line('M22 17H78M22 50H78M22 83H78', 's-sand', 4);
+const MUD = '<rect class="f-sand" width="100" height="100" rx="12"/>'
+  + '<path class="f-wood s-ink" stroke-width="4" d="M12 56C4 38 24 30 36 34C38 14 66 12 68 32C86 26 98 48 86 60C96 80 70 94 56 82C42 96 16 88 22 72C14 70 12 64 12 56Z"/>'
+  + '<path class="s-ink" fill="none" stroke-width="4" stroke-linecap="round" opacity=".5" d="M30 52q8-7 16 0t16 0M38 68q8-7 16 0t16 0"/>'
+  + '<g class="f-wood"><circle cx="86" cy="18" r="6"/><circle cx="16" cy="18" r="4"/><circle cx="88" cy="90" r="4"/></g>';
 const WAVES = line('M12 28q10-9 20 0t20 0M46 66q10-9 20 0t20 0', 's-sea', 6, ' stroke-linecap="round"');
 const HEART = 'M0 9C-15-1-9-13 0-5 9-13 15-1 0 9Z';
 const STAR = 'M0-11 3-4 11-3.5 5 2 7 10 0 5.5-7 10-5 2-11-3.5-3-4Z';
@@ -253,6 +328,20 @@ function tileArt(m, { fixed, bridge }) {
 const openWords = m => SIDES.map((s, k) => (m & s ? ['top', 'right', 'bottom', 'left'][k] : '')).filter(Boolean).join(' and ');
 const NAMES = { [I]: 'Straight road', [L]: 'Bend', [T]: 'Three-way road', [X]: 'Crossroads' };
 
+// The first thing said on a board: what to tap and what winning is, in 60 characters or fewer.
+export function goalLine(p, level, first = false) {
+  if (p.ordered) {
+    if (level === 11) return 'Tap roads. Visit stop 1, then stop 2, then home.';
+    if (level === 12) return 'Tap roads round the mud. Go 1, 2, then home.';
+    return level === 13 ? 'Tap roads. Now three stops: 1, 2, 3, then home.' : `Tap roads. Go ${p.stops.length === 3 ? '1, 2, 3' : '1, 2'}, round the mud, then home.`;
+  }
+  if (p.cars.length > 1) return 'Tap roads to get both cars home. Keep them apart.';
+  const names = p.stops.map(s => (s.kind === 'friend' ? 'your friend' : `the ${s.kind === 'pump' ? 'pump' : 'shop'}`));
+  if (names.length) return `Tap roads. Go by ${names.join(' and ')}, then home.`;
+  if (p.water.length) return 'Tap roads to turn. Cross the bridge to get home.';
+  return first || level < 2 ? 'Tap the road to turn it. Get Pip home!' : 'Tap the roads to turn them. Get Pip home.';
+}
+
 export default {
   id: 'road',
   title: 'The Road Home',
@@ -261,7 +350,7 @@ export default {
   skill: 'Turns pieces of road until they join up into one way home. Later, plans longer roads with stops on the way.',
   tip: 'Build a road from paper strips, then drive a toy car along it.',
   free: false,
-  top: 10,
+  top: 16,
   voice: 'cars',
   paper: 'cars',
   close: 'The road is whole again. Home we go!',
@@ -269,9 +358,10 @@ export default {
 
   make(level, rng) {
     return fresh(`road${level}`, () => {
+      const plan = planFor(level);
       for (let i = 0; i < 2000; i++) {
         const p = compose(rng, level);
-        if (p) return p;
+        if (p && (!plan.taps || deep(p, plan))) return p;
       }
       throw new Error('road: could not lay a road');
     });
@@ -282,13 +372,15 @@ export default {
     const fail = why => { throw new Error(`road: ${why}`); };
     if (p.w !== plan.w || p.h !== plan.h || p.tiles?.length !== p.w * p.h) fail('wrong size');
     if (p.cars?.length !== (plan.cars ?? 1) || p.cars.some(c => !(c.from >= 0 && c.from < p.h && c.to >= 0 && c.to < p.h))) fail('wrong cars');
-    if (p.tiles.some((m, i) => (p.water.includes(i) ? m !== 0 : !shapeOf(m)))) fail('wrong tile');
+    if (p.tiles.some((m, i) => (p.water.includes(i) || p.mud?.includes(i) ? m !== 0 : !shapeOf(m)))) fail('wrong tile');
+    if ((p.mud?.length ?? 0) !== (plan.mud ?? 0) || !!p.ordered !== !!plan.order) fail('wrong mud');
     if (p.water.length + p.bridge.length !== (plan.river ? p.h : 0)) fail('wrong river');
     if (p.stops.length !== (plan.stops ?? 0) || p.stops.some(s => !STOPS.includes(s.kind) || !p.tiles[s.at])) fail('wrong stops');
     if (p.fixed.length !== (plan.fixed ?? 0)) fail('wrong screws');
     if (!PALS.includes(p.pal)) fail('wrong friend');
     if (solved(p, p.tiles)) fail('already solved');
     if (!solve(p)) fail('no way home');
+    if (plan.taps && !deep(p, plan)) fail('too easy');
     return true;
   },
 
@@ -305,6 +397,10 @@ export default {
     const board = h('div', { class: 'board', style: { '--n': p.w, '--m': p.h, '--g': gutter } });
     for (let i = 0; i < p.w * p.h; i++) {
       const x = i % p.w, y = Math.floor(i / p.w);
+      if (p.mud?.includes(i)) {
+        board.append(h('div', { class: 'mud', role: 'img', 'aria-label': `Mud, row ${y + 1} column ${x + 1}`, style: spot(x + 2, y + 1) }, draw(frame(MUD, 100, 100))));
+        continue;
+      }
       if (!tiles[i]) {
         board.append(h('div', { class: 'water', role: 'img', 'aria-label': `River, row ${y + 1} column ${x + 1}`, style: spot(x + 2, y + 1) }, draw(frame(WAVES, 100, 100))));
         continue;
@@ -316,7 +412,8 @@ export default {
       road.style.setProperty('--turn', a.base);
       turns[i] = a.base;
       const el = button(scope, { class: `piece${fixed ? ' fixed' : ''}${bridge ? ' bridge' : ''}`, style: spot(x + 2, y + 1), 'aria-disabled': fixed ? 'true' : null }, () => tap(i),
-        draw(a.under), road, a.over && draw(a.over), stop && draw(stopArt(stop.kind, p.pal), `stop ${stop.kind}`));
+        draw(a.under), road, a.over && draw(a.over), stop && draw(stopArt(stop.kind, p.pal), `stop ${stop.kind}`),
+        stop && p.ordered && h('b', { class: 'turnno', 'aria-hidden': 'true' }, String(p.stops.indexOf(stop) + 1)));
       scope.on(el, 'keydown', e => {
         const s = { ArrowUp: 1, ArrowRight: 2, ArrowDown: 4, ArrowLeft: 8 }[e.key];
         if (!s) return;
@@ -343,7 +440,7 @@ export default {
     const label = i => {
       const m = tiles[i], stop = p.stops.find(s => s.at === i);
       return `${p.bridge.includes(i) ? 'Bridge' : NAMES[shapeOf(m)]}, row ${Math.floor(i / p.w) + 1} column ${(i % p.w) + 1}, open ${openWords(m)}`
-        + `${stop ? `, with the ${STOP_NAME[stop.kind]}` : ''}${p.fixed.includes(i) ? ', screwed down' : ''}`;
+        + `${stop ? `, with the ${STOP_NAME[stop.kind]}${p.ordered ? `, stop ${p.stops.indexOf(stop) + 1}` : ''}` : ''}${p.fixed.includes(i) ? ', screwed down' : ''}`;
     };
     // Light the joined road, and answer with how much of it there is.
     const light = () => {
@@ -355,16 +452,14 @@ export default {
         el.classList.toggle('lit2', c === 1);
         el.setAttribute('aria-label', label(i) + (c < 0 ? '' : `, joined to ${c ? 'the van' : 'Pip'}`));
       });
-      p.stops.forEach(s => cells[s.at].classList.toggle('called', roads[0].has(s.at) && degree(p, tiles, s.at, all[0]) > 1));
+      const inTurn = p.ordered && trail(p, tiles, { still: true }).reached;
+      p.stops.forEach((s, k) => cells[s.at].classList.toggle('called', p.ordered ? k < inTurn : roads[0].has(s.at) && degree(p, tiles, s.at, all[0]) > 1));
       return roads.reduce((n, r) => n + r.size, 0);
     };
     best = light();
 
-    const names = p.stops.map(s => (s.kind === 'friend' ? 'your friend' : `the ${s.kind === 'pump' ? 'pump' : 'shop'}`));
-    ctx.tell(two ? 'Tap roads to get both cars home. Keep them apart.'
-      : names.length ? `Tap roads to turn. Go by ${names.join(' and ')}, then home.`
-        : p.water.length ? 'Tap roads to turn. Cross the bridge to get home.'
-          : ctx.first || ctx.level < 2 ? 'Tap the road to turn it. Get Pip home!' : 'Tap the roads to turn them. Get Pip home.');
+    if (p.ordered) ctx.goal?.([...p.stops.map(s => stopArt(s.kind, p.pal)), frame(house(0), 100, 100)]);
+    ctx.tell(goalLine(p, ctx.level, ctx.first));
 
     // The first piece, along a way that still works, which is not yet lying right.
     const wanted = () => {

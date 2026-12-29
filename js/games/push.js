@@ -1,16 +1,17 @@
 // Skill: push strength; a gentle push rolls a little way, a big push rolls a long way.
-// Core loop: tap a hand, Pip rolls toward the garage and stops where the push runs out.
-// Machine: Pip on a lane of squares; the hand's dots say how many smooth squares it pushes for.
+// Core loop: tap a hand, the child's ride rolls toward the garage and stops where the push runs out.
+// Machine: the ride on a lane of squares; the hand's dots say how many smooth squares it pushes for.
 // Difficulty ramp: 0-1 little or big, as often as you like; 2-3 one exact push; 4 rough squares;
-// 5-6 two pushes that add up; 7-8 bump a second car (Pip stops, it goes on); 9-10 fewest pushes.
-import { h, button, draw } from '../engine/dom.js';
+// 5-6 two pushes that add up; 7-8 bump a second car (yours stops, it goes on); 9-10 fewest pushes.
+import { h, button, draw, nudge } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { art as frame, palArt, pipArt } from '../pals.js';
 import { answer, land, LINE, machine, move, point, rest, rolled, still, sky, thump, weather, wiggle, beside } from './drop.js';
+import { cleanRide, rideArt } from '../vehicle.js';
 
 const FRIENDS = ['lion', 'elephant', 'owl', 'giraffe', 'turtle'];
 export const STEP = { gentle: 1, big: 2 };
-const FLOOR = 270, LEFT = 24, WIDE = 252;
+const FLOOR = 270, LEFT = 46, WIDE = 212;
 // One row per level: squares on the lane, the pushes offered, rough squares, and how the lane is played.
 export const PLANS = [
   { mode: 'try', n: [4] },
@@ -26,7 +27,7 @@ export const PLANS = [
   { mode: 'few', n: 11, hands: [[1, 3, 4], [2, 3, 5], [1, 4, 5], [2, 4, 5]], start: 1, rough: 2 },
 ];
 
-// Where one push of `e` leaves things: { pip, car }. In a bump, Pip stops behind the car and the car takes the rest.
+// Where one push of `e` leaves things: { pip, car }. In a bump, the ride (pip) stops behind the car and the car takes the rest.
 export function shove({ start, car, n, rough }, e, from = start) {
   if (car === undefined) return { pip: rolled(from, e, rough, n - 1) };
   const pip = rolled(from, e, rough, car - 1);
@@ -87,7 +88,7 @@ function compose(rng, level) {
 }
 
 const at = (i, n) => LEFT + i * WIDE / (n - 1);
-const size = (n, bump) => Math.min(0.55, WIDE / (n - 1) * (bump ? 1.05 : 1.6) / 140);
+const size = (n, bump) => Math.min(bump ? 0.55 : 0.62, Math.max(bump ? 0.23 : 0.4, WIDE / (n - 1) * (bump ? 1.05 : 1.8) / 140));
 const ROAD = land(215) + '<rect x="-900" y="232" width="2100" height="62" class="f-sand"/>';
 const squares = (n, rough) => Array.from({ length: n }, (_, i) => {
   const x = at(i, n), w = WIDE / (n - 1) - 3;
@@ -99,10 +100,12 @@ const garage = (friend, x, w) => `<path d="M${x - w / 2} ${FLOOR}V222L${x} 190 $
   + `<rect x="${x - w * 0.36}" y="228" width="${w * 0.72}" height="42" class="f-foam s-ink" stroke-width="2"/>`
   + `<g transform="translate(${x - 26} 140) scale(.52)">${palArt(friend)}</g>`;
 const bodyOf = k => `<g transform="translate(${-80 * k} ${-100 * k}) scale(${k})">${pipArt()}</g>`;
-const car = k => `<g class="car"><g class="face">${bodyOf(k)}</g></g>`;
-const other = k => `<g class="other"><g transform="translate(${-80 * k} ${-100 * k}) scale(${k})">`
-  + '<rect x="14" y="24" width="132" height="62" rx="12" class="f-sea s-ink" stroke-width="5"/><rect x="92" y="34" width="34" height="22" rx="6" class="f-foam"/>'
+// The child's own ride, with its tyres on the point it is moved to.
+const car = (k, ride) => `<g class="car"><g class="face">${ride ? `<g transform="scale(${k * 1.55}) translate(-50 -60)">${rideArt(ride)}</g>` : bodyOf(k)}</g></g>`;
+const other = (k, paint = 'sea') => `<g class="other"><g transform="translate(${-80 * k} ${-100 * k}) scale(${k})">`
+  + `<rect x="14" y="24" width="132" height="62" rx="12" class="f-${paint} s-ink" stroke-width="5"/><rect x="92" y="34" width="34" height="22" rx="6" class="f-foam"/>`
   + '<circle cx="46" cy="90" r="17" class="f-stone s-ink" stroke-width="5"/><circle cx="116" cy="90" r="17" class="f-stone s-ink" stroke-width="5"/></g></g>';
+const PUFF = '<g class="puff">' + [[-9, 0, 9], [3, -11, 12], [13, 2, 8]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="f-foam s-ink" stroke-width="2"/>`).join('') + '</g>';
 const picture = (friend, pos) => frame(ROAD + squares(5, []) + garage(friend, at(3, 5), 80)
   + `<g transform="translate(${at(pos, 5)} ${FLOOR})">${bodyOf(0.55)}</g>`, 300, 300);
 const dots = v => Array.from({ length: v }, (_, i) => `<circle cx="${50 + (i - (v - 1) / 2) * 13}" cy="86" r="5.5" class="f-ink"/>`).join('');
@@ -111,7 +114,7 @@ const hand = (k, v) => frame(`<g transform="translate(50 ${v ? 40 : 54}) scale($
 
 export default {
   id: 'push',
-  title: 'Push Pip!',
+  title: 'Push and Roll!',
   place: 'The Leaf Lanes',
   skill: 'Practises choosing how hard to push, then counting it, adding pushes and planning a bump.',
   tip: 'Take turns rolling a toy car to each other, gently and then big.',
@@ -120,7 +123,7 @@ export default {
   family: 'physics',
   voice: 'physics',
   paper: 'physics',
-  close: 'Pip got to every garage.',
+  close: 'You got to every garage.',
   ask: 'Was it a little push or a big push?',
 
   make(level, rng) {
@@ -162,9 +165,17 @@ export default {
     const { scope, audio } = ctx;
     const { friend, spots: n, start, target, hands, rough, mode, sky: today } = p;
     const bump = mode === 'bump';
-    const k = size(n, bump);
-    const box = machine(ROAD + weather(today, 36) + garage(friend, at(target, n), Math.max(46, WIDE / (n - 1) * 1.8)) + squares(n, rough)
-      + (bump ? other(k) : '') + car(k), 300, 300);
+    // On the shortest road the car and garage are kept narrower than one square, so a push too far shows both.
+    const k = n === 4 ? Math.min(size(n, bump), WIDE / (n - 1) / 155) : size(n, bump);
+    const ride = cleanRide(ctx.ride);
+    const mine = ride.kind;
+    const rival = ride.colour === 1 ? 'sun' : 'sea';
+    const colour = rival === 'sun' ? 'yellow' : 'blue';
+    const box = machine(ROAD + weather(today, 36) + garage(friend, at(target, n), Math.min(n === 4 ? 64 : 84, Math.max(46, WIDE / (n - 1) * 1.8))) + squares(n, rough)
+      + (bump ? other(k, rival) : '') + car(k, ride) + PUFF, 300, 300);
+    // Frame the lane and the garage, not the empty sky above them.
+    // A long lane also gives up its side margins, so phones draw the cars bigger.
+    box.querySelector('svg')?.setAttribute('viewBox', n >= 9 ? '14 112 272 186' : '0 112 300 186');
     const el = box.querySelector('.car');
     const them = bump ? box.querySelector('.other') : null;
     let pos = start, used = 0, busy = false;
@@ -177,18 +188,25 @@ export default {
     const row = h('div', { class: 'row' }, picks);
     ctx.stage.append(h('div', { class: 'g g-push' }, box, row));
     beside(ctx, row, picks);
+    // A little cloud where the two touch.
+    const puff = x => {
+      const cloud = box.querySelector('.puff');
+      if (!cloud) return;
+      cloud.setAttribute('transform', `translate(${x} ${FLOOR - 36})`);
+      nudge(scope, cloud, 'on', 700);
+    };
     const park = () => {
       rest(el, at(pos, n), FLOOR);
       if (them) rest(them, at(p.car, n), FLOOR);
     };
     park();
     const ask = {
-      try: 'Push Pip to the garage.',
-      once: 'Push Pip to the garage with one push.',
+      try: `Tap a hand. Push your ${mine} to the garage.`,
+      once: `One push takes your ${mine} home.`,
       two: 'Reach the garage with two pushes.',
-      bump: 'Bump the blue car into the garage.',
-      few: 'Get to the garage in fewest pushes.',
-    }[mode] + (rough.length ? ' Stones cost two dots.' : bump ? ' Pip stops there.' : '');
+      bump: `Bump the ${colour} car into the garage.`,
+      few: rough.length ? 'Reach the garage in few pushes.' : 'Reach the garage. Use as few pushes as you can.',
+    }[mode] + (rough.length ? ' Stones cost two dots.' : bump ? ` Your ${mine} stops there.` : '');
     ctx.tell(ask);
     const hint = step => {
       if (step === 1) {
@@ -240,6 +258,7 @@ export default {
       let at_ = pos;
       if (bump && to.car !== p.car) {
         thump(ctx, 'bounce');
+        puff(at(p.car, n) - WIDE / (n - 1) / 2);
         await roll(them, p.car, to.car, 1000);
       }
       if (bump) at_ = to.car;
@@ -255,8 +274,8 @@ export default {
           ctx.tell(v === 'big' ? 'Too far! A big push goes a long way.' : 'Too far! Push back gently.');
         } else ctx.tell(v === 'big' ? 'A big push goes far. A bit more!' : 'A little push goes a little way.');
       } else if (bump) {
-        await again(pick, to.pip < p.car - 1 ? 'Pip did not reach the car. Pick more dots.'
-          : to.car < target ? 'The blue car stopped short. Pick more dots.' : 'The blue car went past. Pick fewer dots.');
+        await again(pick, to.pip < p.car - 1 ? `Your ${mine} did not reach the car. Pick more dots.`
+          : to.car < target ? `The ${colour} car stopped short. Pick more dots.` : `The ${colour} car went past. Pick fewer dots.`);
       } else if (mode === 'once') {
         await again(pick, pos < target ? 'Too short. Pick a push with more dots.' : 'Too far. Pick a push with fewer dots.');
       } else if (used < budget(p) && good(p, pos, used).length) {

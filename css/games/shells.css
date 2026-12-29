@@ -61,6 +61,8 @@
   white-space: nowrap;
 }
 .g-shells .shells-text.is-long { font-size: max(var(--t-s), calc(var(--cell, 64px) * 0.28)); }
+/* One size for every word on a board that has a long one. */
+.g-shells:has(.is-longer) .shells-text { font-size: max(.8rem, calc(var(--cell, 64px) * 0.17)); }
 .g-shells .shells-card.is-miss .shells-front { border-style: dashed; border-color: var(--a-wood); }
 .g-shells .shells-card.is-found { cursor: default; }
 .g-shells .shells-card.is-found .shells-front { border: 4px solid var(--c-good); }

@@ -166,7 +166,7 @@ export default {
     const pip = memory ? host(scope, el => replay(el)) : null;
     const shown = examples && h('div', { class: 'examples' }, examples.map(([a, b]) => h('div', { class: 'example', 'aria-label': 'Example: this row becomes that row' },
       h('ol', { class: 'line was' }, a.map(k => item(k))), h('span', { class: 'becomes', 'aria-hidden': 'true' }, '▶'), h('ol', { class: 'line now' }, b.map(k => item(k))))));
-    const root = h('div', { class: `g g-flag mode-${mode} rows-${rows} flags-${pattern.length} kinds-${kinds.length}` },
+    const root = h('div', { class: `g g-flag mode-${mode} rows-${rows} flags-${pattern.length} kinds-${kinds.length}${ctx.level === 0 ? ' fl-little' : ''}` },
       shown,
       h('div', { class: 'yard top' }, lines(models, 'model'), memory && rows < 2 ? draw(frame(palArt('turtle'), 100, 120), 'hanger') : null),
       h('div', { class: 'yard low' }, lines(copies, 'copy')),
@@ -174,8 +174,8 @@ export default {
     ctx.stage.append(root);
     nearTap(scope, root, () => { if (phase === 'watch') busy(ctx, models[0]); });
     const ask = () => ({
-      copy: ghost ? 'Tap the flag that fits the peg.' : rows > 1 ? 'Hang the same flags: top row, then bottom.' : 'Now you hang the same flags.',
-      mirror: 'Hang this row backwards, like in a mirror.',
+      copy: ghost ? 'Tap the flag that fits the peg.' : rows > 1 ? 'Tap flags to hang the same. Top row first.' : 'Tap the flags below to hang the same row.',
+      mirror: 'Tap flags to hang the row backwards, like a mirror.',
       repair: 'Tap the bottom flag that does not match.',
       rule: 'Change the big row the same way. Hang it below.',
       mend: 'Change the big row like above. Tap the mistake below.',

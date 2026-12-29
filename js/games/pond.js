@@ -9,6 +9,7 @@ import { place } from '../art.js';
 import { art as frame } from '../pals.js';
 import { wiggle } from './basket.js';
 import { land, machine, move, rest, sky, still, thump, weather } from './drop.js';
+import { scene } from '../goal.js';
 
 export const FLOATS = ['duck', 'leaf', 'boat', 'apple'];
 export const SINKS = ['key', 'spoon', 'bell', 'rock', 'egg'];
@@ -22,7 +23,7 @@ const BACK = land(SURFACE, 'f-sea') + `<rect x="-900" y="${BED}" width="2100" he
   + '<rect x="42" y="96" width="248" height="12" rx="6" class="f-wood"/>';
 const FRONT = `<rect x="-900" y="${SURFACE}" width="2100" height="${BED - SURFACE}" class="f-sky" opacity=".35"/>`
   + `<rect x="-900" y="${SURFACE - 3}" width="2100" height="6" class="f-foam"/>`
-  + `<path d="M-900 ${SURFACE - 26}H-4Q22 ${SURFACE - 22} 14 ${SURFACE + 16}Q6 ${BED - 40} 26 ${BED + 8}H-900Z" class="f-moss"/>`
+  + `<path d="M-150 ${BED + 8}Q-132 ${SURFACE - 22} -56 ${SURFACE - 26}H-4Q22 ${SURFACE - 22} 14 ${SURFACE + 16}Q6 ${BED - 40} 26 ${BED + 8}Z" class="f-moss"/>`
   + `<path d="M12 ${SURFACE - 24}v-44M20 ${SURFACE - 20}l5-34" fill="none" class="s-moss" stroke-width="5" stroke-linecap="round"/>`;
 const shown = (name, x, y, k) => `<g transform="translate(${x} ${y})">${place(name, 0, 0, k)}</g>`;
 
@@ -91,7 +92,7 @@ export default {
       if (!ctx.level || held === i || moving.has(i)) { hold(null); return plop(i, el); }
       hold(i);
       audio.tap();
-      ctx.tell('Float or sink? Guess, or tap it again.');
+      ctx.tell('Float or sink? Tap a water picture below.');
     }, pic(t.name)));
     const guesses = ctx.level ? [true, false].map(floats => button(scope, { class: 'pick guess', 'aria-label': floats ? 'It floats' : 'It sinks' }, el => {
       const i = held;
@@ -99,11 +100,14 @@ export default {
       hold(null);
       return plop(i, picks[i], floats);
     }, draw(guessArt(floats ? 40 : 72)))) : [];
-    const done = button(scope, { class: 'pick done', 'aria-label': 'All done' }, () => ctx.win(done), pic('check'));
+    const done = button(scope, { class: 'pick done unseen', 'aria-label': 'All done' }, () => ctx.win(done), pic('check'));
     ctx.stage.append(h('div', { class: 'g g-pond' },
       h('div', { class: 'exit' }, done), box, h('div', { class: 'row' }, picks), guesses.length ? h('div', { class: 'row' }, guesses) : null));
     things.forEach((t, i) => rest(box.querySelector(`.thing-${i}`), xs[i], ABOVE));
-    ctx.tell('Tap one. Watch it in the pond.');
+    ctx.tell(ctx.level ? 'Float or sink? Tap a thing to find out.' : 'Tap a thing. Watch it in the water!');
+    // One rides on the water, one goes to the bottom.
+    const water = (y, name) => scene(100, `<path class="f-sea" d="M0 40H100V96H0Z"/>${place(name, 50, y, 0.5)}`);
+    ctx.goal?.(['paw', water(34, 'duck'), water(74, 'rock')]);
     ctx.guide(() => { nudge(scope, picks[0], 'point', 1000); return picks[0]; });
 
     async function plop(i, el, guess) {
@@ -129,6 +133,8 @@ export default {
       ctx.tell(guess === undefined ? `The ${name} ${WHY(floats)}`
         : `${guess === floats ? 'You guessed it!' : 'Look!'} The ${name} ${floats ? 'floats' : 'sinks'}.`);
       moving.delete(i);
+      // The way out appears once something has been in the water, so the first tap cannot end the game.
+      done.classList.remove('unseen');
     }
   },
 };

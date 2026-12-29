@@ -17,6 +17,7 @@
 .g-drop .pick.away { visibility: hidden; }
 .g-pond .pick.chosen { outline: 5px solid var(--k-amber-deep); outline-offset: -5px; }
 .g-pond .pick.guess { width: calc(var(--tap) * 1.4); }
+.g-pond .done.unseen { visibility: hidden; }
 .g-drop .pick .art, .g-pond .pick.guess .art { min-height: 0; max-height: 100%; }
 /* Roll Together with four or more in one picture, or in the meadow. */
 .g-roll .choices .choice.small .pic { width: 29%; }

@@ -11,6 +11,8 @@ import { AUTUMN } from './pages-autumn.js';
 import { WONDERS } from './pages-wonders.js';
 import { CARS } from './pages-cars.js';
 import { GARAGE } from './pages-garage.js';
+import { rigged } from './pages-rig.js';
+import { BIKES } from './pages-bikes.js';
 import { SHAPES } from './pages-shapes.js';
 import { FARM } from './pages-farm.js';
 import { SAFARI } from './pages-safari.js';
@@ -185,6 +187,9 @@ const stems = (g, n, y, rng) => { const step = (W - 120) / n; for (let i = 0; i 
 const mix2 = (big, few, many) => big ? few : many;
 
 // `big` pages have fewer, larger places for the youngest hands.
+// Whole vehicles come before badges on the shelf.
+const badge = k => k.id.startsWith('badge');
+const rides = [...CARS, ...GARAGE].filter(k => !badge(k)), badges = [...GARAGE, ...CARS].filter(badge);
 export const KINDS = [
   { id: 'flowers', title: 'Flower Garden', say: 'Flowers!', set: 'nature', draw(g, rng, big) {
     put(g, 'sun', rng() < 0.5 ? 150 : W - 150, 140, 120, rng); put(g, 'cloud', 600 + (rng() - 0.5) * 200, 120, 110, rng, 0);
@@ -266,7 +271,7 @@ export const KINDS = [
     hill(g, 690, 20);
     across(g, 'fish', mix2(big, 1, 2), 790, 80, rng, { from: 240, to: W - 240 }); } },
   ...FOOD,
-  ...SEASONS, ...WINTER, ...SPRING, ...SUMMER, ...AUTUMN, ...WONDERS, ...GARAGE, ...CARS, ...SHAPES, ...FARM, ...SAFARI, ...WOODS, ...OCEAN, ...BIRDS,
+  ...SEASONS, ...WINTER, ...SPRING, ...SUMMER, ...AUTUMN, ...WONDERS, ...rides, ...BIKES, ...badges, ...SHAPES, ...FARM, ...SAFARI, ...WOODS, ...OCEAN, ...BIRDS,
   // Too fiddly for the smallest hands.
   ...ACTIVITIES.map(k => ({ ...k, from: 'B' })),
 ];
@@ -276,7 +281,7 @@ const BY = new Map(KINDS.map(k => [k.id, k]));
 export const drawnId = (kind, seed, big, fine = false) => `made-${kind}-${big ? 'a' : fine ? 'c' : 'b'}-${(seed >>> 0).toString(36)}`;
 export function readId(id) {
   const m = /^made-([a-z]+)-([abc])-([0-9a-z]{1,7})$/.exec(id);
-  const kind = m && BY.get(m[1]);
+  const kind = m && (BY.get(m[1]) ?? rigged(m[1]));
   if (!kind || (m[2] === 'c' && !kind.plate) || (m[2] === 'a' && kind.from)) return null;
   return { kind, big: m[2] === 'a', fine: m[2] === 'c', seed: parseInt(m[3], 36) >>> 0 };
 }

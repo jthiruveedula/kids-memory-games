@@ -16,6 +16,7 @@
 .shelf h2 { margin-block: var(--s-3) var(--s-2); font-size: var(--t-m); }
 /* each group has its own colour, on its heading and on the picture that jumps to it */
 .shelf-oona, .jump-oona { --group: var(--k-teal); }
+.shelf-puzzles, .jump-puzzles { --group: var(--k-berry); }
 .shelf-cars, .jump-cars { --group: var(--k-coral); }
 .shelf-colour, .jump-colour { --group: var(--k-purple); }
 .shelf-maths, .jump-maths { --group: var(--k-leaf); }
@@ -28,6 +29,7 @@
 .jump-art { display: block; width: 44px; height: 44px; }
 .jump-art svg { display: block; width: 100%; height: 100%; }
 .jump-name { display: none; }
+@media (max-width: 379px) { .jumps { gap: var(--s-1); padding-inline: var(--s-2); } }
 @media (min-width: 900px) { .jump { flex: 0 0 auto; padding-inline: var(--s-3); } .jump-name { display: block; } }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); list-style: none; }
 .tiles .tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); height: 100%; min-height: 140px; padding: var(--s-2); border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; touch-action: manipulation; }
@@ -36,10 +38,12 @@
 .tile-art svg { display: block; width: 100%; height: 100%; }
 .tiles .tile .perch { position: absolute; top: -8px; right: -4px; width: 48px; height: 48px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tile-art { height: 130px; } }
-/* one row to push sideways, for the youngest */
-.tiles.row { display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: stretch; padding: var(--s-3) var(--s-1); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; }
-.tiles.row > li { flex: 0 0 clamp(150px, 42vw, 220px); scroll-snap-align: start; }
 @media (min-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* two columns of big pictures for the youngest, three on a short screen lying down */
+.tiles.big { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 44rem; margin-inline: auto; padding: var(--s-2) 0; }
+.tiles.big .tile { justify-content: center; font-size: var(--t-m); overflow-wrap: anywhere; }
+.tiles.big .tile-art { max-width: none; height: clamp(104px, 34vw, 210px); }
+@media (max-height: 500px) { .tiles.big { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tiles.big .tile-art { height: 120px; } }
 
 /* story pictures, shared by the intro, the ending and the book */
 .memory-art { display: block; width: min(100%, 40rem, 72vh); aspect-ratio: 400 / 260; border-radius: var(--r-l); overflow: clip; background: var(--c-paper); border: 4px solid var(--c-paper); }

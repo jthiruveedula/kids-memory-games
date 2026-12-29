@@ -50,6 +50,8 @@
   display: flex; justify-content: center; height: 12px; box-sizing: border-box; pointer-events: none;
   border: 3px solid var(--c-ink); border-bottom: 0;
 }
+/* No sum in symbols below level 4: a four year old meets those levels. */
+.g-bridge .br-eq.br-quiet { visibility: hidden; }
 .g-bridge .br-need[hidden], .g-bridge .br-toolong .br-need { display: none; }
 .g-bridge .br-need span, .g-bridge .br-overby {
   position: absolute; bottom: 12px; white-space: nowrap; padding: 0 var(--s-2); border-radius: var(--r-pill);
@@ -61,7 +63,8 @@
 }
 .g-bridge .br-cell { flex: 1; box-sizing: border-box; border: 3px dashed var(--c-ink); }
 .g-bridge .br-out { background: var(--c-try); border-style: solid; }
-.g-bridge .br-overby { left: calc(var(--u) * var(--fit)); translate: -50% 0; bottom: calc(100% + 4px); border: 2px solid var(--c-try); }
+/* Ends where the gap ends, so it never runs off the right of a small screen. */
+.g-bridge .br-overby { left: calc(var(--u) * var(--fit)); translate: -100% 0; bottom: calc(100% + 4px); border: 2px solid var(--c-try); }
 .g-bridge .br-marks { display: flex; height: 100%; }
 .g-bridge .br-marks span {
   width: var(--u); border: 2px dashed var(--c-ink-soft); border-inline-width: 1px; box-sizing: border-box;
@@ -121,8 +124,8 @@
   .g-bridge .br-tray { row-gap: var(--s-1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .g-bridge .br-glide { animation: br-fade 140ms; }
-  .g-bridge .br-walker.br-go { transition: none; animation: br-fade 140ms; }
+  .g-bridge .br-glide { animation: br-fade 250ms; }
+  .g-bridge .br-walker.br-go { transition: none; animation: br-fade 250ms; }
   .g-bridge .br-full .br-marks, .g-bridge .br-hint .br-wood, .g-bridge .br-point .br-wood,
   .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want { animation: none; }
   .g-bridge .br-plank:active .br-wood { transform: none; }
@@ -134,3 +137,6 @@
 @media (min-height: 481px) and (max-height: 599px) {
   .g-bridge { --deck: 52px; }
 }
+/* The youngest get big planks and a big lift button on every screen. */
+.g-bridge.br-little { --deck: clamp(72px, 10dvh, 96px); }
+.g-bridge.br-little .br-tray .br-plank, .g-bridge.br-little .br-lift { min-width: 72px; min-height: 72px; }

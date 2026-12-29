@@ -4,6 +4,7 @@
 import { h, draw, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { art as frame, point, unpoint, fresh } from '../pals.js';
+import { cleanRide, rideArt } from '../vehicle.js';
 import { busy } from './park.js';
 
 export const MOVES = { hop: 'Hop', low: 'Low gear', fast: 'Fast', brake: 'Brake' };
@@ -155,17 +156,25 @@ const FEATURE = {
 };
 const tileArt = kind => frame('<rect width="100" height="90" class="f-sky"/>' + FEATURE[kind], 100, 90);
 const wheel = x => `<g class="wheel"><circle cx="${x}" cy="47" r="11" class="f-foam s-ink" stroke-width="4"/>${stroke(`M${x - 8} 47h16M${x} 39v16`, 's-stone', 2.5)}</g>`;
-const riderSvg = (helmet, star) => wheel(14) + wheel(58)
-  + stroke('M14 47L28 31H48L58 47M28 31L37 47H14M37 47L48 31L46 24h8', 's-red', 4.5)
-  + stroke('M27 28h9M31 28L43 17L52 25M31 28L40 37L37 47', 's-navy', 5)
-  + '<circle cx="46" cy="11" r="8" class="f-sand s-ink" stroke-width="2.5"/><circle cx="49" cy="11" r="1.5" class="f-ink"/>'
-  + solid('M35 11a11 10 0 0 1 22-2L35 11Z', helmet, 2.5)
-  + (star ? '<circle cx="45" cy="4" r="2.2" class="f-ink"/>' : stroke('M38 6l15-2', 's-foam', 2.5));
-const riderArt = (helmet = 'f-sun', star = true) => frame(riderSvg(helmet, star), 72, 60);
+// The child's own bike with the child on it. A child who built a car gets a bicycle painted to match.
+const HIPS = [17, 24, 21, 19];
+export const bikeOf = ride => {
+  const r = cleanRide(ride);
+  return r.kind === 'bike' ? r : { ...r, kind: 'bike', body: 0 };
+};
+function riderSvg(bike, helmet) {
+  const y = HIPS[bike.body];
+  return rideArt(bike, { view: 'side' })
+    + stroke(`M36 ${y}L45 ${y + 14}L50 46`, 's-navy', 6) + stroke(`M36 ${y}L47 ${y - 17}`, 's-navy', 9) + stroke(`M46 ${y - 14}L56 ${y - 5}L65 17`, 's-sand', 4.5)
+    + `<circle cx="51" cy="${y - 24}" r="8" class="f-sand s-ink" stroke-width="2.5"/><circle cx="54" cy="${y - 24}" r="1.5" class="f-ink"/>`
+    + solid(`M40 ${y - 24}a11 10 0 0 1 22-2L40 ${y - 24}Z`, helmet, 2.5);
+}
+const riderArt = (ride, helmet = ride.colour === 2 ? 'f-plum' : 'f-sun') => frame(`<g transform="translate(6 26)">${riderSvg(ride, helmet)}</g>`, 110, 88);
+const PUFFS = frame('<circle cx="18" cy="70" r="12" class="f-foam s-ink" stroke-width="2.5"/><circle cx="34" cy="78" r="9" class="f-foam s-ink" stroke-width="2.5"/><circle cx="92" cy="72" r="11" class="f-foam s-ink" stroke-width="2.5"/>', 110, 88);
 const BANNER = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M10 70V14M90 70V14', 's-ink', 5)
   + '<rect x="10" y="10" width="80" height="22" class="f-foam s-ink" stroke-width="3"/>'
   + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${10 + i * 10}" y="${i % 2 ? 21 : 10}" width="10" height="11" class="f-ink"/>`).join('')
-  + `<g transform="translate(14 38) scale(.55)">${riderSvg('f-sea')}</g><g transform="translate(52 40) scale(.52)">${riderSvg('f-plum')}</g>`;
+  + `<g transform="translate(14 38) scale(.55)">${riderSvg(cleanRide({ kind: 'bike', colour: 1 }), 'f-sun')}</g><g transform="translate(52 40) scale(.52)">${riderSvg(cleanRide({ kind: 'bike', colour: 4 }), 'f-sun')}</g>`;
 const START = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M88 70V30', 's-ink', 4) + solid('M88 30L62 38 88 46Z', 'f-leaf');
 const ICON = {
   hop: GROUND + solid('M40 56h20a7 8 0 0 1 0 16H40Z', 'f-wood') + stroke('M16 62Q50 2 84 58M84 58l-13-6M84 58l1-15', 's-ink', 6),
@@ -244,10 +253,11 @@ export default {
       });
     }
 
-    const rider = h('span', { class: 'rider', role: 'img', 'aria-label': 'You, on a red bike with a yellow helmet' }, draw(riderArt()));
-    const pal = h('span', { class: 'pal' }, draw(riderArt('f-sea', false)));
+    const bike = bikeOf(ctx.ride);
+    const rider = h('span', { class: 'rider', role: 'img', 'aria-label': 'You, on your bike' }, draw(riderArt(bike)));
+    const pal = h('span', { class: 'pal' }, draw(riderArt({ kind: 'bike', body: 0, colour: bike.colour === 1 ? 3 : 1, wheels: 0, flag: 0 }, 'f-foam')));
     const act = (cls, label, pictureId, fn, word = label) => button(scope, { class: `act ${cls}`, 'aria-label': label }, fn,
-      draw(pictureId === 'ride' ? riderArt() : icon(pictureId)), h('span', { class: 'word' }, word));
+      draw(pictureId === 'ride' ? riderArt(bike) : icon(pictureId)), ctx.level ? h('span', { class: 'word' }, word) : null);
 
     // Where the rider is drawn now, moved to a new holder, then eased across.
     const travel = (holder, how) => {
@@ -269,13 +279,15 @@ export default {
       audio.tap?.();
       return ms;
     };
-    const wobble = () => {
-      if (calm()) rider.animate?.([{ opacity: 0.3 }, { opacity: 1 }], { duration: 500 });
-      else rider.animate?.([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-20deg)' }, { transform: 'rotate(16deg)' }, { transform: 'rotate(0deg)' }], { duration: 700, easing: 'ease-in-out' });
+    // A missed move: a little dust round the wheels, and the bike stays upright.
+    const bump = () => {
+      const dust = h('span', { class: 'dust', 'aria-hidden': 'true' }, draw(PUFFS));
+      rider.append(dust);
+      scope.after(800, () => dust.remove?.());
     };
     const miss = (el, line) => {
       misses++;
-      wobble();
+      bump();
       ctx.tell(line);
       ctx.slip(el);
     };
@@ -290,7 +302,10 @@ export default {
       tiles.forEach(t => t.classList.remove('next'));
       ctx.tell('You all reached the banner. What a ride!');
       audio.horn?.();
-      later(ms + 250, () => ctx.win(course));
+      later(ms, () => {
+        course.classList.add('leave');
+        later(800, () => ctx.win(course));
+      });
     }
 
     /* ---- the track of stretches ---- */
@@ -302,6 +317,7 @@ export default {
       startTile = h('div', { class: 'tile', role: 'img', 'aria-label': 'Start' }, draw(frame(START, 100, 90)));
       p.track.forEach((k, i) => {
         tiles[i] = h('div', { class: 'tile', role: 'img', 'aria-label': `Stretch ${i + 1}: ${KINDS[k].name}` }, draw(tileArt(k)));
+        tiles[i].setAttribute('data-ground', k); // the other rider stands on this tile's own ground
         if (planning) tiles[i].append(marks[i] = h('span', { class: 'mark', 'aria-hidden': 'true' }));
       });
       finishTile = h('div', { class: 'tile finish', role: 'img', 'aria-label': 'Finish banner, with your friends' }, draw(frame(BANNER, 100, 90)));
@@ -567,7 +583,7 @@ export default {
         : p.moves?.length === 2 ? 'Tap Hop for logs. Tap Low gear for hills.'
           : 'Tap the button for what is ahead. Brake for bends and downhills.',
       plan: p.max === 1 ? `Tap one move for each stretch, then Go.${level > 5 ? ' Brake is for bends too.' : ''}`
-        : p.max === 2 ? 'Lay your moves, then tap Go. Again means twice.' : 'Lay your moves, then tap Go. Again adds one more.',
+        : p.max === 2 ? 'Lay moves, tap Go. Again does the last card twice.' : 'Lay moves, tap Go. Again repeats the last card.',
       energy: `Tap one path at each fork, then Go. Bring ${p.need} stars.`,
     }[p.mode]);
 

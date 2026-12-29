@@ -33,8 +33,9 @@ test('every script is valid, including the screens no other test loads', async (
   while (files.length) await Promise.all(files.splice(0, 6).map(f => run(process.execPath, ['--check', f])));
 });
 
-test('the youngest get places on one sideways row that never wraps', () => {
-  assert.match(read('css/views.css'), /\.tiles\.row \{[^}]*flex-wrap: nowrap;[^}]*overflow-x: auto/);
+test('the youngest get places two across, cars first', () => {
+  assert.match(read('css/views.css'), /\.tiles\.big \{[^}]*grid-template-columns: repeat\(2,/);
+  assert.match(read('js/views/places.js'), /class: 'tiles big' \}, cars\.map\(play\)/);
 });
 
 test('colouring and mixing wait until a child is four', () => {
@@ -101,4 +102,18 @@ test('each jump picture on the places page is a machine from its own group', asy
   const pairs = [...sign.matchAll(/(\w+): '(\w+)'/g)];
   assert.ok(pairs.length);
   for (const [, family, id] of pairs) assert.equal(PLAYS.find(p => p.id === id)?.family, family, id);
+});
+
+test('a finished set is saved one level higher, up to the top the game itself goes to', async () => {
+  const { stepUp } = await import('../js/trip.js');
+  assert.equal(stepUp({}, 4), 5);
+  assert.equal(stepUp({}, 10), 10);
+  assert.equal(stepUp({ top: 16 }, 10), 11);
+  assert.equal(stepUp({ top: 16 }, 16), 16);
+  assert.equal(stepUp({ top: 2 }, 2), 2);
+  assert.match(read('js/trip.js'), /log\(\{ k: 'step', g: id, v: stepUp\(game, played\) \}\)/);
+});
+
+test('a tap on the speaker by the ages speaks even while sounds are off', () => {
+  assert.match(read('js/views/ages.js'), /audio\.say\(.*\{ asked: true \}\)/);
 });

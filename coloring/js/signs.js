@@ -15,7 +15,9 @@ function apart(a, b) {
   const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), red = (r1 + r2) / 2;
   return Math.sqrt((2 + red / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - red) / 256) * (b1 - b2) ** 2);
 }
-const ALIKE = 40;
+// Closer than this and two paints read as one; closer than PALE to white and a sign shows nothing.
+const ALIKE = 90;
+const PALE = 55;
 const nearest = (hex, names) => names.reduce((best, name) => (apart(hex, BASE[name]) < apart(hex, BASE[best]) ? name : best));
 /** A plain word for a paint, for reading aloud. A tint keeps its hue: a pale sky is not "white". */
 export function nameOf(hex) {
@@ -33,7 +35,7 @@ export function keyFor(colours, parts, most) {
   const groups = new Map();
   for (const { id, area } of parts) {
     const hex = colours.get(id);
-    if (!hex) continue;
+    if (!hex || apart(hex, '#ffffff') < PALE) continue;
     const g = groups.get(hex) ?? { hex, area: 0, ids: [] };
     g.area += area; g.ids.push(id);
     groups.set(hex, g);

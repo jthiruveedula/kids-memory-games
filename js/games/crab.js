@@ -1,25 +1,39 @@
 import { h, pic, button, nudge } from '../engine/dom.js';
-import { at, int, shuffle } from '../engine/random.js';
+import { at, int, one, shuffle } from '../engine/random.js';
 
-// size, shortest-program range, rocks, needs shell, uses turns
+// size, shortest-program range, rocks, needs shell, uses turns. Each level is longer than the last.
 const LEVELS = [
-  [3, 3, 2, 3, 1, false, false],
-  [3, 3, 3, 4, 2, false, false],
-  [4, 3, 3, 5, 2, false, false],
-  [4, 4, 4, 6, 4, false, false],
-  [4, 4, 4, 7, 3, true, false],
-  [5, 4, 6, 8, 5, true, false],
-  [4, 4, 3, 5, 3, true, true],
-  [5, 4, 5, 7, 5, true, true],
-  [5, 5, 6, 9, 6, true, true],
-  [6, 5, 7, 10, 8, true, true],
+  [3, 3, 2, 2, 1, false, false],
+  [3, 3, 3, 3, 2, false, false],
+  [4, 3, 4, 4, 2, false, false],
+  [4, 4, 5, 5, 4, false, false],
+  [4, 4, 6, 6, 3, true, false],
+  [5, 4, 7, 7, 4, true, false],
+  [5, 4, 8, 8, 4, true, true],
+  [5, 4, 9, 9, 5, true, true],
+  [5, 5, 10, 10, 6, true, true],
+  [6, 5, 11, 12, 8, true, true],
+];
+// Levels 11 to 16 have a box: a short list that one card runs. `plan` is the card limit,
+// `total` the fewest cards (box and plan together), `walk` the fewest steps without the box.
+const BOXES = [
+  { cols: 6, rows: 5, rocks: 8, turns: false, kind: 'repeat', size: 2, plan: 3, total: 4, walk: 7 },
+  { cols: 7, rows: 6, rocks: 10, turns: false, kind: 'repeat', size: 3, plan: 3, total: 5, walk: 8 },
+  { cols: 7, rows: 6, rocks: 10, turns: false, kind: 'repeat', size: 3, plan: 4, total: 6, walk: 9 },
+  { cols: 6, rows: 5, rocks: 8, turns: true, kind: 'move', size: 3, plan: 4, total: 7, walk: 8 },
+  { cols: 6, rows: 6, rocks: 10, turns: true, kind: 'move', size: 4, plan: 4, total: 8, walk: 10 },
+  { cols: 6, rows: 6, rocks: 10, turns: true, kind: 'move', size: 4, plan: 5, total: 9, walk: 11 },
 ];
 // 0 up, 1 right, 2 down, 3 left
 const STEP = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const ABS = { up: 0, right: 1, down: 2, left: 3 };
 export const commands = puzzle => (puzzle.turns ? ['left', 'go', 'right'] : ['left', 'up', 'down', 'right']);
+export const boxCards = puzzle => (!puzzle.box ? [] : puzzle.box.kind === 'move' ? ['move'] : ['x2', 'x3', 'x4']);
+const isBox = c => c === 'move' || c[0] === 'x';
+const times = c => (c === 'move' ? 1 : Number(c.slice(1)));
 const NAME = { up: 'Up', down: 'Down', left: 'Left', right: 'Right', go: 'Go' };
-const word = (puzzle, c) => (puzzle.turns && c !== 'go' ? `Turn ${c}` : NAME[c]);
+const word = (puzzle, c) => (c === 'move' ? 'My move' : isBox(c) ? `Box ${times(c)} times`
+  : puzzle.turns && c !== 'go' ? `Turn ${c}` : NAME[c]);
 const icon = (puzzle, c) => (c === 'go' ? 'up' : puzzle.turns ? `turn-${c}` : c);
 
 export const begin = p => ({ pos: p.start, dir: p.dir, shell: p.shell == null });
@@ -41,99 +55,283 @@ export function step(puzzle, state, cmd) {
 
 export const arrived = (puzzle, s) => s.shell && s.pos === puzzle.home;
 
+// One card of the plan, which may run the whole box.
+export function act(puzzle, state, card, box = []) {
+  if (!isBox(card)) return step(puzzle, state, card);
+  for (let n = times(card); n > 0; n--) {
+    for (const cmd of box) {
+      state = step(puzzle, state, cmd);
+      if (state.bump || arrived(puzzle, state)) return state;
+    }
+  }
+  return state;
+}
+
 // Breadth-first search: the shortest list of cards that gets home, or null.
-export function solve(puzzle, from = begin(puzzle)) {
+export function solve(puzzle, from = begin(puzzle), box = []) {
   const key = s => `${s.pos},${puzzle.turns ? s.dir : 0},${s.shell}`;
+  const cards = [...commands(puzzle), ...(box.length ? boxCards(puzzle) : [])];
   const seen = new Set([key(from)]);
   const queue = [[from, []]];
   for (let i = 0; i < queue.length; i++) {
     const [state, path] = queue[i];
     if (arrived(puzzle, state)) return path;
-    for (const cmd of commands(puzzle)) {
-      const next = step(puzzle, state, cmd);
+    for (const card of cards) {
+      const next = act(puzzle, state, card, box);
       if (next.bump || seen.has(key(next))) continue;
       seen.add(key(next));
-      queue.push([next, [...path, cmd]]);
+      queue.push([next, [...path, card]]);
     }
   }
   return null;
 }
 
-// Walk a whole program. failAt is the card to blame (program.length = a card is missing).
-export function simulate(puzzle, program) {
-  const trace = [];
-  let state = begin(puzzle);
-  for (let i = 0; i < program.length; i++) {
-    state = step(puzzle, state, program[i]);
-    trace.push(state);
-    if (state.bump) return { ok: false, reason: 'bump', failAt: i, trace };
-    if (arrived(puzzle, state)) return { ok: true, failAt: -1, trace };
+// Every box worth trying, with the fewest cards it needs. Table driven, so make stays quick.
+export function fewest(puzzle) {
+  const { turns, box, cols, rows } = puzzle;
+  const code = s => s.pos * 8 + (turns ? s.dir * 2 : 0) + (s.shell ? 1 : 0);
+  const count = cols * rows * 8;
+  const cmds = commands(puzzle);
+  const table = cmds.map(() => new Int16Array(count).fill(-1));
+  const done = new Uint8Array(count);
+  for (let pos = 0; pos < cols * rows; pos++) {
+    for (let dir = 0; dir < 4; dir++) {
+      for (let shell = 0; shell < 2; shell++) {
+        const state = { pos, dir, shell: shell === 1 };
+        const id = code(state);
+        done[id] = arrived(puzzle, state) ? 1 : 0;
+        cmds.forEach((c, k) => {
+          const next = step(puzzle, state, c);
+          if (!next.bump) table[k][id] = code(next);
+        });
+      }
+    }
   }
-  return { ok: false, reason: 'short', failAt: hint(puzzle, program).at, trace };
+  const start = code(begin(puzzle));
+  const queue = new Int16Array(count), dist = new Int16Array(count);
+  const bfs = (moves, limit) => {
+    dist.fill(-1);
+    dist[start] = 0;
+    queue[0] = start;
+    for (let i = 0, n = 1; i < n; i++) {
+      const id = queue[i];
+      if (done[id]) return dist[id];
+      if (dist[id] >= limit) continue;
+      for (const move of moves) {
+        const next = move[id];
+        if (next < 0 || dist[next] >= 0) continue;
+        dist[next] = dist[id] + 1;
+        queue[n++] = next;
+      }
+    }
+    return Infinity;
+  };
+  const walk = bfs(table, count);
+  const macros = boxCards(puzzle).map(c => ({ n: times(c), move: new Int16Array(count) }));
+  let total = Infinity, bodies = [];
+  const tryBody = (body, keys) => {
+    for (const { n, move } of macros) {
+      for (let id = 0; id < count; id++) {
+        let at = id;
+        run: for (let r = 0; r < n; r++) {
+          for (const k of keys) {
+            at = table[k][at];
+            if (at < 0 || done[at]) break run;
+          }
+        }
+        move[id] = at;
+      }
+    }
+    const main = bfs([...table, ...macros.map(m => m.move)], Math.min(puzzle.slots, total - body.length));
+    const sum = main + body.length;
+    if (main > puzzle.slots || sum > total) return;
+    if (sum < total) { total = sum; bodies = []; }
+    bodies.push(body);
+  };
+  const grow = (body, keys) => {
+    if (body.length) tryBody(body, keys);
+    if (body.length < box.size) cmds.forEach((c, k) => grow([...body, c], [...keys, k]));
+  };
+  grow([], []);
+  return { total, walk, bodies };
 }
 
-// How many leading cards are on a shortest way home, and the card that should follow.
-export function hint(puzzle, program) {
-  let state = begin(puzzle), left = solve(puzzle, state);
-  let n = 0;
-  for (; n < program.length && left.length; n++) {
-    const next = step(puzzle, state, program[n]);
-    const rest = next.bump ? null : solve(puzzle, next);
-    if (!rest || rest.length !== left.length - 1) break;
-    state = next; left = rest;
+// Walk a whole program. failAt is the card to blame (program.length = a card is missing).
+// `spots` says which plan card (and which box card) each step of the trace belongs to.
+export function simulate(puzzle, program, box = []) {
+  const trace = [], spots = [];
+  let state = begin(puzzle);
+  for (let i = 0; i < program.length; i++) {
+    const card = program[i];
+    const list = isBox(card) ? Array.from({ length: times(card) }, () => box).flat() : [card];
+    for (let j = 0; j < list.length; j++) {
+      state = step(puzzle, state, list[j]);
+      trace.push(state);
+      spots.push({ card: i, inner: isBox(card) ? j % box.length : -1 });
+      if (state.bump) return { ok: false, reason: 'bump', failAt: i, trace, spots };
+      if (arrived(puzzle, state)) return { ok: true, failAt: -1, trace, spots };
+    }
   }
-  return { at: n, card: left[0] };
+  return { ok: false, reason: 'short', failAt: hint(puzzle, program, box).at, trace, spots };
+}
+
+const shared = (a, b) => { let n = 0; while (n < a.length && n < b.length && a[n] === b[n]) n++; return n; };
+const best = new WeakMap();
+
+// How many leading cards are on a shortest way home, and the card that should follow.
+// With a box, `where` says which list to look at; no card means "take this one out".
+export function hint(puzzle, program, box = []) {
+  let rest = puzzle.box ? null : solve(puzzle);
+  if (puzzle.box) {
+    rest = box.length ? solve(puzzle, begin(puzzle), box) : null;
+    // the child's box does not work: mend the box first, from the closest one that does
+    if (!rest || rest.length > puzzle.slots) {
+      if (!best.has(puzzle)) best.set(puzzle, fewest(puzzle).bodies);
+      const goal = best.get(puzzle).reduce((a, b) => (shared(b, box) > shared(a, box) ? b : a));
+      const n = shared(goal, box);
+      if (n < goal.length || box.length > goal.length) return { where: 'box', at: n, card: goal[n] };
+      rest = solve(puzzle, begin(puzzle), box);
+    }
+  }
+  let state = begin(puzzle);
+  let n = 0;
+  for (; n < program.length && rest.length; n++) {
+    const next = act(puzzle, state, program[n], box);
+    const after = next.bump ? null : solve(puzzle, next, box);
+    if (!after || after.length !== rest.length - 1) break;
+    state = next; rest = after;
+  }
+  return { ...(puzzle.box && { where: 'plan' }), at: n, card: rest[0] };
 }
 
 // What a child should do next: plan, run it and watch, then mend the first wrong card.
 // `ran` is true when this very plan has already been tried.
-export function advise(puzzle, program, ran) {
-  const { at: n, card } = hint(puzzle, program);
-  const kind = !program.length ? 'plan' : n < program.length ? (ran ? 'fix' : 'run') : card ? 'next' : 'play';
-  return { kind, at: n, card };
+export function advise(puzzle, program, ran, box = []) {
+  const { where, at: n, card } = hint(puzzle, program, box);
+  const list = where === 'box' ? box : program;
+  const kind = !program.length && !box.length ? 'plan' : n < list.length ? (ran ? 'fix' : 'run') : card ? 'next' : 'play';
+  // there is nothing to run until the plan has a card
+  return { kind: kind === 'run' && !program.length ? 'fix' : kind, at: n, card, ...(where && { where }) };
 }
 
-function make(level, rng) {
+function makePlain(level, rng) {
   const [cols, rows, lo, hi, count, needShell, turns] = at(LEVELS, level);
-  for (let tries = 0; tries < 2000; tries++) {
+  for (let tries = 0; tries < 20000; tries++) {
     const cells = shuffle(rng, Array.from({ length: cols * rows }, (_, i) => i));
     const [start, home, third] = cells;
     const shell = needShell ? third : null;
     const rocks = cells.slice(3, 3 + count).sort((a, b) => a - b);
     const puzzle = { cols, rows, turns, start, home, shell, rocks, dir: turns ? int(rng, 0, 3) : 2 };
-    const best = solve(puzzle);
-    if (!best || best.length < lo || best.length > hi) continue;
+    const way = solve(puzzle);
+    if (!way || way.length < lo || way.length > hi) continue;
     // turn levels must actually need a turn
-    if (turns && best.every(c => c === 'go')) continue;
-    return { ...puzzle, optimal: best.length, slots: best.length + 3 };
+    if (turns && way.every(c => c === 'go')) continue;
+    return { ...puzzle, optimal: way.length, slots: way.length + 3 };
   }
-  // Fallback that always fits the level: no rocks, a straight or L-shaped walk.
-  const puzzle = turns
-    ? { cols, rows, turns, start: 0, home: cols + 2, shell: 2, rocks: [], dir: 1 }
-    : { cols, rows, turns, start: 0, home: cols + 2, shell: needShell ? 2 : null, rocks: [], dir: 2 };
-  const best = solve(puzzle);
-  return { ...puzzle, optimal: best.length, slots: best.length + 3 };
+  throw new Error(`crab: no board for level ${level}`);
 }
 
+// Build a walk that uses the box, lay rocks beside it, then prove nothing shorter gets home.
+function makeBox(level, rng) {
+  const spec = BOXES[level - 11];
+  const { cols, rows, turns, kind, size, plan, total } = spec;
+  const cmds = turns ? ['left', 'go', 'right'] : ['left', 'up', 'down', 'right'];
+  const any = () => one(rng, turns && rng() < 0.5 ? ['go'] : cmds);
+  const open = { cols, rows, turns, rocks: [], shell: null };
+  for (let tries = 0; tries < 20000; tries++) {
+    const body = Array.from({ length: size }, any);
+    if (turns ? !body.includes('go') || body.every(c => c === 'go') : new Set(body).size < 2) continue;
+    const length = total - size;
+    let main;
+    if (kind === 'move') {
+      const rest = Array.from({ length: length - 2 }, any);
+      const gap = int(rng, 1, rest.length - 1), lead = int(rng, 0, rest.length - gap);
+      main = [...rest.slice(0, lead), 'move', ...rest.slice(lead, lead + gap), 'move', ...rest.slice(lead + gap)];
+    } else {
+      main = Array.from({ length }, any);
+      for (let n = int(rng, 1, length - 1); n > 0; n--) main[int(rng, 0, length - 1)] = `x${int(rng, 2, 4)}`;
+      if (!main.some(c => c[0] === 'x')) continue;
+    }
+    // walk it on open sand from somewhere it stays on the board
+    const start = int(rng, 0, cols * rows - 1);
+    const dir = turns ? int(rng, 0, 3) : 2;
+    let state = { pos: start, dir, shell: false };
+    const path = [start];
+    const clear = main.every(card => (card === 'move' || card[0] === 'x' ? Array.from({ length: times(card) }, () => body).flat() : [card])
+      .every(cmd => {
+        const next = step(open, state, cmd);
+        if (next.bump) return false;
+        if (next.pos !== state.pos) path.push(next.pos);
+        state = next;
+        return true;
+      }));
+    if (!clear || path.length < 5 || state.pos === start) continue;
+    const beside = [];
+    for (let c = 0; c < cols * rows; c++) {
+      const x = c % cols, y = Math.floor(c / cols);
+      if (!path.includes(c) && path.some(p => Math.abs((p % cols) - x) + Math.abs(Math.floor(p / cols) - y) === 1)) beside.push(c);
+    }
+    if (beside.length < spec.rocks) continue;
+    const rocks = shuffle(rng, beside).slice(0, spec.rocks).sort((a, b) => a - b);
+    const shell = path[int(rng, 2, path.length - 3)];
+    if (shell === start || shell === state.pos) continue;
+    const puzzle = { cols, rows, turns, start, home: state.pos, shell, rocks, dir, box: { kind, size }, slots: plan };
+    // the whole plan must be needed, not just its first steps
+    const plain = solve(puzzle);
+    if (!plain || plain.length < spec.walk || plain.length <= plan) continue;
+    const way = fewest(puzzle);
+    if (way.total !== total || way.walk < spec.walk || way.walk <= plan) continue;
+    return { ...puzzle, optimal: total, walk: way.walk };
+  }
+  throw new Error(`crab: no board for level ${level}`);
+}
+
+const make = (level, rng) => (level > 10 ? makeBox(level, rng) : makePlain(level, rng));
+
 function verify(puzzle, level) {
-  const [cols, rows, lo, hi, , needShell, turns] = at(LEVELS, level);
+  const spec = level > 10 ? BOXES[level - 11] : null;
+  const [cols, rows, lo, hi, , needShell, turns] = spec ? [spec.cols, spec.rows, 0, 0, 0, true, spec.turns] : at(LEVELS, level);
   if (puzzle.cols !== cols || puzzle.rows !== rows || puzzle.turns !== turns) throw new Error('wrong board for level');
   const inside = c => Number.isInteger(c) && c >= 0 && c < cols * rows;
   const spots = [puzzle.start, puzzle.home, ...(needShell ? [puzzle.shell] : []), ...puzzle.rocks];
   if (!spots.every(inside)) throw new Error('something is off the board');
   if (new Set(spots).size !== spots.length) throw new Error('things overlap');
   if (!needShell && puzzle.shell !== null) throw new Error('unexpected shell');
-  const best = solve(puzzle);
-  if (!best) throw new Error('crab cannot get home');
-  if (best.length !== puzzle.optimal || puzzle.slots !== best.length + 3) throw new Error('wrong slot count');
-  if (best.length < lo || best.length > hi) throw new Error(`path length ${best.length} is wrong for level ${level}`);
+  const way = solve(puzzle);
+  if (!way) throw new Error('crab cannot get home');
+  if (spec) {
+    if (puzzle.box?.kind !== spec.kind || puzzle.box.size !== spec.size || puzzle.slots !== spec.plan) throw new Error('wrong slot count');
+    const boxed = fewest(puzzle);
+    if (boxed.total !== spec.total || puzzle.optimal !== spec.total) throw new Error(`${boxed.total} cards is wrong for level ${level}`);
+    if (way.length < spec.walk || way.length !== puzzle.walk || way.length <= spec.plan) throw new Error(`path length ${way.length} is wrong for level ${level}`);
+    return true;
+  }
+  if (puzzle.box) throw new Error('unexpected box');
+  if (way.length !== puzzle.optimal || puzzle.slots !== way.length + 3) throw new Error('wrong slot count');
+  if (way.length < lo || way.length > hi) throw new Error(`path length ${way.length} is wrong for level ${level}`);
   return true;
+}
+
+// What to tap and what winning is, in 60 characters or fewer. `first` adds how to go.
+export function goalLine(p, first = false) {
+  if (p.box) {
+    const win = p.shell == null ? 'Then get home.' : 'Get the shell, then home.';
+    return p.box.kind === 'move' ? `Tap the star box, make a move. ${win}`
+      : `Tap the box, fill it. ×3 repeats it. ${p.shell == null ? win : 'Shell, then home.'}`;
+  }
+  const what = p.shell == null ? 'Tap arrows to get home.' : p.turns ? 'Tap arrows: shell, then home.' : 'Tap arrows: get the shell, then home.';
+  if (!first) return what;
+  return `${what} ${p.turns ? 'The point is the front.' : 'Then press Play.'}`;
 }
 
 function mount(ctx, puzzle) {
   const { scope, audio } = ctx;
-  const { cols, rows, turns, slots } = puzzle;
-  let program = [], history = [], busy = false, won = false, fails = 0, bad = -1, selected = -1;
+  const { cols, rows, turns, slots, box: kit } = puzzle;
+  let program = [], box = [], history = [], busy = false, won = false, fails = 0, bad = null, selected = -1;
+  // which list the arrows go into
+  let into = kit ? 'box' : 'plan';
+  const list = area => (area === 'box' ? box : program);
+  const room = area => (area === 'box' ? kit.size : slots);
   let ran = false, page = 0, size = slots;
 
   const place = pos => ({ '--x': pos % cols, '--y': Math.floor(pos / cols) });
@@ -156,27 +354,39 @@ function mount(ctx, puzzle) {
     audio.tap();
     nudge(scope, el, 'busy-tap', 300);
   };
-  const act = (cls, label, fn, ...kids) => button(scope, { class: cls, 'aria-label': label }, el => { if (busy || won) return wiggle(el); fn(el); }, ...kids);
-  const cards = commands(puzzle).map(c => act(`cr-card cr-add cr-${c}`, `Add ${word(puzzle, c)}`, add.bind(null, c), pic(icon(puzzle, c))));
-  const playBtn = act('btn cr-play', 'Play', play, pic('play'), h('span', {}, 'Play'));
-  const undoBtn = act('icon-btn cr-undo', 'Undo', () => {
+  const tool = (cls, label, fn, ...kids) => button(scope, { class: cls, 'aria-label': label }, el => { if (busy || won) return wiggle(el); fn(el); }, ...kids);
+  const face = c => (c === 'move' ? pic('star') : isBox(c) ? h('b', { class: 'cr-times' }, `×${times(c)}`) : pic(icon(puzzle, c)));
+  const deck = [...commands(puzzle), ...boxCards(puzzle)];
+  const cards = deck.map(c => tool(`cr-card cr-add cr-${c}`, `Add ${word(puzzle, c)}`, add.bind(null, c), face(c)));
+  const boxLine = kit ? h('ol', { class: 'cr-program cr-boxline', 'aria-label': 'Your box', style: { '--per': kit.size } }) : null;
+  const tab = (area, label, mark) => tool('cr-card cr-tab', label, () => {
+    audio.tap(); into = area; selected = -1; clearHint(); draw();
+  }, mark);
+  const tabs = kit && {
+    box: tab('box', 'Fill the box', kit.kind === 'move' ? pic('star') : h('span', { class: 'cr-crate', 'aria-hidden': 'true' })),
+    plan: tab('plan', 'Fill the plan', pic('crab')),
+  };
+  const playBtn = tool('btn cr-play', 'Play', play, pic('play'), h('span', {}, 'Play'));
+  const undoBtn = tool('icon-btn cr-undo', 'Undo', () => {
     if (!history.length) return;
-    program = history.pop(); audio.tap(); refresh();
+    [program, box] = history.pop(); audio.tap(); refresh();
   }, pic('undo'));
-  const clearBtn = act('icon-btn cr-clear', 'Clear the plan', () => {
-    if (!program.length) return;
-    change([]); audio.tap();
+  const clearBtn = tool('icon-btn cr-clear', 'Clear the plan', () => {
+    if (!program.length && !box.length) return;
+    into = kit ? 'box' : 'plan';
+    change([], 0, []); audio.tap();
   }, pic('trash'));
   const turnPage = d => () => { audio.tap(); page += d; paint(); };
-  const prevBtn = act('icon-btn cr-page', 'Earlier cards', turnPage(-1), pic('left'));
-  const nextBtn = act('icon-btn cr-page', 'Later cards', turnPage(1), pic('right'));
-  const panel = h('div', { class: 'cr-panel' }, h('div', { class: 'cr-line' }, prevBtn, line, nextBtn),
+  const prevBtn = tool('icon-btn cr-page', 'Earlier cards', turnPage(-1), pic('left'));
+  const nextBtn = tool('icon-btn cr-page', 'Later cards', turnPage(1), pic('right'));
+  const panel = h('div', { class: 'cr-panel' }, ...(kit ? [h('div', { class: 'cr-line' }, tabs.box, boxLine)] : []),
+    h('div', { class: 'cr-line' }, ...(kit ? [tabs.plan] : [prevBtn]), line, ...(kit ? [] : [nextBtn])),
     h('div', { class: 'cr-palette', role: 'group', 'aria-label': 'Arrow cards' }, cards),
     h('div', { class: 'cr-actions' }, undoBtn, playBtn, clearBtn));
-  const root = h('div', { class: 'g g-crab' }, sand, panel);
+  const root = h('div', { class: `g g-crab${kit ? ' boxed' : ''}` }, sand, panel);
   ctx.stage.append(root);
 
-  const goal = puzzle.shell == null ? 'Tap arrows to get home.' : 'Get the shell, then go home.';
+  const goal = goalLine(puzzle);
   let angle = puzzle.dir * 90;
   function show(state) {
     crab.style.setProperty('--x', state.pos % cols);
@@ -208,61 +418,80 @@ function mount(ctx, puzzle) {
     nextBtn.setAttribute('aria-disabled', String(busy || page === pages - 1));
   }
   const showCard = i => { page = Math.floor(Math.max(0, Math.min(i, slots - 1)) / size); paint(); };
+  const lineOf = area => (area === 'box' ? boxLine : line);
 
-  function draw() {
-    // the cards are rebuilt, so put keyboard focus back where it was
-    const held = [...line.children].findIndex(li => li.contains(document.activeElement));
-    line.replaceChildren(...Array.from({ length: slots }, (_, i) => {
-      const c = program[i];
-      if (!c) return h('li', { class: `cr-slot${i === bad ? ' cr-bad' : ''}` }, h('span', { 'aria-hidden': 'true' }, String(i + 1)));
-      const on = i === selected;
-      const card = act(`cr-card${i === bad ? ' cr-bad' : ''}`,
-        `Card ${i + 1}, ${word(puzzle, c)}. ${on ? 'Tap again to remove' : 'Change'}`, () => tapCard(i), pic(icon(puzzle, c)));
+  function fill(area) {
+    lineOf(area).replaceChildren(...Array.from({ length: room(area) }, (_, i) => {
+      const c = list(area)[i];
+      const wrong = bad?.area === area && bad.i === i ? ' cr-bad' : '';
+      if (!c) return h('li', { class: `cr-slot${wrong}` }, h('span', { 'aria-hidden': 'true' }, String(i + 1)));
+      const on = area === into && i === selected;
+      const card = tool(`cr-card${wrong}`,
+        `${area === 'box' ? 'Box card' : 'Card'} ${i + 1}, ${word(puzzle, c)}. ${on ? 'Tap again to remove' : 'Change'}`,
+        () => tapCard(area, i), face(c));
       card.setAttribute('aria-pressed', String(on));
       return h('li', { class: 'cr-slot full' }, card);
     }));
-    paint();
-    if (held >= 0) focusCard(held);
   }
 
-  function focusCard(i) {
-    const k = Math.min(i, program.length - 1);
+  function draw() {
+    // the cards are rebuilt, so put keyboard focus back where it was
+    const holds = el => el?.contains(document.activeElement);
+    const area = ['plan', 'box'].find(a => holds(lineOf(a)));
+    const held = area ? [...lineOf(area).children].findIndex(holds) : -1;
+    fill('plan');
+    if (kit) {
+      fill('box');
+      for (const a of ['box', 'plan']) tabs[a].setAttribute('aria-pressed', String(a === into));
+      // a box cannot hold itself
+      deck.forEach((c, i) => { if (isBox(c)) cards[i].classList.toggle('cr-off', into === 'box'); });
+    }
+    paint();
+    if (held >= 0) focusCard(area, held);
+  }
+
+  function focusCard(area, i) {
+    const k = Math.min(i, list(area).length - 1);
     if (k < 0) return cards[0].focus();
-    showCard(k);
-    line.children[k].firstChild.focus();
+    if (area === 'plan') showCard(k);
+    lineOf(area).children[k].firstChild.focus();
   }
 
   // First tap picks a card to change, a second tap takes it out.
-  function tapCard(i) {
+  function tapCard(area, i) {
     audio.tap();
-    if (selected === i) {
-      change(program.filter((_, k) => k !== i), i);
-      return focusCard(i);
+    if (selected === i && into === area) {
+      const next = list(area).filter((_, k) => k !== i);
+      change(area === 'plan' ? next : program, i, area === 'box' ? next : box);
+      return focusCard(area, i);
     }
+    into = area;
     selected = i;
     clearHint();
     draw();
-    focusCard(i);
-    if (fails >= 2 && hint(puzzle, program).at === i) tips(3);
+    focusCard(area, i);
+    const tip = hint(puzzle, program, box);
+    if (fails >= 2 && (tip.where ?? 'plan') === area && tip.at === i) tips(3);
     else ctx.tell('Pick a new arrow, or tap it again to remove.');
   }
 
   // Redraw, and replace whatever Pim last said about the old plan.
   function refresh(touched = program.length - 1) {
-    bad = -1;
+    bad = null;
     selected = -1;
     ran = false;
     clearHint();
     draw();
     showCard(touched);
     if (fails >= 2) tips(3);
-    else ctx.tell(program.length ? 'Press Play to try it.' : goal, { say: false });
+    else ctx.tell(program.length ? 'Press Play to try it.' : box.length ? 'Now use your box in the plan.' : goal, { say: false });
   }
 
-  function change(next, touched) {
-    history.push(program);
+  function change(next, touched, inside = box) {
+    history.push([program, box]);
     program = next;
-    refresh(touched);
+    box = inside;
+    refresh(into === 'plan' ? touched : undefined);
   }
 
   function clearHint() {
@@ -272,35 +501,53 @@ function mount(ctx, puzzle) {
   }
 
   function add(c) {
-    const i = selected >= 0 ? selected : program.length;
-    if (i >= slots) {
-      nudge(scope, line, 'try-again'); audio.soft();
+    if (into === 'box' && isBox(c)) {
+      // the box is finished: carry on in the plan
+      into = 'plan'; selected = -1;
+    }
+    const now = list(into);
+    const i = selected >= 0 ? selected : now.length;
+    if (i >= room(into)) {
+      // a full box hands the next arrow to the plan
+      if (into === 'box' && program.length < slots) { into = 'plan'; return add(c); }
+      nudge(scope, lineOf(into), 'try-again'); audio.soft();
       ctx.tell('The plan is full. Tap a card to change it.');
       return;
     }
-    const next = [...program];
+    const next = [...now];
     next[i] = c;
     audio.note((i + 1) % 5, 0.16);
-    change(next, i);
+    change(into === 'plan' ? next : program, i, into === 'box' ? next : box);
   }
 
   // 1 points, 2 fades the rest and marks where the good part of the plan ends, 3 shows the tap.
   function tips(level) {
     if (busy || won) return;
     clearHint();
-    const { kind, at: n, card } = advise(puzzle, program, ran);
-    const arrow = card && cards[commands(puzzle).indexOf(card)];
-    if (kind === 'fix' || kind === 'next') showCard(n);
-    const slot = line.children[Math.min(n, slots - 1)];
+    const { kind, at: n, card, where = 'plan' } = advise(puzzle, program, ran, box);
+    const arrow = card && cards[deck.indexOf(card)];
+    // first the right list, then the arrow
+    if (kit && where !== into && (kind === 'plan' || kind === 'next')) {
+      const to = tabs[where];
+      if (level === 1) nudge(scope, to, 'cr-point-at', 1000);
+      else to.classList.add('cr-hint');
+      ctx.tell(where === 'box' ? 'Tap the box, then fill it.' : 'Tap the crab, then plan the way.');
+      return level === 1 ? to : { el: to, answer: true };
+    }
+    if (where === 'plan' && (kind === 'fix' || kind === 'next')) showCard(n);
+    const row = lineOf(where).children;
+    const slot = row[Math.min(n, row.length - 1)];
     const wrong = slot?.firstChild;
-    const target = kind === 'run' || kind === 'play' ? playBtn : kind === 'fix' && selected !== n ? slot : arrow;
+    const picked = selected === n && into === where && arrow;
+    const target = kind === 'run' || kind === 'play' ? playBtn : kind === 'fix' && !picked ? slot : arrow;
+    const name = where === 'box' ? 'box card' : 'card';
     if (level === 1) {
       // Step 1 shows the tapping gesture; it names the fix only when there is nothing else to tap.
       const gesture = kind === 'plan' || kind === 'next' ? cards : [target];
       for (const el of gesture) nudge(scope, el, 'cr-point-at', 1000);
       ctx.tell(kind === 'plan' ? 'Plan first. Find home, then tap arrows.'
         : kind === 'run' ? 'Try your plan. Press Play and watch.'
-          : kind === 'fix' ? `Watch card ${n + 1}. It goes wrong there.`
+          : kind === 'fix' ? `Watch ${name} ${n + 1}. It goes wrong there.`
             : kind === 'next' ? 'Where does your plan end? Add more.' : 'Your plan is ready. Press Play!');
       return kind === 'fix' ? { el: target, answer: true } : gesture[0];
     }
@@ -310,17 +557,20 @@ function mount(ctx, puzzle) {
       return target;
     }
     // where the good cards leave the crab
-    const end = program.slice(0, n).reduce((s, c) => step(puzzle, s, c), begin(puzzle));
-    board.children[end.pos].classList.add('cr-end');
+    if (where === 'plan') {
+      const end = program.slice(0, n).reduce((s, c) => act(puzzle, s, c, box), begin(puzzle));
+      board.children[end.pos].classList.add('cr-end');
+    }
     if (level === 2) {
       for (const el of cards) if (el !== arrow) el.classList.add('cr-dim');
-      [...line.children].forEach((li, i) => { if (kind === 'fix' && i !== n) li.classList.add('cr-dim'); });
+      [...row].forEach((li, i) => { if (kind === 'fix' && i !== n) li.classList.add('cr-dim'); });
       if (kind === 'fix' && wrong) slot.classList.add('cr-hint');
-      ctx.tell(kind === 'fix' ? `Cards before ${n + 1} are good. Fix card ${n + 1}.` : 'Look at the ring. What comes next?');
+      ctx.tell(kind === 'fix' ? `Cards before ${n + 1} are good. Fix ${name} ${n + 1}.`
+        : where === 'box' ? 'What comes next in the box?' : 'Look at the ring. What comes next?');
       return { el: kind === 'fix' ? slot : arrow, answer: true };
     }
     target.classList.add('cr-hint');
-    ctx.tell(target === slot ? `Tap card ${n + 1} to change it.` : `Now tap ${word(puzzle, card)}.`);
+    ctx.tell(target === slot ? (card ? `Tap ${name} ${n + 1} to change it.` : `Tap ${name} ${n + 1} twice to take it out.`) : `Now tap ${word(puzzle, card)}.`);
     return { el: target, answer: true };
   }
 
@@ -342,38 +592,42 @@ function mount(ctx, puzzle) {
   async function play() {
     if (!program.length) {
       cards.forEach(c => nudge(scope, c, 'cr-point-at', 1000));
-      ctx.tell('Tap an arrow first. Then press Play.');
+      if (box.length) { into = 'plan'; selected = -1; draw(); }
+      ctx.tell(box.length ? 'Now use your box in the plan.' : 'Tap an arrow first. Then press Play.');
       return;
     }
-    const run = simulate(puzzle, program);
+    const run = simulate(puzzle, program, box);
     ctx.guide(null);
-    bad = -1; selected = -1; ran = true; clearHint(); draw(); lock(true);
+    bad = null; selected = -1; ran = true; clearHint(); draw(); lock(true);
     ctx.tell('Off we go! Tap to go faster.', { say: false });
     let had = begin(puzzle).shell;
     for (let i = 0; i < run.trace.length; i++) {
       const state = run.trace[i];
-      const card = line.children[i];
-      showCard(i);
-      card.classList.add('cr-now');
+      const { card: k, inner } = run.spots[i];
+      showCard(k);
+      const lit = [line.children[k], ...(inner < 0 ? [] : [boxLine.children[inner]])];
+      lit.forEach(el => el.classList.add('cr-now'));
       show(state);
       if (state.bump) nudge(scope, crab, 'try-again');
       else audio.note(i % 5, 0.15);
       if (state.shell && !had) { had = true; ctx.good(crab); }
       await pause(360);
-      card.classList.remove('cr-now');
+      lit.forEach(el => el.classList.remove('cr-now'));
     }
     if (run.ok) return finish();
     fails++;
     // once helping, blame the same card the help will name
     const helpNext = fails >= 2;
-    bad = helpNext ? hint(puzzle, program).at : run.failAt;
+    const tip = hint(puzzle, program, box);
+    bad = helpNext || tip.where === 'box' ? { area: tip.where ?? 'plan', i: tip.at } : { area: 'plan', i: run.failAt };
     draw();
-    showCard(bad);
-    ctx.slip(line.children[Math.min(bad, slots - 1)]);
-    const missedShell = !had && run.trace.at(-1).pos === puzzle.home;
-    ctx.tell(run.reason === 'bump' ? (helpNext ? 'Bonk!' : `Bonk! Look at card ${bad + 1}.`)
+    if (bad.area === 'plan') showCard(bad.i);
+    ctx.slip(lineOf(bad.area).children[Math.min(bad.i, room(bad.area) - 1)]);
+    const missedShell = !had && run.trace.at(-1)?.pos === puzzle.home;
+    const at = `${bad.area === 'box' ? 'box card' : 'card'} ${bad.i + 1}`;
+    ctx.tell(run.reason === 'bump' ? (helpNext ? 'Bonk!' : `Bonk! Look at ${at}.`)
       : missedShell ? 'Get the shell first, then go home.'
-        : bad === program.length ? 'Good start! Add more cards.' : helpNext ? 'Not home yet.' : `Not home yet. Look at card ${bad + 1}.`);
+        : bad.area === 'plan' && bad.i === program.length ? 'Good start! Add more cards.' : helpNext ? 'Not home yet.' : `Not home yet. Look at ${at}.`);
     await pause(900);
     show(begin(puzzle));
     lock(false);
@@ -400,19 +654,20 @@ function mount(ctx, puzzle) {
     const tight = wide && W < 560;
     const big = W >= 700 && H >= 520;
     const card = big ? (ctx.baby ? 72 : 64) : H < 480 || W < 360 || tight ? 44 : 48;
-    let per = wide ? (tight ? 4 : 5) : Math.min(6, Math.floor((W - 4) / (card + 4)));
+    let per = kit ? slots : wide ? (tight ? 4 : 5) : Math.min(6, Math.floor((W - 4) / (card + 4)));
     const most = wide ? Math.max(1, Math.floor((H - card - 80) / (card + 4))) : H < 500 ? 1 : H < 640 ? 2 : 3;
-    if (slots > per * most) per = Math.min(per, Math.floor((W - 100) / (card + 4)));
+    if (!kit && slots > per * most) per = Math.min(per, Math.floor((W - 100) / (card + 4)));
     per = Math.max(2, per);
     const lines = Math.min(most, Math.ceil(slots / per));
     size = per * lines;
+    root.classList.toggle('short', H < 520);
     root.classList.toggle('wide', wide);
     root.classList.toggle('tight', tight);
     root.classList.toggle('big', big);
     root.style.setProperty('--card', `${card}px`);
     root.style.setProperty('--per', per);
     root.style.setProperty('--lines', lines);
-    showCard(selected >= 0 ? selected : program.length - 1);
+    showCard(into === 'plan' && selected >= 0 ? selected : program.length - 1);
     const gap = wide ? (tight ? 8 : 24) : 8;
     const availW = wide ? W - panel.offsetWidth - gap : W;
     const availH = wide ? H : H - panel.offsetHeight - gap;
@@ -426,15 +681,18 @@ function mount(ctx, puzzle) {
   describe();
   draw();
   layout();
-  ctx.tell(turns ? `${goal} The point shows the way it faces.` : `${goal} Then press Play.`);
+  ctx.tell(goalLine(puzzle, true));
+  // A boxed board on a small phone needs the picture card's room for Play; those levels are for readers.
+  if (!kit || !globalThis.matchMedia?.('(max-width: 480px) and (max-height: 600px)').matches) ctx.goal?.(puzzle.shell == null ? ['crab', 'house'] : ['crab', 'shell', 'house']);
   ctx.guide(tips);
 }
 
 export default {
   id: 'crab',
+  top: 16,
   title: 'Crab Code',
   place: 'Crab Cove',
-  skill: 'First coding: plan a whole list of steps before running it, then find and fix the wrong one. Later the crab turns left and right.',
+  skill: 'First coding: plan a whole list of steps before running it, then find and fix the wrong one. Later the crab turns, repeats a box of steps, and uses a move the child makes up.',
   tip: 'Play robot: your child gives you steps and turns to walk you to the fridge, and you do exactly what they say.',
   make,
   verify,

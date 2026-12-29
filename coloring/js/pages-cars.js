@@ -1,6 +1,6 @@
 // Cars: the ones children know from the road, the race track and the building site.
 import { int } from '../../js/engine/random.js';
-import { H, TAU, W, at, dot, line } from './pen.js';
+import { H, TAU, W, at, dot, layer, line } from './pen.js';
 import { page, fill, flat, sides, form, smile, star, leaf, ground, cloud, sunny, pine, palm } from './season.js';
 
 const sun = '#ffd646', amber = '#ffb52e', orange = '#ff9a2e', red = '#ee5a50', deep = '#c93a46';
@@ -16,10 +16,12 @@ const paint = (rng, list = PAINT) => list[int(rng, 0, list.length - 1)];
 function scaled(g, x, y, k, fn) { g.save(); g.translate(x, y); g.scale(k, k); g.lineWidth /= k; fn(); g.lineWidth *= k; g.restore(); }
 // A tyre, a wheel rim and a hub cap; the finest pages get spokes.
 function wheel(g, x, y, r, big, fine, hub = sun) {
+  layer(g, 'wheel');
   fill(coal, g, x, y, r);
   fill(grey, g, x, y, r * 0.6);
   if (fine) for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - TAU / 4; fill(snow, g, x + Math.cos(a) * r * 0.39, y + Math.sin(a) * r * 0.39, r * 0.14); }
   if (!big) fill(hub, g, x, y, r * (fine ? 0.18 : 0.25));
+  layer(g);
 }
 // Wheels in their arches: the body ends at the middle of the wheel.
 function wheels(g, xs, y, r, big, fine, hub) {
@@ -91,6 +93,7 @@ function racecar(g, rng, big, fine) {
     sunny(g, 1070, 110, 55); cloud(g, 640, 120, 80);
   } else { sunny(g, 1050, 140, 72); chequer(g, 90, 80, 2, 2, 130, 90, 20); }
   road(g, 724, big);
+  layer(g, 'body');
   // rear wing
   flat(coal, g, 150, 430, 30, 170, 6);
   flat(trim, g, 70, 380, 190, 74, 18);
@@ -104,7 +107,9 @@ function racecar(g, rng, big, fine) {
   emblem(g, kind, big ? 545 : 460, 610, big ? 55 : 40, trim === sun ? red : blue);
   if (!big) { for (let i = 0; i < 3; i++) flat(coal, g, 580 + i * 38, 582, 22, 56, 8); flat(trim, g, 1040, 660, 136, 30, 10); flat(coal, g, 425, 405, 70, 40, 14); }
   wheel(g, 300, 624, 112, big, fine); wheel(g, 900, 640, 96, big, fine);
-  if (fine) { line(g, p => { p.moveTo(720, 520); p.lineTo(770, 490); }); fill(coal, g, 782, 485, 22, 16); star(sun, g, 165, 418, 26); star(sun, g, 940, 605, 20); cone(g, 90, 830, 56); cone(g, 1120, 830, 56); }
+  if (fine) { line(g, p => { p.moveTo(720, 520); p.lineTo(770, 490); }); fill(coal, g, 782, 485, 22, 16); star(sun, g, 165, 418, 26); star(sun, g, 940, 605, 20); }
+  layer(g);
+  if (fine) { cone(g, 90, 830, 56); cone(g, 1120, 830, 56); }
 }
 function sportscar(g, rng, big, fine) {
   const body = paint(rng, [red, orange, violet, teal, sun]), trim = body === sun ? red : sun, stripes = int(rng, 0, 2);
@@ -116,6 +121,7 @@ function sportscar(g, rng, big, fine) {
     if (fine) trees(g, rng, [[90, 560, 54], [1120, 555, 54], [640, 540, 40]]);
   }
   road(g, 724, big);
+  layer(g, 'body');
   // one long low wedge
   form(body, g, p => { p.moveTo(75, 640); p.lineTo(70, 520); p.quadraticCurveTo(120, 480, 300, 470); p.quadraticCurveTo(430, 340, 600, 340); p.quadraticCurveTo(720, 345, 820, 485); p.quadraticCurveTo(1080, 520, 1140, 590); p.quadraticCurveTo(1150, 640, 1100, 650); p.lineTo(100, 660); });
   form(pale, g, p => { p.moveTo(380, 470); p.quadraticCurveTo(470, 372, 600, 372); p.quadraticCurveTo(690, 376, 768, 478); });
@@ -131,6 +137,7 @@ function sportscar(g, rng, big, fine) {
   if (!big) { flat(coal, g, 540, 640, 260, 34, 10); flat(red, g, 74, 525, 44, 40, 10); }
   wheels(g, [285, 915], 640, 90, big, fine, red);
   if (fine) { flat(grey, g, 600, 495, 70, 18, 8); line(g, p => { p.moveTo(370, 485); p.quadraticCurveTo(350, 560, 395, 640); p.moveTo(800, 490); p.lineTo(805, 640); }); fill(coal, g, 790, 455, 30, 18); for (let i = 0; i < 3; i++) flat(coal, g, 920 + i * 34, 505 + i * 8, 20, 30, 6); flat(grey, g, 40, 610, 50, 30, 10); }
+  layer(g);
 }
 function monstertruck(g, rng, big, fine) {
   const body = paint(rng, [green, violet, blue, red]), trim = paint(rng, [sun, orange]), kind = int(rng, 0, 1);
@@ -145,6 +152,7 @@ function monstertruck(g, rng, big, fine) {
     if (!big) form(pale, g, p => { p.moveTo(x - w * 0.14, y - 46); p.lineTo(x - w * 0.09, y - 70); p.lineTo(x + w * 0.01, y - 54); p.lineTo(x + w * 0.16, y - 70); p.lineTo(x + w * 0.19, y - 44); });
     for (const d of [-0.3, 0.3]) fill(coal, g, x + w * d, y + 26, big ? 40 : 32, big ? 24 : 20);
   }
+  layer(g, 'body');
   at(g, 600, 420, 1, -0.07, () => {
     // axles and springs
     flat(coal, g, -290, 90, 580, 40, 12);
@@ -159,11 +167,14 @@ function monstertruck(g, rng, big, fine) {
     if (!big) { flat(coal, g, -40, -330, 180, 34, 10); for (const x of [-10, 50, 110]) fill(sun, g, x, -336, 26); flat(coal, g, -160, -240, 32, 110, 8); }
     if (fine) { for (let x = -370; x < -140; x += 46) sides(trim, g, x, -130, x + 40, -130, x + 20, -100); form(trim, g, p => { p.moveTo(150, -40); p.quadraticCurveTo(260, -130, 390, -40); p.lineTo(330, -55); p.lineTo(300, -30); p.lineTo(260, -65); p.lineTo(225, -35); p.lineTo(195, -55); }); }
     for (const x of [-230, 230]) {
+      layer(g, 'wheel');
       fill(coal, g, x, 110, big ? 145 : 150);
       if (!big) for (let i = 0; i < 12; i++) { const a = i * TAU / 12; at(g, x, 110, 1, a, () => flat(coal, g, 138, -20, 30, 40, 8)); }
       wheel(g, x, 110, 95, big, fine, red);
+      layer(g);
     }
   });
+  layer(g);
 }
 function policecar(g, rng, big, fine) {
   const trim = paint(rng, [blue, navy, teal]), kind = int(rng, 0, 1) * 2;
@@ -174,6 +185,7 @@ function policecar(g, rng, big, fine) {
     ground(grass, g, 590, 8);
   }
   road(g, 724, big);
+  layer(g, 'body');
   form(snow, g, p => { p.moveTo(90, 640); p.lineTo(85, 500); p.quadraticCurveTo(100, 470, 230, 465); p.lineTo(330, 310); p.quadraticCurveTo(345, 290, 390, 290); p.lineTo(700, 290); p.quadraticCurveTo(740, 292, 770, 320); p.lineTo(890, 465); p.quadraticCurveTo(1110, 490, 1115, 560); p.lineTo(1115, 640); });
   form(pale, g, p => { p.moveTo(285, 465); p.lineTo(365, 340); p.lineTo(530, 340); p.lineTo(530, 465); });
   form(pale, g, p => { p.moveTo(575, 340); p.lineTo(720, 340); p.lineTo(825, 465); p.lineTo(575, 465); });
@@ -188,7 +200,9 @@ function policecar(g, rng, big, fine) {
   fill(sun, g, 1085, 530, 22, 32);
   if (!big) { flat(red, g, 92, 480, 38, 44, 10); line(g, p => { p.moveTo(552, 470); p.lineTo(552, 640); p.moveTo(345, 470); p.lineTo(345, 510); p.moveTo(850, 475); p.lineTo(850, 640); }); flat(coal, g, 60, 610, 110, 40, 12); flat(coal, g, 1040, 610, 110, 40, 12); }
   wheels(g, [280, 920], 640, 90, big, fine, grey);
-  if (fine) { for (const x of [380, 620]) flat(grey, g, x, 482, 60, 16, 6); for (let x = 600; x < 800; x += 70) flat(snow, g, x, 515, 36, 45, 4); fill(coal, g, 850, 440, 24, 20); flat(sun, g, 540, 610, 260, 20, 6); cone(g, 600, 850, 56); }
+  if (fine) { for (const x of [380, 620]) flat(grey, g, x, 482, 60, 16, 6); for (let x = 600; x < 800; x += 70) flat(snow, g, x, 515, 36, 45, 4); fill(coal, g, 850, 440, 24, 20); flat(sun, g, 540, 610, 260, 20, 6); }
+  layer(g);
+  if (fine) { cone(g, 600, 850, 56); }
 }
 function fireengine(g, rng, big, fine) {
   const body = paint(rng, [red, deep]), fire = int(rng, 0, 1);
@@ -198,6 +212,7 @@ function fireengine(g, rng, big, fine) {
     if (fine) { house(g, 430, 660, 200, 180, sand, teal, true); trees(g, rng, [[90, 650, 60]]); }
   }
   road(g, 724, big);
+  layer(g, 'body');
   // the ladder, raised on its turntable
   flat(coal, g, 200, 360, 130, 90, 16);
   at(g, 250, 370, 1, -0.24, () => {
@@ -222,6 +237,7 @@ function fireengine(g, rng, big, fine) {
   fill(sun, g, 1090, 615, 20, 24);
   flat(coal, g, 60, 640, 1090, 34, 10);
   wheels(g, big ? [260, 940] : [210, 390, 940], 660, 70, big, fine, grey);
+  layer(g);
 }
 function ambulance(g, rng, big, fine) {
   const trim = paint(rng, [red, orange, green]), heart = int(rng, 0, 1);
@@ -231,6 +247,7 @@ function ambulance(g, rng, big, fine) {
     if (fine) trees(g, rng, [[80, 640, 64], [170, 640, 44], [1140, 640, 40]]);
   }
   road(g, 724, big);
+  layer(g, 'body');
   flat(snow, g, 100, 230, 660, 420, 40);
   form(snow, g, p => { p.moveTo(760, 330); p.lineTo(910, 330); p.quadraticCurveTo(950, 335, 975, 380); p.lineTo(1030, 490); p.quadraticCurveTo(1120, 500, 1120, 570); p.lineTo(1120, 650); p.lineTo(760, 650); });
   form(pale, g, p => { p.moveTo(795, 370); p.lineTo(935, 370); p.lineTo(1000, 495); p.lineTo(795, 495); });
@@ -250,6 +267,7 @@ function ambulance(g, rng, big, fine) {
   fill(sun, g, 1090, 560, 20, 30);
   flat(coal, g, 80, 640, 1070, 30, 10);
   wheels(g, [280, 930], 650, 80, big, fine, grey);
+  layer(g);
 }
 
 // ---- building site ----
@@ -266,6 +284,7 @@ function stones(g, list) { for (const [x, y, r, c] of list) form(c, g, p => { p.
 function dumptruck(g, rng, big, fine) {
   const body = paint(rng, [sun, orange, green]), tip = paint(rng, [red, blue, teal]);
   site(g, rng, big, fine);
+  layer(g, 'body');
   flat(coal, g, 110, 580, 980, 60, 14);
   stones(g, big ? [[270, 250, 90, grey], [470, 225, 105, wood], [630, 260, 80, grey]] : [[190, 275, 60, grey], [300, 240, 75, wood], [430, 215, 80, grey], [560, 235, 72, sand], [670, 280, 62, grey]]);
   form(tip, g, p => { p.moveTo(60, 270); p.lineTo(750, 270); p.lineTo(720, 570); p.lineTo(160, 570); });
@@ -279,6 +298,7 @@ function dumptruck(g, rng, big, fine) {
   if (!big) { flat(coal, g, 1010, 560, 150, 50, 10); for (let y = 500; y <= 540; y += 20) line(g, p => { p.moveTo(1010, y); p.lineTo(1080, y); }); flat(coal, g, 750, 200, 36, 400, 8); flat(grey, g, 875, 248, 50, 32, 8); }
   if (fine) { for (let x = 80; x < 750; x += 90) dot(g, x, 270, 8); line(g, p => { p.moveTo(850, 455); p.lineTo(850, 630); p.moveTo(1000, 455); p.lineTo(1000, 630); }); flat(coal, g, 860, 480, 60, 20, 6); }
   wheels(g, big ? [330, 930] : [255, 465, 940], 645, big ? 110 : 98, big, fine, body);
+  layer(g);
 }
 function digger(g, rng, big, fine) {
   const body = paint(rng, [sun, amber, orange]), dirt = paint(rng, [brown, wood]);
@@ -289,6 +309,7 @@ function digger(g, rng, big, fine) {
   }
   ground(wood, g, 760, 10);
   form(dirt, g, p => { p.moveTo(820, 785); p.quadraticCurveTo(990, 540, 1170, 785); });
+  layer(g, 'body');
   // tracks
   flat(coal, g, 80, 610, 620, 180, 90);
   flat(grey, g, 120, 650, 540, 100, 50);
@@ -312,11 +333,13 @@ function digger(g, rng, big, fine) {
   form(body, g, p => { p.moveTo(920, 430); p.lineTo(1030, 405); p.quadraticCurveTo(1150, 480, 1120, 610); p.lineTo(900, 560); p.quadraticCurveTo(890, 480, 920, 430); });
   const teeth = big ? 3 : 4, step = 220 / teeth;
   for (let i = 0; i < teeth; i++) { const x = 900 + i * step, y = 560 + i * step * 0.227; sides(grey, g, x, y, x + step, y + step * 0.227, x + step * 0.3, y + 55); }
+  layer(g);
   stones(g, big ? [[960, 750, 55, grey]] : [[930, 740, 34, grey], [1010, 700, 44, sand], [1080, 750, 36, grey], [970, 640, 24, dirt], [1040, 660, 20, dirt]]);
 }
 function cementmixer(g, rng, big, fine) {
   const body = paint(rng, [red, blue, green, orange]), band = body === orange ? teal : orange;
   site(g, rng, big, fine);
+  layer(g, 'body');
   flat(coal, g, 90, 580, 1000, 60, 14);
   sides(grey, g, 190, 580, 250, 470, 310, 580);
   sides(grey, g, 620, 580, 660, 450, 710, 580);
@@ -338,12 +361,14 @@ function cementmixer(g, rng, big, fine) {
   if (!big) { flat(coal, g, 1010, 565, 150, 45, 10); line(g, p => { p.moveTo(850, 455); p.lineTo(850, 630); p.moveTo(1010, 455); p.lineTo(1010, 630); }); flat(grey, g, 865, 480, 60, 20, 6); }
   if (fine) { for (let y = 490; y <= 545; y += 24) line(g, p => { p.moveTo(1035, y); p.lineTo(1110, y); }); star(sun, g, 920, 550, 36); flat(sun, g, 500, 590, 120, 30, 8); }
   wheels(g, big ? [320, 940] : [260, 470, 940], 645, big ? 105 : 95, big, fine, sun);
+  layer(g);
 }
 function towtruck(g, rng, big, fine) {
   const body = paint(rng, [amber, teal, blue]), broken = paint(rng, [red, violet, green]);
   weather(g, rng, big, fine, 140);
   if (!big) { ground(grass, g, 600, 24); if (fine) { trees(g, rng, [[80, 590, 56], [480, 600, 44], [1130, 590, 56]]); house(g, 250, 610, 170, 140, cream, red, false); } }
   road(g, 724, big);
+  layer(g, 'body');
   // the car being carried, tipped up on the back
   at(g, 325, 470, 1, -0.12, () => {
     littlecar(g, 0, 0, 1, broken, big);
@@ -361,8 +386,12 @@ function towtruck(g, rng, big, fine) {
   form(orange, g, p => { p.moveTo(770, 340); p.quadraticCurveTo(775, 270, 830, 270); p.quadraticCurveTo(885, 270, 890, 340); });
   fill(sun, g, 1105, 550, 22, 30);
   if (!big) { line(g, p => { p.moveTo(775, 490); p.lineTo(775, 630); p.moveTo(985, 485); p.lineTo(985, 630); }); flat(grey, g, 800, 510, 60, 20, 6); flat(coal, g, 1080, 610, 80, 44, 10); }
-  if (fine) { for (let x = 80; x < 640; x += 90) sides(coal, g, x, 640, x + 40, 560, x + 75, 560, x + 35, 640); star(sun, g, 900, 565, 40); line(g, p => { p.moveTo(830, 250); p.lineTo(830, 215); p.moveTo(765, 290); p.lineTo(735, 265); p.moveTo(895, 290); p.lineTo(925, 265); }); cone(g, 600, 850, 56); }
+  if (fine) { for (let x = 80; x < 640; x += 90) sides(coal, g, x, 640, x + 40, 560, x + 75, 560, x + 35, 640); star(sun, g, 900, 565, 40); line(g, p => { p.moveTo(830, 250); p.lineTo(830, 215); p.moveTo(765, 290); p.lineTo(735, 265); p.moveTo(895, 290); p.lineTo(925, 265); }); }
+  layer(g);
+  if (fine) { cone(g, 600, 850, 56); }
+  layer(g, 'body');
   wheels(g, [240, 930], 645, 90, big, fine, grey);
+  layer(g);
 }
 function cartransporter(g, rng, big, fine) {
   const c = [red, blue, green, violet, orange, sun], o = int(rng, 0, 5), col = i => c[(i + o) % 6];
@@ -370,6 +399,7 @@ function cartransporter(g, rng, big, fine) {
   if (!big) { sunny(g, 1080, 100, 50); cloud(g, 950, 250, 60); ground(grass, g, 650, 20); }
   if (fine) { trees(g, rng, [[1110, 640, 46], [940, 640, 36]]); cloud(g, 820, 100, 60); }
   road(g, 764, big);
+  layer(g, 'body');
   // two decks on posts
   for (const x of big ? [60, 810] : [60, 340, 640, 810]) flat(grey, g, x, 370, 26, 320, 6);
   flat(grey, g, 40, 390, 840, 36, 10);
@@ -385,6 +415,7 @@ function cartransporter(g, rng, big, fine) {
   if (!big) { line(g, p => { p.moveTo(1055, 560); p.lineTo(1055, 700); }); flat(grey, g, 940, 580, 55, 18, 6); flat(amber, g, 950, 385, 50, 35, 12); for (let x = 90; x < 860; x += fine ? 70 : 140) { fill(coal, g, x, 408, 9); } }
   if (fine) { for (let x = 395; x < 640; x += 55) flat(sun, g, x, 672, 34, 22, 6); for (const [x, y] of [[760, 540], [760, 620]]) star(sun, g, x, y, 28); }
   for (const x of big ? [180, 700, 1040] : [140, 280, 700, 1040]) wheel(g, x, 710, 62, big, fine, sun);
+  layer(g);
 }
 function offroader(g, rng, big, fine) {
   const body = paint(rng, [green, orange, red, teal]), load = paint(rng, [sun, violet, blue]);
@@ -397,6 +428,7 @@ function offroader(g, rng, big, fine) {
   ground(grass, g, 590, 30);
   if (fine) trees(g, rng, [[80, 620, 60], [170, 600, 44], [1130, 610, 58], [1050, 590, 40]]);
   form(wood, g, p => { p.moveTo(24, 750); p.quadraticCurveTo(300, 700, 560, 760); p.quadraticCurveTo(900, 800, 1176, 690); p.lineTo(1176, 876); p.lineTo(24, 876); });
+  layer(g, 'body');
   at(g, 610, 660, 1, -0.05, () => {
     if (!big) { flat(load, g, -250, -440, 170, 80, 20); flat(brown, g, -60, -420, 150, 60, 16); flat(coal, g, -290, -370, 420, 26, 8); }
     form(body, g, p => { p.moveTo(-380, 0); p.lineTo(-380, -200); p.lineTo(-310, -200); p.lineTo(-300, -345); p.lineTo(130, -345); p.lineTo(200, -200); p.lineTo(370, -190); p.quadraticCurveTo(405, -185, 405, -150); p.lineTo(405, 0); });
@@ -413,6 +445,7 @@ function offroader(g, rng, big, fine) {
     if (fine) { for (const x of [300, 330, 360]) line(g, p => { p.moveTo(x, -170); p.lineTo(x, -90); }); for (const x of [-80, 40]) fill(sun, g, x, -365, 20); for (const x of [-250, 160]) star(snow, g, x - 0, -90, 0.1); star(sun, g, 90, -90, 34); }
     wheels(g, [-230, 245], 0, 100, big, fine, body);
   });
+  layer(g);
   stones(g, big ? [[130, 810, 55, grey]] : [[110, 810, 46, grey], [1080, 790, 50, grey], [520, 840, 30, grey]]);
 }
 function beachcar(g, rng, big, fine) {
@@ -422,6 +455,7 @@ function beachcar(g, rng, big, fine) {
   ground(sand, g, 600, 20);
   if (!big) palm(g, 110, 640, 110);
   road(g, 724, big);
+  layer(g, 'body');
   // surfboard and passengers in an open, rounded car
   if (!big) { fill(sun, g, 270, 390, 52, 170, -0.45); line(g, p => { p.moveTo(196, 240); p.lineTo(345, 540); }); }
   for (const [x, skin, hair] of big ? [[520, wood, coal], [700, sand, brown]] : [[420, sand, brown], [540, wood, coal], [700, brown, coal]]) {
@@ -438,6 +472,7 @@ function beachcar(g, rng, big, fine) {
   if (fine) { for (const x of [200, 250]) fill(coal, g, x, 535, 10, 24); line(g, p => { p.moveTo(940, 480); p.quadraticCurveTo(1020, 500, 1050, 550); }); fill(coal, g, 865, 420, 26, 18); }
   wheels(g, [310, 930], 650, 80, big, fine, body);
   if (ball && !big) { fill(snow, g, 620, 830, 40); sides(red, g, 620, 790, 645, 830, 620, 870, 595, 830); }
+  layer(g);
 }
 function rallycar(g, rng, big, fine) {
   const body = paint(rng, [blue, red, green, violet]), trim = paint(rng, [sun, amber]), kind = int(rng, 0, 2);
@@ -447,6 +482,7 @@ function rallycar(g, rng, big, fine) {
   // mud thrown up behind
   form(brown, g, p => { p.moveTo(300, 720); p.quadraticCurveTo(200, 500, 60, 480); p.quadraticCurveTo(120, 560, 40, 580); p.quadraticCurveTo(110, 630, 30, 690); p.quadraticCurveTo(120, 760, 300, 720); });
   for (const [x, y, r] of big ? [[110, 420, 36]] : [[90, 430, 28], [180, 420, 20], [60, 770, 24], [210, 800, 30]]) fill(brown, g, x, y, r);
+  layer(g, 'body');
   at(g, 660, 655, 1, -0.09, () => {
     form(body, g, p => { p.moveTo(-390, 0); p.lineTo(-385, -170); p.quadraticCurveTo(-370, -190, -320, -190); p.lineTo(-200, -320); p.quadraticCurveTo(-170, -340, -130, -340); p.lineTo(90, -340); p.quadraticCurveTo(130, -335, 160, -310); p.lineTo(260, -200); p.quadraticCurveTo(420, -180, 430, -110); p.lineTo(430, 0); });
     form(body, g, p => { p.moveTo(-320, -190); p.lineTo(-420, -290); p.lineTo(-270, -290); p.lineTo(-240, -270); });
@@ -459,6 +495,7 @@ function rallycar(g, rng, big, fine) {
     if (!big) { flat(coal, g, -90, -368, 130, 28, 10); line(g, p => { p.moveTo(-145, -185); p.lineTo(-145, 0); p.moveTo(40, -190); p.lineTo(40, 0); }); for (const x of [300, 345]) { fill(grey, g, x, -50, 30); fill(sun, g, x, -50, 16); } flat(red, g, -390, -175, 30, 44, 8); }
     if (fine) { for (let i = 0; i < 3; i++) star(snow, g, -320 + i * 56, -155, 24); flat(grey, g, -120, -170, 55, 16, 6); }
     wheels(g, [-230, 260], 0, 98, big, fine, sun);
+  layer(g);
     for (const x of [-230, 260]) form(brown, g, p => { p.moveTo(x - 130, 78); p.quadraticCurveTo(x - 90, 30, x - 50, 80); p.quadraticCurveTo(x, 50, x + 40, 84); p.quadraticCurveTo(x + 90, 60, x + 120, 100); p.quadraticCurveTo(x, 130, x - 130, 78); });
   });
 }
@@ -717,7 +754,30 @@ function badgemine(g, rng, big, fine) {
   if (!big) { fill(sun, g, 815, 722, 12, 18); line(g, p => { p.moveTo(600, 672); p.lineTo(600, 765); }); chequer(g, 90, 650, 3, 3, 50, 45, 12); line(g, p => { p.moveTo(90, 650); p.lineTo(90, 815); }); cone(g, 1060, 815, 80); }
 }
 
-export const car = (id, title, say, behind, draw) => page(id, title, say, ['cars', 'vehicles'], behind, draw);
+// Wheels as [x, y, radius], for the drive after painting. A tipped vehicle tips its wheels too.
+const tipped = (cx, cy, turn, spots) => spots.map(([x, y, r]) => [Math.round(cx + x * Math.cos(turn) - y * Math.sin(turn)), Math.round(cy + x * Math.sin(turn) + y * Math.cos(turn)), r]);
+const row = (xs, y, r) => xs.map(x => [x, y, r]);
+const WHEELS = {
+  racecar: () => [[300, 624, 112], [900, 640, 96]],
+  sportscar: () => row([285, 915], 640, 90),
+  monstertruck: big => tipped(600, 420, -0.07, row([-230, 230], 110, big ? 145 : 168)),
+  policecar: () => row([280, 920], 640, 90),
+  fireengine: big => row(big ? [260, 940] : [210, 390, 940], 660, 70),
+  rescuevan: () => row([280, 930], 650, 80),
+  dumptruck: big => row(big ? [330, 930] : [255, 465, 940], 645, big ? 110 : 98),
+  digger: () => [],
+  cementmixer: big => row(big ? [320, 940] : [260, 470, 940], 645, big ? 105 : 95),
+  towtruck: () => row([240, 930], 645, 90),
+  cartransporter: big => row(big ? [180, 700, 1040] : [140, 280, 700, 1040], 710, 62),
+  offroader: () => tipped(610, 660, -0.05, row([-230, 245], 0, 100)),
+  beachcar: () => row([310, 930], 650, 80),
+  rallycar: () => tipped(660, 655, -0.09, row([-230, 260], 0, 98)),
+  gokart: () => [[290, 745, 95], [940, 755, 85]],
+  hotrod: () => [[310, 680, 145], [945, 725, 100]],
+  classiccar: () => row([310, 930], 725, 110),
+  campervan: () => row([350, 860], 750, 85),
+};
+export const car = (id, title, say, behind, draw) => page(id, title, say, ['cars', 'vehicles'], behind, draw, WHEELS[id] && { wheels: WHEELS[id] });
 // The shapes and colours the garage pages share.
 export { sun, amber, orange, red, deep, blue, navy, pale, teal, violet, grass, green, forest, brown, wood, sand, cream, snow, grey, blush, coal, sky, night, PAINT,
   paint, scaled, wheel, wheels, road, weather, trees, bolt, emblem, chequer, driver, face, cone, house, littlecar, rays, shield, ribbon };

@@ -7,6 +7,7 @@ import { h, draw, pic, button, nudge } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
+import { line } from '../goal.js';
 
 export const WORDS = ['', 'One', 'Two', 'Three'];
 export const apples = (n, food = 'apple') => `${WORDS[n]} ${food}${n === 1 ? '' : 's'}`;
@@ -214,7 +215,9 @@ export default {
 
   make(level, rng) {
     return unlike(rng, 'basket', () => {
-      if (level >= 3) return { food: one(rng, FRUIT), sum: express(rng, level, amountFor(level, rng)) };
+      // Level 3 is met by four year olds in their first set: a small number to make, sums from level 4.
+      if (level === 3) return { food: one(rng, FRUIT), sum: { f: 'n', a: int(rng, 3, 9) } };
+      if (level > 3) return { food: one(rng, FRUIT), sum: express(rng, level, amountFor(level, rng)) };
       const supply = SUPPLY[level];
       return {
         food: one(rng, FRUIT), want: int(rng, 1, level < 1 ? 2 : 3), supply,
@@ -255,6 +258,8 @@ export default {
     ctx.stage.append(root);
     const ask = `Tap ${apples(want, food).toLowerCase()} for the elephant.`;
     ctx.tell(tick ? `${ask} Then tap the tick.` : ask);
+    // So many of the food, into the elephant's basket; the tick when the child says it is enough.
+    ctx.goal?.([line(Array.from({ length: Math.min(want, 5) }, () => food)), elephant(), ...(tick ? ['check'] : [])]);
     hints(ctx, () => (over ? { target: null } : tick && got === want
       ? { target: done, answer: true, say: 'That is enough. Tap the tick.' }
       : { target: items.find(b => !b.classList.contains('gone')), say: `Tap the ${food}. It hops into the basket.` }));
@@ -277,7 +282,10 @@ export default {
       hop(el, thing);
       el.classList.add('gone');
       count(audio, got);
-      if (tick || got < want) return ctx.tell(`${WORDS[got]}.`);
+      if (tick || got < want) {
+        ctx.tell(tick ? `${ask} Then tap the tick.` : ask, { say: false });
+        return audio.say(`${WORDS[got]}.`);
+      }
       finish();
     }
 
@@ -317,8 +325,10 @@ function fill(ctx, { food, sum }) {
   const q = say(sum);
   // The top sum is too long to say in words on a short screen: the card shows it.
   const ask = ctx.level >= 10 ? 'Work out the card. Tap crates, then the tick.'
-    : `${q[0].toUpperCase()}${q.slice(1)}? Tap crates, then the tick.`;
+    : sum.f === 'n' ? `Make ${q}. Tap crates, then the tick.`
+      : `${q[0].toUpperCase()}${q.slice(1)}? Tap crates, then the tick.`;
   ctx.tell(ask);
+  ctx.goal?.([food, elephant(), 'check']);
   hints(ctx, () => {
     if (over) return { target: null };
     if (got === want) return { target: done, answer: true, say: 'That is just right. Tap the tick.' };
@@ -329,7 +339,9 @@ function fill(ctx, { food, sum }) {
   function show() {
     unhint([...crates, back, done]);
     basket.replaceChildren(amount(got, food));
-    ctx.tell(`${got}.`);
+    // The question stays on screen; the count is only spoken.
+    ctx.tell(ask, { say: false });
+    ctx.audio.say(`${got}.`);
   }
   function add(n) {
     if (over || got + n > 120) return wiggle(ctx, basket);

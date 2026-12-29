@@ -41,7 +41,7 @@ const tufts = ground => Array.from({ length: 9 }, (_, i) => `<path d="M${FOOT + 
 const lane = (kind, goal, friend, today, hgt = 180, ring = false, high = HIGH, surface = 'smooth') => {
   const c = course(kind, hgt, high[kind], FARS[surface]), stop = course(goal, hgt, high[goal], FARS[surface]).end[0];
   return land(c.ground) + weather(today, 22)
-    + `<path d="M0 ${c.ground - c.rise} 90 ${c.ground}H0Z" class="f-leaf"/>`
+    + `<path d="M0 ${c.ground - c.rise} 90 ${c.ground}H0Z" class="f-leaf s-ink" stroke-width="3"/>`
     + `<ellipse cx="${stop}" cy="${c.ground + 5}" rx="26" ry="7" class="f-sand"/>`
     + `<g transform="translate(${stop - 2} ${c.ground - 94}) scale(.8)">${palArt(friend)}</g>`
     + (surface === 'grass' ? tufts(c.ground) : '')
@@ -98,7 +98,9 @@ function draft(rng, level) {
   }
   if (mode === 'further') {
     const sand = int(rng, 0, 1);
-    return { ...p, lanes: [0, 1].map(i => ({ blocks: [int(rng, 1, 5)], grass: i === sand ? [] : all(n) })) };
+    // Never a tie, and the taller ramp on grass does not always win or always lose.
+    const low = int(rng, 1, 3), tall = one(rng, [2, 3, 4, 5].filter(k => k > low && k !== 2 * low));
+    return { ...p, lanes: [0, 1].map(i => ({ blocks: [i === sand ? low : tall], grass: i === sand ? [] : all(n) })) };
   }
   if (mode === 'where') {
     const lane = { blocks: [int(rng, 2, 5)], grass: plain() };
@@ -163,19 +165,20 @@ const ground = (grass, n, y) => all(n).map(i => {
   return `<rect x="${x}" y="${y}" width="${w}" height="14" rx="3" class="${grass.includes(i) ? 'f-leaf' : 'f-foam'} s-ink" stroke-width="1.5"/>`
     + (grass.includes(i) ? `<path d="M${x} ${y}l${w / 4} -7 ${w / 4} 7 ${w / 4} -7 ${w / 4} 7" fill="none" class="s-moss" stroke-width="2"/>` : '');
 }).join('');
-const sitter = (friend, x, y) => `<g transform="translate(${x - 17} ${y - 41}) scale(.34)">${palArt(friend)}</g>`;
+const sitter = (friend, x, y, k = 0.34) => `<g transform="translate(${x - 50 * k} ${y - 121 * k}) scale(${k})">${palArt(friend)}</g>`;
 // The ramp itself: one stack and slope, or two, one after the other, both pushing the ball along.
 function hill(blocks, y) {
   const u = unit(blocks);
-  if (!blocks.length) return `<path d="M20 ${y}V${y - 36}M14 ${y - 30}l6 -7 6 7" fill="none" class="s-ink" stroke-width="3" stroke-dasharray="5 4"/>`;
+  if (!blocks.length) return `<path d="M8 ${y}V${y - 38}L${X0 - 6} ${y}Z" fill="none" class="s-ink" stroke-width="3" stroke-dasharray="7 5"/>`;
   if (blocks.length === 1) return tower(8, 22, y, blocks[0], u) + slope(30, y - blocks[0] * u, X0 - 6, y);
   const [a, b] = blocks;
   return tower(4, 18, y, a + b, u) + slope(22, y - (a + b) * u, 34, y - b * u) + tower(34, 16, y, b, u) + slope(50, y - b * u, X0 - 4, y);
 }
 const top = blocks => [blocks.length > 1 ? 14 : 20, 96 - total(blocks) * unit(blocks) - 7];
-const track = (p, lane, extra = '', blocks = lane.blocks) => `<rect x="-900" y="96" width="2100" height="50" class="f-sand"/>`
+const track = (p, lane, extra = '', blocks = lane.blocks) => `<rect x="-900" y="96" width="2100" height="900" class="f-sand"/>`
   + hill(blocks, 96) + ground(lane.grass, p.n, 96) + extra
   + `<g class="ball"><g class="face"><g transform="scale(.45)">${BALL}</g></g></g>`;
+const air = today => '<rect x="-900" y="-900" width="2100" height="2100" class="f-sky"/>' + weather(today, 14);
 // The rule as a picture: one block, then the squares it is worth on sand and on grass.
 const KEY = '<rect x="6" y="8" width="22" height="14" class="f-wood s-ink" stroke-width="2"/><path d="M36 15h14M43 9l7 6-7 6" fill="none" class="s-ink" stroke-width="3"/>'
   + [0, 1].map(i => `<rect x="${58 + i * 20}" y="9" width="17" height="13" rx="3" class="f-foam s-ink" stroke-width="2"/>`).join('')
@@ -192,9 +195,9 @@ function mountTrack(ctx, p) {
   let busy = false, picked = [];
 
   const sitters = mode === 'where' ? spots.map((s, i) => sitter(friends[i], cell(s, n), 96)).join('')
-    : mode === 'further' ? '' : sitter(friend, cell(target, n), 96);
+    : mode === 'further' ? '' : sitter(friend, cell(target, n), 96, 0.5);
   const made = lanes.map((lane, i) => {
-    const box = machine(weather(today, 14) + track(p, lane, sitters), 300, 116);
+    const box = machine(air(today) + track(p, lane, sitters), 300, 116);
     const el = lanely
       ? button(scope, { class: 'lane', 'aria-label': `Ramp ${i + 1}` }, () => choose(i), box)
       : h('div', { class: 'view', role: 'img', 'aria-label': `${lane.blocks.length ? count(total(lane.blocks)) : 'No blocks yet'}, ${lane.grass.length} grass squares` }, box);
@@ -216,7 +219,7 @@ function mountTrack(ctx, p) {
   const grassy = lanes.some(l => l.grass.length);
   const slow = grassy ? ' Grass slows it.' : '';
   ctx.tell({
-    height: `Which blocks reach the ${friend}?${slow || ' Count sand squares.'}`,
+    height: slow ? `Tap blocks to send the ball to the ${friend}.${slow}` : `Tap the blocks that send the ball to the ${friend}.`,
     further: 'Tap the ramp whose ball rolls further. Grass slows it.',
     where: `Tap the friend the ball will reach.${slow || ' Count sand squares.'}`,
     chain: `Add blocks so the ball reaches the ${friend}.${slow || ' Both ramps push.'}`,
@@ -264,7 +267,7 @@ function mountTrack(ctx, p) {
       picked = picked.includes(v) ? picked.filter(k => k !== v) : [...picked, v];
       picks.forEach((b, i) => b.setAttribute('aria-pressed', String(picked.includes(values[i]))));
       if (picked.length < 2) {
-        made[0].box.innerHTML = frame(weather(today, 14) + track(p, lanes[0], sitters, picked), 300, 116);
+        made[0].box.innerHTML = frame(air(today) + track(p, lanes[0], sitters, picked), 300, 116);
         made[0].ball = made[0].box.querySelector('.ball');
         park({ ...made[0], lane: { blocks: picked, grass: lanes[0].grass } });
         ctx.tell(picked.length ? 'One stack is in. Tap one more.' : 'Tap two block stacks.');
@@ -275,7 +278,7 @@ function mountTrack(ctx, p) {
     const m = made[lanely ? v : 0];
     const blocks = mode === 'towers' ? picked : ['height', 'patch', 'chain'].includes(mode) ? [...m.lane.blocks, v] : m.lane.blocks;
     if (!lanely && mode !== 'where') {
-      m.box.innerHTML = frame(weather(today, 14) + track(p, m.lane, sitters, blocks), 300, 116);
+      m.box.innerHTML = frame(air(today) + track(p, m.lane, sitters, blocks), 300, 116);
       m.ball = m.box.querySelector('.ball');
       rest(m.ball, ...top(blocks));
     }
@@ -298,7 +301,7 @@ function mountTrack(ctx, p) {
     picked = [];
     for (const b of picks) b.removeAttribute('aria-pressed');
     if (!lanely && mode !== 'where') {
-      m.box.innerHTML = frame(weather(today, 14) + track(p, m.lane, sitters), 300, 116);
+      m.box.innerHTML = frame(air(today) + track(p, m.lane, sitters), 300, 116);
       m.ball = m.box.querySelector('.ball');
     }
     park(m);
@@ -354,6 +357,8 @@ export default {
     let busy = false;
     const made = lanes.map((kind, i) => {
       const box = machine(lane(kind, goal, friend, today, hgt, !many, high, surface), 300, hgt);
+      // A little room left of the ramp keeps the ball and its ring off the screen edge.
+      box.querySelector('svg')?.setAttribute('viewBox', `-24 0 324 ${hgt}`);
       const el = button(scope, { class: 'lane', 'aria-label': NAME[kind] }, () => roll(i), box);
       return { kind, el, ball: box.querySelector('.ball'), face: box.querySelector('.face'), away: false, c: course(kind, hgt, high[kind], FARS[surface]) };
     });

@@ -1,6 +1,7 @@
 // Choosing a page. The shelf is drawn afresh as often as anyone likes, so it never runs out.
 import { gate } from '../../js/gate.js';
-import { button, h, pic } from '../../js/engine/dom.js';
+import { button, draw, h, pic } from '../../js/engine/dom.js';
+import { rideSvg } from '../../js/vehicle.js';
 import { one } from '../../js/engine/random.js';
 import { dayOf, mix } from '../../js/today.js';
 import { nameOf } from './calendar.js';
@@ -119,24 +120,32 @@ export function pick(app, scope, only) {
   const newIds = () => fresh(roll, band, { spooky, theme, n: theme && band !== 'C' ? 3 : 6 });
   const meta = id => app.catalog.page(id);
 
+  const BUILDS = { cars: ['car'], bikes: ['bike'], vehicles: ['car', 'bike'] };
+  const build = h('div', { class: 'row build-row' });
+  let days, nowBox;
   function fill() {
     const ids = newIds();
     made.replaceChildren(...ids.map(id => tile(meta(id))));
     // A shelf that shows every page has nothing to roll for, but a car comes back with new paint and a new number.
     const all = WHOLE.includes(theme);
     madeName.textContent = all ? THEMES.find(t => t.id === theme).say : 'New pages';
-    dice.hidden = all && theme !== 'cars';
+    dice.hidden = all && theme !== 'cars' && theme !== 'bikes';
+    // Picking a kind puts its pages straight under the chips.
+    for (const el of [days, nowBox]) if (el) el.hidden = !!theme;
+    build.hidden = !BUILDS[theme];
+    build.replaceChildren(...(BUILDS[theme] ?? []).map(kind => button(scope, { class: 'btn build-go' }, () => { app.audio.tap(); app.go(`build/${kind}`); }, draw(rideSvg({ kind, body: kind === 'bike' ? 2 : 1 })), `Build a ${kind}`)));
     madeBox.hidden = !ids.length;
     const own = shelfOrder(starters, app.seed, band).filter(p => !theme || themesOf(p).includes(theme));
     kept.replaceChildren(...own.map(p => card(app, scope, p)));
     keptBox.hidden = !own.length;
   }
   if (only === 'numbers') {
+    const byWhat = band === 'A' ? 'Match the colours' : 'Colour by number';
     const el = h('main', { class: 'screen pick' },
-      h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Colour by number')),
+      h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, byWhat)),
       going,
       h('div', { class: 'shelf' }, fresh(roll, band, { theme: 'numbers' }).map(id => tile(meta(id)))));
-    return { el, title: 'Colour by number', ready: showGoing };
+    return { el, title: byWhat, ready: showGoing };
   }
   const tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': 'Kinds of page' });
   // Each chip is a picture and its word, so neither has to be read alone.
@@ -145,10 +154,12 @@ export function pick(app, scope, only) {
     app.audio.tap(); app.say(say);
     for (const other of tabs.children) other.setAttribute('aria-pressed', String(other === b));
     fill();
+    // The chips can fill a small screen: bring what was picked up into sight.
+    if (id) (build.hidden ? madeBox : build).scrollIntoView({ block: 'start' });
   }, art, h('span', { class: 'tab-word', 'aria-hidden': 'true' }, say));
   const stocked = THEMES.filter(t => (band !== 'A' || t.few || t.id === 'seasons' || t.id === 'festivals')
     && (starters.some(p => themesOf(p).includes(t.id)) || fresh(1, band, { theme: t.id, spooky, n: 1 }).length));
-  tabs.append(tab(null, 'All', icon('pages')), ...stocked.map(t => tab(t.id, t.say, pic(t.art))));
+  tabs.append(tab(null, 'All', icon('pages')), ...stocked.map(t => tab(t.id, t.id === 'numbers' && band === 'A' ? 'Colours' : t.say, t.ride ? draw(rideSvg(t.ride)) : pic(t.art))));
 
   const today = meta(todaysPage(dayOf(), band, starters, spooky));
   const surprise = button(scope, { class: 'card surprise', 'aria-label': 'Surprise me!' }, () => {
@@ -157,22 +168,21 @@ export function pick(app, scope, only) {
     app.audio.good(); app.say(page.say);
     app.go(`page/${page.id}`);
   }, icon('box', 'thumb'), h('span', { class: 'card-name', 'aria-hidden': 'true' }, 'Surprise me!'));
-  fill();
 
   // This time of year: its own picture and name, then its pages.
   const now = rightNow(dayOf(), band, { spooky });
   const when = nameOf(now.keys[0]);
-  const nowBox = now.ids.length ? h('section', { class: 'now' },
+  nowBox = now.ids.length ? h('section', { class: 'now' },
     h('div', { class: 'shelf-head' }, pic(ART[now.keys[0]]), h('h2', {}, when),
       button(scope, { class: 'big', 'aria-label': `Say ${when}` }, () => app.say(when), pic('speaker'))),
     h('div', { class: 'shelf' }, now.ids.map(id => tile(meta(id))))) : null;
 
+  days = h('div', { class: 'shelf two' }, tile(today, { words: "Today's page", cls: 'today' }), surprise);
+  fill();
   const el = h('main', { class: 'screen pick' },
     h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Pick a page')),
     going,
-    h('div', { class: 'shelf two' }, tile(today, { words: "Today's page", cls: 'today' }), surprise),
-    nowBox,
-    tabs, madeBox, keptBox,
+    tabs, build, days, nowBox, madeBox, keptBox,
     h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'My photo pages'), remove), photos, photoNote));
   return {
     el, title: 'Pick a page',

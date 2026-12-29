@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import park from '../js/games/park.js';
-import wash from '../js/games/wash.js';
+import wash, { forRide } from '../js/games/wash.js';
 import wheels from '../js/games/wheels.js';
 import flag from '../js/games/flag.js';
 import paint, { mix } from '../js/games/paint.js';
@@ -119,4 +119,17 @@ test('paint: a guessing tier and a making tier, with white and black', () => {
     assert.throws(() => paint.verify({}, level));
   }
   assert.deepEqual([mix('white', 'red'), mix('blue', 'black'), mix('white', 'yellow')], ['light-red', 'dark-blue', undefined]);
+});
+
+test('a bike is never asked to fill up with fuel', () => {
+  for (let level = 0; level <= 9; level++) {
+    for (let seed = 1; seed <= 20; seed++) {
+      const puzzle = build(wash, level, seed);
+      if (!puzzle.steps || puzzle.steps.includes('air')) continue;
+      const bike = forRide(puzzle, { kind: 'bike' });
+      assert.doesNotMatch(JSON.stringify(bike), /"fuel"/);
+      assert.equal(bike.steps.length, puzzle.steps.length);
+      assert.equal(forRide(puzzle, { kind: 'car' }), puzzle);
+    }
+  }
 });

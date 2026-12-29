@@ -9,6 +9,7 @@ import { GAMES, PLAYS } from './games/index.js';
 import { firstVisit } from './views/ages.js';
 import { island } from './views/island.js';
 import { places } from './views/places.js';
+import { garage } from './views/garage.js';
 import { book } from './views/book.js';
 import { who } from './views/who.js';
 import { grownups } from './views/grownups.js';
@@ -129,6 +130,7 @@ function render(focus) {
   else if (name === 'who') who(view, scope, app);
   else if (name === 'grownups') grownups(view, scope, app);
   else if (name === 'places') places(view, scope, app);
+  else if (name === 'garage') garage(view, scope, app);
   else {
     if (name) history.replaceState(null, '', `${location.pathname}${location.search}#/`);
     island(view, scope, app);

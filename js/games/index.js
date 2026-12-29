@@ -23,6 +23,7 @@ import push from './push.js';
 import paint from './paint.js';
 import jam from './jam.js';
 import road from './road.js';
+import drive from './drive.js';
 import race from './race.js';
 import bikes from './bikes.js';
 import parade from './parade.js';
@@ -33,6 +34,6 @@ export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, m
 
 /* Small machines to play with. They are not part of the whale's story. */
 export const PLAYS = [
-  jam, road, race, bikes, parade, park, wash, wheels, flag, garage, paint, fix, basket, picnic, same, roll, steps,
+  jam, road, drive, race, bikes, parade, park, wash, wheels, flag, garage, paint, fix, basket, picnic, same, roll, steps,
   drop, ramp, pond, seesaw, push,
 ];

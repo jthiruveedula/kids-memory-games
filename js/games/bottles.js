@@ -1,13 +1,19 @@
 import { h, pic, button, nudge } from '../engine/dom.js';
 import { at, int, shuffle, sample } from '../engine/random.js';
+import { NAMES } from '../art.js';
 import { START } from '../engine/keeper.js';
 
 const WORDS = ('sun hat cat bus cup key egg fish star tree moon boat frog leaf kite bell crab duck drum ' +
   'apple house snail cloud shell whale candle flower carrot ' +
   'paw eye moth spoon puffin magpie bottle').split(' ');
-const LENGTHS = [[3], [3], [3, 4], [4], [4], [4, 5], [5], [4, 5], [5, 6], [5, 6]];
-const EXTRA = [1, 2, 2, 3, 4, 4, 4, 4, 4, 5];
-// Level 0 has no spare letters: only the word's own, to put in order.
+// From level 8 the word is read, hidden and spelt from memory, so it need not have a picture.
+const HARD = ('island anchor voyage pebble rocket castle silver meadow garden window planet forest ' +
+  'harbour lantern dolphin compass rainbow blanket whisper thunder journey captain feather seagull blossom firefly kitchen ' +
+  'mushroom treasure mountain dinosaur umbrella sandwich triangle elephant starfish birthday').split(' ');
+const LENGTHS = [[3], [3], [3, 4], [4], [4], [4, 5], [5, 6], [6, 7], [7, 8], [7, 8]];
+const wordsFor = level => level >= 8 ? HARD : WORDS;
+const EXTRA = [0, 2, 2, 3, 4, 4, 4, 4, 4, 5];
+// The first levels have no spare letters: only the word's own, to put in order.
 const extraFor = level => level === 0 ? 0 : at(EXTRA, level);
 const ABC = 'abcdefghijklmnopqrstuvwxyz';
 
@@ -21,7 +27,7 @@ function make(level, rng, pick) {
   const lengths = at(LENGTHS, level);
   // With two lengths on offer, choose one first so the longer words are not drowned out.
   const len = lengths[int(rng, 0, lengths.length - 1)];
-  const word = pick(WORDS.filter(w => w.length === len), 1, 'spell')[0];
+  const word = pick(wordsFor(level).filter(w => w.length === len), 1, 'spell')[0];
   const extra = sample(rng, [...ABC].filter(c => !word.includes(c)), extraFor(level));
   let tiles = shuffle(rng, [...word, ...extra]);
   for (let i = 0; i < 20 && inOrder(word, tiles); i++) tiles = shuffle(rng, tiles);
@@ -31,7 +37,7 @@ function make(level, rng, pick) {
 
 function verify(puzzle, level) {
   const { word, tiles } = puzzle ?? {};
-  if (!WORDS.includes(word)) throw new Error('unknown word');
+  if (!wordsFor(level).includes(word)) throw new Error('unknown word');
   if (!at(LENGTHS, level).includes(word.length)) throw new Error('word length does not suit the level');
   if (!Array.isArray(tiles) || tiles.length !== word.length + extraFor(level)) throw new Error('wrong number of tiles');
   if (!tiles.every(t => typeof t === 'string' && /^[a-z]$/.test(t))) throw new Error('tiles must be single letters');
@@ -49,11 +55,12 @@ function mount(ctx, { word, tiles }) {
   const { scope, level, audio } = ctx;
   // The faint letters stay for every level below where the Middle band starts: pre-readers copy, not guess.
   const ghost = level < START.middle;
-  const blind = level >= 8;
+  // A word with no picture has to be seen first.
+  const blind = level >= 8 && NAMES.includes(word);
   const Word = word[0].toUpperCase() + word.slice(1);
   let looking = !blind, filled = 0, misses = 0, peeked = false, missed = false, done = false;
 
-  const picture = h('div', { class: 'bt-pic', role: 'img', 'aria-label': word }, pic(word));
+  const picture = NAMES.includes(word) ? h('div', { class: 'bt-pic', role: 'img', 'aria-label': word }, pic(word)) : null;
   const written = h('p', { class: 'bt-word' }, word);
   const paper = h('div', { class: 'bt-paper' }, picture, written);
   const bottle = h('div', { class: 'bt-bottle' },
@@ -72,7 +79,7 @@ function mount(ctx, { word, tiles }) {
   const hear = button(scope, { class: 'icon-btn bt-hear', 'aria-label': 'Hear the word' }, () => {
     audio.tap();
     audio.say(word);
-    nudge(scope, picture, 'is-call', 1000);
+    picture && nudge(scope, picture, 'is-call', 1000);
   }, pic('speaker'));
   const tools = h('div', { class: 'bt-tools' }, hear, !ghost && again);
   const root = h('div', { class: `g g-bottles${ghost ? ' is-ghost' : ''}${ctx.baby ? ' is-baby' : ''}` },

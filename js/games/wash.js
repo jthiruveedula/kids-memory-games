@@ -7,6 +7,7 @@
 import { h, draw, button, nudge, pic } from '../engine/dom.js';
 import { shuffle, one, sample } from '../engine/random.js';
 import { art as frame, pipArt, palArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
+import { cleanRide, rideArt } from '../vehicle.js';
 import { busy, host, nearTap } from './park.js';
 
 const circles = (list, cls) => list.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`).join('');
@@ -57,11 +58,14 @@ const stepArt = id => frame(`${STEPS[id].art}<g class="fx">${STEPS[id].fx}</g>`,
 const SPOTS = [[30, 66, 9], [44, 78, 7], [104, 56, 10], [120, 70, 8], [70, 30, 7], [58, 60, 8], [92, 76, 9]];
 const mud = muck => `<g class="mud">${circles(muck.map(i => SPOTS[i]), 'f-wood')}</g>`;
 // What the youngest is told when the first job is the only one before GO.
-const ASK = { wash: 'Pip is muddy. Tap the wash tub.', fuel: 'Pip is empty. Tap the fuel pump.', basket: 'Picnic time! Tap the basket.', go: 'All ready. Tap the flag!',
+const ASK = { wash: 'Muddy! Tap the wash tub.', fuel: 'No fuel! Tap the fuel pump.', basket: 'Picnic time! Tap the basket.', go: 'All ready. Tap the flag!',
   rinse: 'Soapy! Tap the shower.', dry: 'Dripping! Tap the fan.', air: 'Flat tyre! Tap the tyre.', polish: 'Dull! Tap the sponge.',
 };
 const JOBS = ['wash', 'fuel', 'basket'];
 const ALL = [...JOBS, 'rinse', 'dry', 'air', 'polish'];
+/** A bike takes no fuel: its round stops at the tyre pump instead, unless the pump is already in it. */
+export const forRide = (puzzle, ride) => ride.kind === 'bike' && !puzzle.steps.includes('air')
+  ? JSON.parse(JSON.stringify(puzzle), (_, v) => (v === 'fuel' ? 'air' : v)) : puzzle;
 const NAME = { wash: 'washer', rinse: 'shower', dry: 'fan', fuel: 'fuel pump', basket: 'snack stall', air: 'tyre pump', polish: 'polisher' };
 // Jobs that only make sense in this order.
 const SENSE = ['wash', 'rinse', 'dry', 'polish'];
@@ -112,9 +116,11 @@ const BAYS = {
     front: '',
   },
 };
-const car = muck => box(belt + `<g transform="translate(12 82) scale(1.1)">${pipArt()}${muck ? mud(muck) : ''}</g>`);
+// The child's own ride in the bay: tyres on the belt, mud across its sides.
+const car = (ride, muck) => box(belt + `<g transform="translate(12.5 94) scale(1.75)">${rideArt(ride)}</g>`
+  + (muck ? `<g transform="translate(12 130) scale(1.1 .7)">${mud(muck)}</g>` : ''));
 // Everybody stacked in a silly tower on top of Pip, in a new order each round.
-const tower = (who = PALS) => frame(at2(pipArt(), 0, 180) + at2(palArt(who[0]), 34, 100, 0.8) + at2(palArt(who[1]), 44, 40, 0.65)
+const tower = (who = PALS, ride) => frame((ride ? at2(rideArt(ride), 0, 190, 1.6) : at2(pipArt(), 0, 180)) + at2(palArt(who[0]), 34, 100, 0.8) + at2(palArt(who[1]), 44, 40, 0.65)
   + at2(palArt(who[2]), 52, 0, 0.45) + at2(palArt(who[3]), 98, 130, 0.5), 160, 292);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 
@@ -139,7 +145,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
   nearTap(scope, root);
   ctx.guide(null);
   paint();
-  ctx.tell(`Tap cars, then Go. Finish in ${limit} turns.`);
+  ctx.tell(`Tap cars, then Go. Finish every job in ${limit} turns.`);
   guide();
 
   function paint() {
@@ -152,6 +158,12 @@ function turns(ctx, { cars, turns: limit, friends }) {
         c.classList.toggle('now', k === at[i]);
       });
     });
+  }
+  // Too few turns are left for the jobs still waiting, so only Start again helps.
+  function stuck() { return plan(cars, at).turns > limit - used; }
+  function startOver() {
+    busy(ctx, again);
+    ctx.tell('Not enough turns now. Tap Start again.');
   }
   function guide() {
     ctx.guide(step => {
@@ -170,7 +182,8 @@ function turns(ctx, { cars, turns: limit, friends }) {
     unpoint([...rows, go, again, list]);
   }
   function toggle(i, el) {
-    if (over || at[i] >= cars[i].length || used >= limit) return busy(ctx, el);
+    if (over || at[i] >= cars[i].length) return busy(ctx, el);
+    if (stuck()) return startOver();
     clear();
     if (send.includes(i)) send = send.filter(k => k !== i);
     else if (clash(cars, at, [...send, i])) {
@@ -184,6 +197,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
   }
   function run(el) {
     if (over) return busy(ctx, el);
+    if (stuck()) return startOver();
     if (!send.length) { busy(ctx, list); return ctx.tell('First tap a car to send.'); }
     clear();
     send.forEach(i => { at[i]++; });
@@ -199,7 +213,7 @@ function turns(ctx, { cars, turns: limit, friends }) {
       ctx.tell('All cars are ready. What a plan!');
       return scope.after(1400, () => ctx.win(list));
     }
-    if (plan(cars, at).turns > limit - used) ctx.tell('Not enough turns now. Tap Start again.');
+    if (stuck()) ctx.tell('Not enough turns now. Tap Start again.');
     else ctx.tell('Good. Tap the next cars, then Go.');
     guide();
   }
@@ -336,7 +350,7 @@ export default {
   css: ['cars', 'wash'],
   voice: 'cars',
   paper: 'cars',
-  close: 'Pip is clean and home again.',
+  close: 'All clean and home again.',
   ask: 'What do you do first in the morning?',
 
   make(level, rng) {
@@ -370,13 +384,14 @@ export default {
 
   mount(ctx, puzzle) {
     if (puzzle.mode === 'turns') return turns(ctx, puzzle);
-    const { steps, stations, muck, friends, hide = [], clues } = puzzle;
+    const ride = cleanRide(ctx.ride);
+    const { steps, stations, muck, friends, hide = [], clues } = forRide(puzzle, ride);
     const { scope, audio } = ctx;
     const single = ctx.level < 1;
     let at = 0, working = true;
     const cards = steps.map((s, i) => h('li', { class: 'card', 'aria-label': clues ? `Step ${i + 1}` : `Step: ${STEPS[s].word}` },
       clues ? h('span', { class: 'blank' }, String(i + 1)) : draw(stepArt(s)), i ? h('span', { class: 'then', 'aria-hidden': 'true' }) : null));
-    const pip = draw(car(steps.includes('wash') ? muck : null), 'car');
+    const pip = draw(car(ride, steps.includes('wash') ? muck : null), 'car');
     const strip = side => h('div', { class: `strip ${side}` }, steps.map(s => h('div', { class: `bay ${s}` }, draw(box(BAYS[s][side])))));
     const back = strip('back'), front = strip('front');
     const lane = h('div', { class: 'lane', 'aria-hidden': 'true' }, back, pip, front);
@@ -496,7 +511,7 @@ export default {
         return;
       }
       cards.forEach(c => { c.classList.add('done'); c.classList.remove('now'); });
-      lane.replaceChildren(draw(tower(friends), 'tower'));
+      lane.replaceChildren(draw(tower(friends, ride), 'tower'));
       root.classList.add('won');
       pipHost?.remove();
       scope.after(1200, () => ctx.win(lane));

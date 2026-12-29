@@ -81,7 +81,7 @@ function clues(ctx, puzzle) {
   ctx.stage.append(root);
   nearTap(scope, root);
   ctx.guide(null);
-  ctx.tell('Read the clues. Tap a friend, then a garage.');
+  ctx.tell('Look at the clues. Tap a friend, then a garage.');
   guide();
 
   function guide() {

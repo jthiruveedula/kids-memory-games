@@ -14,7 +14,7 @@
 }
 .g-crab .cr-body { display: block; position: absolute; inset: 10%; }
 .g-crab .cr-body .pic { display: block; width: 100%; height: 100%; }
-.g-crab .cr-shell .pic { display: block; position: absolute; inset: 18%; transition: opacity var(--d-mid), transform var(--d-mid) var(--ease-out); }
+.g-crab .cr-shell .pic { display: block; position: absolute; inset: 18%; width: auto; height: auto; transition: opacity var(--d-mid), transform var(--d-mid) var(--ease-out); }
 .g-crab .cr-shell.got .pic { opacity: 0; transform: translateY(-40%); }
 .g-crab .cr-nose { position: absolute; inset: 0; transform: rotate(var(--rot)); transition: transform var(--d-mid) var(--ease-out); }
 .g-crab .cr-point {
@@ -100,3 +100,25 @@
   .g-crab .cr-actions button { min-width: 72px; min-height: 64px; }
 }
 .g-crab:not(.wide) { justify-content: flex-start; }
+
+/* The box: a short list of its own, its tab, and the card that runs it. */
+.g-crab .cr-boxline { grid-template-rows: var(--card); background: var(--a-sand); }
+.g-crab .cr-tab { background: var(--c-paper); color: var(--c-ink); flex: none; }
+.g-crab .cr-crate { display: block; width: 76%; height: 52%; box-sizing: border-box; border: 5px solid var(--a-ink); border-top: 0; border-radius: 0 0 var(--r-s) var(--r-s); background: var(--a-sand); }
+.g-crab .cr-times { font-size: var(--t-m); line-height: 1; }
+.g-crab .cr-off { opacity: 0.55; }
+.g-crab .cr-slot.cr-now { border-radius: var(--r-s); }
+.g-crab.boxed .cr-palette { flex-wrap: wrap; gap: var(--s-1); max-width: 100%; }
+.g-crab.boxed.wide .cr-palette { max-width: calc(4 * (var(--card) + var(--s-1)) + var(--s-4)); }
+.g-crab.boxed:not(.wide) .cr-palette .cr-add { width: var(--card); height: var(--card); }
+/* A short phone: the arrows and the three buttons flow together so the sand keeps its size. */
+.g-crab.boxed.short:not(.wide) .cr-panel { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.g-crab.boxed.short:not(.wide) .cr-line { width: 100%; justify-content: center; }
+.g-crab.boxed.short:not(.wide) .cr-palette, .g-crab.boxed.short:not(.wide) .cr-actions { display: contents; }
+.g-crab.boxed.short:not(.wide) .cr-actions button { min-width: 44px; width: 44px; min-height: 44px; height: 44px; padding: 0; }
+.g-crab.boxed.short:not(.wide) .cr-play > span:not(.pic) { display: none; }
+.g-crab.boxed.short:not(.wide), .g-crab.boxed.short:not(.wide) .cr-panel { gap: 2px; }
+.g-crab.boxed.short:not(.wide) .cr-program { padding: 2px 4px; }
+.g-crab.boxed.short:not(.wide) .cr-board { --gap: 2px; }
+/* a second tap on a card removes it, so Undo gives up its place here */
+.g-crab.boxed.short:not(.wide) .cr-undo { display: none; }

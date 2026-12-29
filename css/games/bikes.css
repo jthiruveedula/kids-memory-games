@@ -15,7 +15,10 @@
 .g-bikes .mark .pic { width: 100%; height: 100%; }
 
 .g-bikes .rider { position: absolute; left: 4%; bottom: 20%; width: 72%; z-index: 3; pointer-events: none; }
-.g-bikes .pal { position: absolute; right: 2%; top: 2%; width: 40%; z-index: 2; pointer-events: none; opacity: .85; }
+.g-bikes .pal { position: absolute; right: 0; bottom: 20%; width: 34%; z-index: 2; pointer-events: none; opacity: .85; }
+.g-bikes [data-ground='hill'] .pal { bottom: 69%; }
+.g-bikes [data-ground='down'] .pal { bottom: 33%; }
+.g-bikes .tile:has(.pal) .rider { width: 64%; }
 .g-bikes .finish .pal { display: none; }
 .g-bikes .rider .pic, .g-bikes .rider svg, .g-bikes .pal .pic, .g-bikes .pal svg { width: 100%; height: auto; display: block; overflow: visible; }
 .g-bikes .riding .wheel { transform-box: fill-box; transform-origin: center; animation: bikes-spin 450ms linear infinite; }
@@ -41,7 +44,7 @@
   --m: min(calc(25cqw - 16px), calc(((100cqh - 68px) / var(--f) - 14px) / .9), 110px); }
 .g-bikes .top { display: flex; align-items: center; justify-content: center; gap: var(--s-2); }
 .g-bikes .start { position: relative; width: 56px; height: 46px; }
-.g-bikes .start .rider { position: static; display: block; width: 100%; }
+.g-bikes .start .rider { display: block; width: 100%; }
 .g-bikes .end { width: 56px; height: 50px; }
 .g-bikes .end .pic { width: 100%; height: 100%; }
 .g-bikes .battery { display: flex; flex-wrap: wrap; justify-content: center; max-width: 180px; align-items: center; gap: 2px; font-size: 16px; font-weight: 700; }
@@ -80,3 +83,16 @@
   .g-bikes .riding .wheel { animation: none; }
 }
 :root.calm .g-bikes .riding .wheel { animation: none; }
+
+.g-bikes .dust { position: absolute; inset: 0; pointer-events: none; animation: g-bikes-dust 800ms var(--ease-out) both; }
+@keyframes g-bikes-dust { from { opacity: 0; transform: translateY(8%); } 30%, 70% { opacity: 1; } to { opacity: 0; transform: translateY(-8%); } }
+.g-bikes .rider > .pic { transition: transform 700ms var(--ease-in), opacity 700ms var(--ease-in); }
+.g-bikes .course.leave .rider > .pic { transform: translateX(70%); opacity: 0; }
+.g-bikes .start .rider { position: relative; bottom: auto; left: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .g-bikes .dust { animation-name: g-bikes-fade; }
+  .g-bikes .course.leave .rider > .pic { transform: none; }
+}
+.calm .g-bikes .dust { animation-name: g-bikes-fade; }
+.calm .g-bikes .course.leave .rider > .pic { transform: none; }
+@keyframes g-bikes-fade { from, to { opacity: 0; } 30%, 70% { opacity: 1; } }

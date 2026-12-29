@@ -33,14 +33,14 @@ a.btn { text-decoration: none; }
 .tile { display: grid; place-items: center; width: var(--cell, 64px); height: var(--cell, 64px); min-width: 44px; min-height: 44px; border: 0; border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); }
 /* How old are you? Six equal picks, said in numerals and in dots. */
 .ages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); width: 100%; max-width: 30rem; }
-.age { display: grid; align-content: center; justify-items: center; gap: var(--s-2); min-width: 72px; min-height: 104px; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); }
-.age-digits { font-size: var(--t-xl); font-weight: 800; line-height: 1; white-space: nowrap; }
+.age { container-type: inline-size; display: grid; align-content: center; justify-items: center; gap: var(--s-2); min-width: 72px; min-height: 104px; padding: var(--s-2); border: 0; border-bottom: 5px solid var(--c-line); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); }
+.age-digits { font-size: min(var(--t-xl), 30cqi); font-weight: 800; line-height: 1; white-space: nowrap; }
 .age-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; max-width: 80px; min-height: 24px; }
 .age-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--c-action); }
 .age[aria-pressed="true"], .age.picked { background: var(--c-action); border-color: var(--c-action-2); color: var(--c-on-action); }
 .age:is([aria-pressed="true"], .picked) i { background: var(--c-on-action); }
 .age:active { translate: 0 3px; }
-@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } .age-digits { font-size: var(--t-l); } }
+@media (max-height: 520px) and (min-width: 560px) { .ages { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 44rem; } .age { min-height: 88px; } .age-digits { font-size: min(var(--t-l), 30cqi); } }
 .row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-3); }
 .row.start { justify-content: flex-start; }
 .pic { display: inline-block; line-height: 0; }
@@ -153,6 +153,8 @@ html.baby :is(.btn, .tile, .face, .chip) { min-width: var(--tap); min-height: va
 html.baby .icon-btn { width: 72px; height: 72px; }
 html.baby .icon-btn .pic { width: 40px; height: 40px; }
 html.baby .topbar { flex-wrap: wrap; }
+/* Four 72px buttons and three small gaps are exactly the narrowest phone. */
+@media (max-width: 359px) { html.baby .topbar { column-gap: var(--s-1); padding-inline: var(--s-2); } }
 
 /* Play helpers: a tap while busy, the showing paw, a still hint, the scene behind the stage. */
 .busy-tap { animation: busy-tap 300ms var(--ease-in-out); }
@@ -181,4 +183,29 @@ html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 /* Safety net: whatever a sheet forgets, a still screen wins. The held-press fill stays, it is progress. */
 @media (prefers-reduced-motion: reduce) {
   *:not(.hold-fill), *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Small hands: a smeared tap stays a tap. The youngest see pictures where others read. */
+.trip-view.baby .stage.steady { touch-action: none; }
+.trip-view.baby .hoard-total, .trip-view.baby .go-word { display: none; }
+.cheer > .pic svg { display: block; width: 56px; height: 56px; }
+.trip-view.baby .btn.onward, .trip-view.baby .btn.quiet { min-width: var(--tap); min-height: var(--tap); }
+/* The new island piece takes the room that is left, so it never pushes the choices into each other. */
+.new-piece { position: relative; flex: 0 1 clamp(96px, 28vmin, 180px); min-height: 0; width: clamp(96px, 28vmin, 180px); animation: piece-in 900ms var(--ease-out) both; }
+.new-piece svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.new-piece ~ .go-place { flex: none; }
+.new-piece ~ .go-place .go-art { width: clamp(112px, 22vh, 300px); }
+.new-piece ~ .go-place .go-word { margin-top: calc(-1 * var(--s-2)); }
+@keyframes piece-in { from { opacity: 0; } }
+.bubble-text { overflow-wrap: anywhere; font-size: min(var(--t-m), 6.4vw); }
+
+/* A small, short phone: with no goal card, the shells sit under Pim, not on a row of their own, so the board gets that height. */
+@media (orientation: portrait) and (max-width: 480px) and (max-height: 600px) {
+  .trip-view .bubble:not(:has(> .goal)) { display: grid; grid-template-columns: minmax(52px, auto) minmax(0, 1fr); column-gap: var(--s-2); }
+  .trip-view .bubble:not(:has(> .goal)) .pim { grid-area: 1 / 1; justify-self: center; }
+  .trip-view .bubble:not(:has(> .goal)) .bubble-text { grid-area: 1 / 2 / 3; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard { grid-area: 2 / 1; gap: 2px; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile { padding-left: 0; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile .pic { margin-left: 0; }
+  .trip-view .bubble:not(:has(> .goal)) .hoard-pile .pic:not(:last-child) { display: none; }
 }

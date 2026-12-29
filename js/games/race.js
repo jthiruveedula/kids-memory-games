@@ -5,6 +5,7 @@
 import { h, draw, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { art as frame, at2, point, unpoint, fresh, sceneArt } from '../pals.js';
+import { COLOURS as PAINTS, rideSvg } from '../vehicle.js';
 
 const LANES = [3, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4];
 const GOAL = ['go', 'finish', 'finish', 'stars', 'stars', 'flags', 'gates', 'fuel', 'fuel', 'fuel', 'fuel'];
@@ -208,13 +209,22 @@ const PUDDLE = '<path d="M10 34C2 16 26 8 36 16 52 6 66 22 54 34 66 48 42 60 30 
 const CONE = '<rect x="8" y="46" width="44" height="10" rx="3" class="f-ink"/><path d="M30 6 47 47H13Z" class="f-amber s-ink" stroke-width="3" stroke-linejoin="round"/>'
   + '<path d="M23 24H37M19 35H41" class="s-foam" fill="none" stroke-width="5"/>';
 const flagArt = '<path d="M10 6V56" class="s-ink" fill="none" stroke-width="4" stroke-linecap="round"/><path d="M10 8H54L46 24 54 40H10Z" class="f-foam s-ink" stroke-width="3"/>';
-const rivalColour = (p, i) => COLOURS.filter(c => c !== p.car)[i % 4];
+// Nobody else on the road is painted like the child's own ride.
+const rivalColour = (mine, i) => COLOURS.filter(c => c !== mine)[i % 4];
+// What a bump looks like, drawn beside the ride for a moment.
+const REACTIONS = {
+  puddle: [[18, 30, 9], [8, 52, 6], [28, 12, 5], [82, 30, 9], [92, 52, 6], [72, 12, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="f-sea"/>`).join(''),
+  cone: '<g transform="rotate(64 80 34)"><path d="M80 10 92 46H68Z" class="f-amber"/><rect x="63" y="44" width="34" height="7" rx="3" class="f-ink"/></g>',
+  car: [[34, 14, 12], [52, 8, 15], [70, 16, 11]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="f-foam s-ink" stroke-width="3"/>`).join(''),
+};
+const reaction = kind => h('span', { class: 'react', 'aria-hidden': 'true' },
+  draw(`<svg class="art" viewBox="0 0 100 70" aria-hidden="true" focusable="false">${REACTIONS[kind]}</svg>`));
 
-function cellNode(p, cell, row, lane) {
+function cellNode(p, cell, row, lane, mine) {
   if (cell.k === 'star') return draw(frame(`<path d="${STAR}" class="f-sun s-ink" stroke-width="3"/>`, 60, 60));
   if (cell.k === 'puddle') return draw(frame(PUDDLE, 60, 60));
   if (cell.k === 'cone') return draw(frame(CONE, 60, 60));
-  if (cell.k === 'car') return draw(car(rivalColour(p, row + lane), false));
+  if (cell.k === 'car') return draw(car(rivalColour(mine, row + lane), false));
   if (cell.k === 'flag') return h('span', { class: 'flag' }, draw(frame(flagArt, 60, 60)), h('b', {}, String(cell.n)));
   if (cell.k === 'gate') return h('span', { class: 'arch' }, draw(frame(shapeArt(cell.shape), 60, 60)));
   const text = cell.twice ? '×2' : cell.d > 0 ? `+${cell.d}` : `−${-cell.d}`;
@@ -233,10 +243,12 @@ function words(p, row, lane, t) {
 
 function ask(p) {
   if (p.goal === 'go') return 'Tap the car to go.';
-  if (p.goal === 'finish') return p.level === 1 ? 'Tap a lane to steer round the puddles.' : 'Tap a lane to dodge puddles and cones.';
+  if (p.goal === 'finish') return p.level === 1 ? 'Tap a lane to miss the puddles. Reach the flag.' : 'Tap lanes to miss puddles and cones. Reach the flag.';
   if (p.goal === 'stars') return p.level === 3 ? 'Tap a lane to collect every star.' : 'Tap lanes to get all stars. Dodge the cars.';
   if (p.goal === 'flags') return 'Tap lanes to drive through flags in order.';
   if (p.goal === 'gates') return 'Tap the lane with the sign’s next shape.';
+  if (p.level >= PLAN_FROM) return p.budget == null ? `Pick a lane in each row. Make exactly ${p.target} fuel.`
+    : `Pick a lane in each row for ${p.target} fuel. Only ${p.budget} moves.`;
   return p.budget == null ? `Tap lanes to make the fuel exactly ${p.target}.`
     : `Tap lanes to make fuel ${p.target}. Only ${p.budget} moves.`;
 }
@@ -292,6 +304,10 @@ export default {
     let s = start(p);
     let phase = 'wait', want = s.lane, moves = 0;
     const len = p.rows.length;
+    const ride = ctx.ride ?? { kind: 'car', body: 0, colour: COLOURS.indexOf(p.car), wheels: 0, flag: 0 };
+    const paint = PAINTS[ride.colour];
+    const vehicle = ride.kind === 'bike' ? 'bike' : 'car';
+    let path = []; // the lanes planned so far, on a whole-track race
 
     // The one beat in flight. A hidden page holds it until the page is seen again.
     let beat = null, stop = () => {};
@@ -312,15 +328,15 @@ export default {
       return el;
     };
     const rows = p.rows.map((r, i) => row(i, r.sw ? 'weave' : '', ...r.c.map((c, l) => {
-      const cell = h('span', { class: 'cell' }, c && cellNode(p, c, i, l));
-      if (r.sw?.includes(l)) cell.append(draw(car(rivalColour(p, i), false)), h('b', { class: 'swap' }, l === Math.min(...r.sw) ? '→' : '←'));
+      const cell = h('span', { class: 'cell' }, c && cellNode(p, c, i, l, paint));
+      if (r.sw?.includes(l)) cell.append(draw(car(rivalColour(paint, i), false)), h('b', { class: 'swap' }, l === Math.min(...r.sw) ? '→' : '←'));
       return cell;
     })));
     const others = [...Array(p.lanes).keys()].filter(l => l !== p.lane);
-    const rivals = row(-1, 'grid', ...[...Array(p.lanes).keys()].map(l => h('span', { class: 'cell' }, l !== p.lane && draw(car(rivalColour(p, others.indexOf(l)), false)))));
+    const rivals = row(-1, 'grid', ...[...Array(p.lanes).keys()].map(l => h('span', { class: 'cell' }, l !== p.lane && draw(car(rivalColour(paint, others.indexOf(l)), false)))));
     const finishLine = row(len, 'finish', h('span', { class: 'chequer' }), h('span', { class: 'cheer' }, 'Finish'));
     const belt = h('div', { class: 'belt' }, ...rows, rivals, finishLine);
-    const me = h('div', { class: 'me', role: 'img', 'aria-label': 'Your car, with a star' }, draw(car(p.car, true)));
+    const me = h('div', { class: 'me', role: 'img', 'aria-label': `Your ${vehicle}` }, draw(rideSvg(ride, { view: 'top' })));
     const lamps = h('div', { class: 'lamps', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
     const lanes = [...Array(p.goal === 'go' ? 1 : p.lanes).keys()].map(l => {
       const b = button(scope, { class: 'lane' }, (_, e) => {
@@ -387,6 +403,33 @@ export default {
       set(road, '--beat', `${ms}ms`);
     }
 
+    // On a whole-track race the taps draw a plan; the ride drives it back when it is finished.
+    const clear = () => rows.forEach(el => {
+      el.classList.remove('next');
+      for (const cell of el.children) cell.classList.remove('planned', 'passed');
+    });
+    const ahead = () => rows.forEach((el, i) => el.classList.toggle('next', map && i === s.t));
+
+    function driveBack(then) {
+      phase = 'lap';
+      ctx.guide(null);
+      ahead();
+      ctx.tell(`Watch your ${vehicle} drive your plan.`);
+      audio.vroom?.(1);
+      const go = i => {
+        if (i === path.length) return then();
+        const cell = p.rows[i].c[path[i]];
+        set(me, '--lane', path[i]);
+        place(i + 1, 300);
+        later(300, () => {
+          rows[i].children[path[i]].classList.add('passed');
+          if (cell) audio.tap();
+          go(i + 1);
+        });
+      };
+      later(350, () => go(0));
+    }
+
     const show = level => {
       unpoint(lanes);
       let target = lanes[0];
@@ -427,6 +470,17 @@ export default {
         }
         want = l;
         root.classList.add('go');
+        if (map) {
+          audio.tap();
+          rows[s.t].children[l].classList.add('planned');
+          path.push(l);
+          s = apply(p, s, l);
+          board();
+          name();
+          ahead();
+          if (s.t < len) return guide();
+          return driveBack(met(p, s) ? () => home(1) : () => { phase = 'wait'; round(); });
+        }
         set(me, '--lane', l);
         phase = 'step';
         audio.tap();
@@ -473,8 +527,9 @@ export default {
       if (hit) {
         slow = 500;
         audio[cell?.k === 'puddle' ? 'splash' : 'thud']?.();
-        me.classList.add('slow');
-        scope.after(600, () => me.classList.remove('slow'));
+        const drawn = reaction(cell?.k === 'puddle' || cell?.k === 'cone' ? cell.k : 'car');
+        me.append(drawn);
+        scope.after(800, () => drawn.remove());
         ctx.tell(cell?.k === 'puddle' ? 'Splash! Try a dry lane next time.' : cell?.k === 'cone' ? 'Bump! Steer past the next cone.' : 'Toot! Go round the slow car.');
       }
       if (s.got !== before.got) {
@@ -497,13 +552,14 @@ export default {
     function home(left) {
       phase = 'home';
       ctx.guide(null);
-      const ms = Math.min(1100, 350 * left);
+      const ms = Math.min(600, 300 * left);
       place(len + 1, ms);
       later(ms, () => {
         root.classList.add('won');
         audio.horn?.();
         ctx.tell(p.goal === 'fuel' ? `Exactly ${p.target}! Over the line!` : 'Hooray! Over the finish line!');
-        later(700, () => ctx.win(road));
+        road.classList.add('leave');
+        later(800, () => ctx.win(road));
       });
     }
 
@@ -521,6 +577,8 @@ export default {
       beat = null;
       s = lap(p, s);
       want = s.lane;
+      path = [];
+      clear();
       phase = 'wait';
       unpoint(lanes);
       road.classList.add('jump', 'fresh');
@@ -532,6 +590,7 @@ export default {
       if (p.goal === 'stars') rows.forEach((el, i) => p.rows[i].c.forEach((c, l) => el.children[l].classList.toggle('taken', c?.k === 'star' && Boolean(s.got & (1 << i)))));
       board();
       name();
+      ahead();
       ctx.tell(line);
       guide();
     }
@@ -551,6 +610,7 @@ export default {
     place(0, 0);
     board();
     name();
+    ahead();
     ctx.tell(ask(p));
     guide();
   },

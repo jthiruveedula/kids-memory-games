@@ -1,25 +1,35 @@
-// The one landing screen: Oona large in her sea, a big Play door with the Colour door beside it. Play opens
+// The one landing screen: Oona large in her sea, and three doors: Play, Colour and the garage. Play opens
 // the memory that is next. Today's three places are named below; everything else is on '#/places'.
-import { button, draw, h, pic } from '../engine/dom.js';
+// Under four, only the pictures show; the rest waits behind a held button.
+import { button, draw, h, hold, pic } from '../engine/dom.js';
 import { gameOf, isBaby, score, totalPieces } from '../engine/keeper.js';
 import { allowed, beats, chapterOf, dayOf, todaysStops } from '../today.js';
 import { PLAYS } from '../games/index.js';
 import { agesOf } from '../ages.js';
 import { shellWords } from '../hoard.js';
+import { svg } from '../art.js';
+import { built } from '../island-pieces.js';
+import { rideSvg } from '../vehicle.js';
 import { colourArt, crabArt, fishArt, homeScene, rainbowArt, shoreArt, skyOf, spotArt } from '../scenes.js';
 import { INTRO, OONA_MORE, OONA_NEXT, OONA_SAYS } from '../story.js';
 
 export const NOT_SAVING = 'This browser is not saving. Progress will be lost when you close it.';
 // No timer here: Oona names the next place and the child taps to go. The pace is the child's.
 
+const HOLD_MS = 1200;
+
 export function topbar(scope, app, back) {
   const player = app.store.profile;
   const link = (glyph, label, hash, cls) => app.iconButton(scope, glyph, label, () => app.go(hash), cls);
-  const who = `Player: ${player.name}. Change player or age`;
+  const who = `Player: ${player.name}. Grown-ups: hold to change player or age`;
+  const change = () => { app.audio.tap(); app.go('#/who'); };
+  const me = { class: 'icon-btn me', 'aria-label': who, title: who };
   return [
     h('header', { class: 'topbar' },
       back ? link('back', 'Back to the island', '#/')
-        : button(scope, { class: 'icon-btn me', 'aria-label': who, title: who }, () => { app.audio.tap(); app.go('#/who'); }, pic(player.avatar)),
+        // One stray tap from a very small child must not change who is playing.
+        : isBaby(app.store.state?.size) ? hold(scope, me, HOLD_MS, change, pic(player.avatar))
+          : button(scope, me, change, pic(player.avatar)),
       h('h1', { tabindex: '-1', class: 'map-title' }, back ? 'All the places' : 'The Whale Who Forgot'),
       link('book', 'Memory book', '#/book'),
       app.soundButton(scope),
@@ -62,21 +72,30 @@ export function island(view, scope, app, now = new Date()) {
   app.title('');
 
   const fresh = next === 0 && ids.every(id => !gameOf(state, id).trips);
-  const young = isBaby(state.size) || state.size === 'little';
+  const baby = isBaby(state.size);
+  const young = baby || state.size === 'little';
+  const ride = store.profile.ride;
   const says = fresh ? INTRO.at(-1) : (chapter > 0 && next === 0) || (total === 0 && !young) ? OONA_MORE : OONA_SAYS(total);
   const then = OONA_NEXT(next, nameOf(stops[next]));
   const shells = score(state);
-  const tell = () => audio.say([...(fresh ? INTRO : [says]), then, shells > 0 && !flowing ? `You have ${shellWords(shells)}.` : ''].join(' ').trim());
-  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, tell,
+  // asked: the child tapped to hear it, so it speaks even while sounds are off.
+  const tell = (asked = false) => audio.say([...(fresh ? INTRO : [says]), then, shells > 0 && !flowing ? `You have ${shellWords(shells)}.` : ''].join(' ').trim(), { asked });
+  const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, () => tell(true),
     pic('speaker'), h('span', { class: 'oona-text' }, says));
 
-  // Two doors side by side. Play is the wider, ringed one; every age gets both.
+  // Three picture doors. Play is the wider, ringed one; every age gets all three.
+  if (baby) view.classList.add('baby');
+  const word = (icon, name) => h('span', { class: 'door-word' }, pic(icon), !baby && h('span', {}, name));
   const go = button(scope, { class: 'door door-play', 'aria-label': `Play: ${nameOf(stops[next])}` }, () => open(next),
-    draw(art(stops[next]), 'door-art'), h('span', { class: 'door-word' }, pic('play'), 'Play'));
-  const colour = h('a', { class: 'door door-colour', href: 'coloring/' },
-    draw(colourArt(sky.season), 'door-art'), h('span', { class: 'door-word' }, pic('crayon'), 'Colour'));
-  scope.on(colour, 'click', () => audio.tap());
-  const doors = h('div', { class: 'doors' }, go, colour);
+    draw(baby ? svg('whale') : art(stops[next]), 'door-art'), word('play', 'Play'));
+  const door = (cls, href, label, art, ...kids) => {
+    const a = h('a', { class: `door ${cls}`, href, 'aria-label': label }, draw(art, 'door-art'), ...kids);
+    scope.on(a, 'click', () => audio.tap());
+    return a;
+  };
+  const colour = door('door-colour', 'coloring/', 'Colour', colourArt(sky.season), word('crayon', 'Colour'));
+  const garage = door('door-garage', '#/garage', 'Garage: your own ride', rideSvg(ride), word('car', 'Garage'));
+  const doors = h('div', { class: 'doors' }, go, colour, garage);
 
   // Where we have been, where we are, what comes after.
   const lineup = h('ol', { class: 'lineup', 'aria-label': "Today's story" }, stops.map((g, i) => {
@@ -97,9 +116,14 @@ export function island(view, scope, app, now = new Date()) {
     // A wrong tap on the first question is put right here, while nothing has been played yet.
     fresh && !store.profile.born && link('quiet age-chip', '#/who', `Age ${agesOf(state.size)}`, h('b', {}, 'Change')),
     link('quiet all-places', '#/places', 'All the places'));
+  if (baby) {
+    const open = hold(scope, { class: 'btn quiet grown-up', 'aria-label': 'Hold for more, for grown-ups' }, HOLD_MS,
+      () => { view.classList.add('opened'); open.remove(); }, pic('gear'), 'Hold for more'); // said in sight: a plain tap does nothing
+    more.append(open);
+  }
 
   // She is awake when someone comes, and her eye opens further as memories return.
-  const scene = draw(homeScene(sky, { eye: 1 + Math.floor(total / ids.length) }), 'home-scene');
+  const scene = draw(homeScene(sky, { eye: 1 + Math.floor(total / ids.length), pieces: built(state), ride }), 'home-scene');
   // Touch Oona: she spouts, opens her eye and says it again. The speech button does the same for keys.
   const hero = h('div', { class: 'hero', 'aria-hidden': 'true' }, scene);
   scope.on(hero, 'click', () => {
@@ -108,7 +132,7 @@ export function island(view, scope, app, now = new Date()) {
       svg.classList.remove('eye-0', 'eye-1', 'eye-2');
       svg.classList.add('eye-3', 'sprayed');
     }
-    tell();
+    tell(true);
   });
   // Small things to find. Each shows itself once and then stays.
   const find = (cls, label, art) => {

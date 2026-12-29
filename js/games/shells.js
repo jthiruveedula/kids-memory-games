@@ -1,28 +1,62 @@
 import { svg } from '../art.js';
 import { h, draw, button, nudge, fit } from '../engine/dom.js';
-import { at, int, shuffle } from '../engine/random.js';
+import { int, shuffle } from '../engine/random.js';
 
-const PAIRS = [3, 4, 4, 5, 5, 6, 6, 7, 7, 8];
-const KINDS = ['shell', 'shell', 'count', 'count', 'case', 'case', 'word', 'word', 'sum', 'sum'];
+// Levels 1 to 16. A four-year-old's first set (levels 1 to 3) is pictures only; number cards start at 4.
+const TOP = 16;
+const PAIRS = [3, 4, 4, 4, 5, 6, 6, 7, 7, 8, 8, 8, 8, 9, 9, 9];
+const KINDS = ['shell', 'shell', 'shell', 'count', 'count', 'case', 'word', 'mean', 'sum', 'sum',
+  'times', 'times', 'mean', 'equal', 'equal', 'equal'];
+const rung = (table, level) => table[Math.max(1, Math.min(TOP, level)) - 1];
 const SHELLS = ['shell1', 'shell2', 'shell3', 'shell4', 'shell5', 'shell6', 'shell7', 'shell8'];
 const NUMBERS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
 const LETTERS = [...'ABDEFGHJKMNPQRTUY']; // no I or L: a capital I looks like a small l
 const MIRRORS = ['BD', 'PQ']; // never both of a mirrored couple on one beach
-const WORDS = ['sun', 'hat', 'cat', 'bus', 'cup', 'key', 'egg', 'fish', 'star', 'tree', 'moon',
-  'boat', 'frog', 'leaf', 'kite', 'bell', 'crab', 'duck', 'drum'];
+const WORDS = ('apple house snail cloud shell whale candle flower carrot puffin magpie bottle lantern spoon ' +
+  'mushroom firefly crayon').split(' ');
+// Two words with one meaning, for readers of eight and up.
+const MEANS = Object.fromEntries(('big huge,quick fast,begin start,glad happy,shut close,little small,present gift,' +
+  'angry cross,simple easy,silent quiet,ocean sea,stone rock,leap jump,shout yell,weary tired,brave bold,gaze stare,hurry rush')
+  .split(',').map(pair => pair.split(' ')));
+// Rarer words for the oldest players.
+const HARD_MEANS = Object.fromEntries(('rapid swift,calm serene,hide conceal,help assist,choose select,odd peculiar,' +
+  'empty vacant,rich wealthy,shy timid,answer reply,buy purchase,enough ample,old ancient,tiny minute')
+  .split(',').map(pair => pair.split(' ')));
+const ALL_MEANS = { ...MEANS, ...HARD_MEANS };
 
-function sumPool(max) {
-  const out = [];
-  for (let a = 1; a < max; a++) for (let b = 1; a + b <= max; b++) out.push(`${a}+${b}`);
-  return out;
+// Sums are written with + for plus, x for times and m for minus, so they are safe inside a saved item key.
+const SHOWN = { x: '\u00d7', m: '\u2212' };
+const shown = s => s.replace(/[xm]/g, c => SHOWN[c]);
+function answer(s) {
+  const [, a, op, b] = /^(\d+)([+xm])(\d+)$/.exec(s) ?? [];
+  return op === '+' ? +a + +b : op === 'x' ? a * b : op === 'm' ? a - b : NaN;
 }
-const answer = s => s.split('+').reduce((t, x) => t + Number(x), 0);
+const span = (lo, hi) => Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+const cross = (as, bs, op) => as.flatMap(a => bs.map(b => `${a}${op}${b}`));
+
+function sumPool(min, max) {
+  return cross(span(1, max - 1), span(1, max - 1), '+').filter(s => answer(s) >= min && answer(s) <= max);
+}
+const timesPool = (lo, hi) => cross(span(lo, hi), span(lo, hi), 'x');
+// Two ways to write one number, joined by _: a times sum and then an adding, taking away or other times sum.
+function equalPool(level) {
+  const times = timesPool(2, level === 14 ? 9 : 12);
+  const other = level === 14 ? cross(span(5, 89), span(2, 9), '+')
+    : level === 15 ? cross(span(20, 99), span(2, 9), 'm') : times;
+  const by = new Map();
+  for (const s of other) by.set(answer(s), [...(by.get(answer(s)) ?? []), s]);
+  return times.flatMap(a => (by.get(answer(a)) ?? [])
+    .filter(b => a !== b && a.split('x').sort().join() !== b.split('x').sort().join())
+    .map(b => `${a}_${b}`));
+}
+const valueOf = v => answer(v.split('_')[0]);
 
 // The values that make up this round, one per pair.
 function values(kind, level, n, rng, pick) {
   if (kind === 'shell') return { prefix: 'shell', list: pick(SHELLS, n, 'shell') };
-  if (kind === 'count') return { prefix: 'num', list: pick(NUMBERS.slice(0, level === 3 ? 6 : 10), n, 'num') };
+  if (kind === 'count') return { prefix: 'num', list: pick(NUMBERS.slice(0, level === 4 ? 6 : 10), n, 'num') };
   if (kind === 'word') return { prefix: 'read', list: pick(WORDS, n, 'read') };
+  if (kind === 'mean') return { prefix: 'read', list: pick(Object.keys(level > 8 ? HARD_MEANS : MEANS), n, 'read') };
   if (kind === 'case') {
     const list = [];
     const add = c => {
@@ -33,14 +67,15 @@ function values(kind, level, n, rng, pick) {
     shuffle(rng, LETTERS).forEach(add);
     return { prefix: 'let', list };
   }
-  const pool = sumPool(level === 9 ? 10 : 18);
+  const [prefix, pool] = kind === 'sum' ? ['sum', level <= 9 ? sumPool(3, 10) : sumPool(8, 18)]
+    : kind === 'times' ? ['mul', level <= 11 ? timesPool(2, 5) : timesPool(3, 9)] : ['eq', equalPool(level)];
   const seen = new Set(), list = [];
   const add = s => {
-    if (list.length < n && !seen.has(answer(s))) { seen.add(answer(s)); list.push(s); }
+    if (list.length < n && !seen.has(valueOf(s))) { seen.add(valueOf(s)); list.push(s); }
   };
-  pick(pool, n * 4, 'sum').forEach(add);
+  pick(pool, n * 4, prefix).forEach(add);
   shuffle(rng, pool).forEach(add);
-  return { prefix: 'sum', list };
+  return { prefix, list };
 }
 
 function faces(kind, v) {
@@ -48,12 +83,14 @@ function faces(kind, v) {
   if (kind === 'count') return [{ t: 'num', v }, { t: 'dots', v }];
   if (kind === 'case') return [{ t: 'text', v }, { t: 'text', v: v.toLowerCase() }];
   if (kind === 'word') return [{ t: 'pic', v }, { t: 'text', v }];
+  if (kind === 'mean') return [{ t: 'text', v }, { t: 'text', v: ALL_MEANS[v] }];
+  if (kind === 'equal') return v.split('_').map(s => ({ t: 'text', v: s }));
   return [{ t: 'text', v }, { t: 'num', v: String(answer(v)) }];
 }
 
 // Level 0 is for the youngest: two pairs, pictures only.
-const kindFor = level => level === 0 ? 'shell' : at(KINDS, level);
-const pairsFor = level => level === 0 ? 2 : at(PAIRS, level);
+const kindFor = level => level === 0 ? 'shell' : rung(KINDS, level);
+const pairsFor = level => level === 0 ? 2 : rung(PAIRS, level);
 
 function make(level, rng, pick) {
   const kind = kindFor(level);
@@ -85,21 +122,39 @@ function verify(puzzle, level) {
     if (two.map(c => `${c.face.t}=${c.face.v}`).sort().join() !== want) fail('the two cards do not match');
     if (puzzle.kind === 'case' && /^[IL]$/.test(v)) fail('confusable letter');
     if (puzzle.kind === 'word' && !WORDS.includes(v)) fail('unknown word');
-    if (puzzle.kind === 'sum') {
-      if (answers.has(answer(v))) fail('two sums share an answer');
-      answers.add(answer(v));
+    if (puzzle.kind === 'mean' && !ALL_MEANS[v]) fail('unknown word');
+    if (['sum', 'times', 'equal'].includes(puzzle.kind)) {
+      const n = valueOf(v);
+      if (!v.split('_').every(s => answer(s) === n)) fail('the two sums do not match');
+      if (answers.has(n)) fail('two sums share an answer');
+      answers.add(n);
     }
   }
   return true;
 }
 
 // Short enough to stay on two lines of Pim's bubble on a small phone.
+// First line of a board: what to tap and what winning is.
+export const goalLine = (kind, first = false) => (first ? ASK[kind][1] : `${FIND[kind]} Find every pair.`);
+const FIND = {
+  shell: 'Tap two matching shells.',
+  count: 'Tap a number and its dots.',
+  case: 'Tap a big and small letter.',
+  word: 'Tap a picture and its word.',
+  mean: 'Tap words that mean the same.',
+  sum: 'Tap a sum and its answer.',
+  times: 'Tap a times sum and its answer.',
+  equal: 'Tap two sums with the same answer.',
+};
 const ASK = {
   shell: ['Find two shells that match.', 'Tap two shells that match.'],
   count: ['Match each number to its dots.', 'Tap a number, then its dots.'],
   case: ['Match big and small letters.', 'Tap big A, then small a.'],
   word: ['Match each picture to its word.', 'Tap a picture, then its word.'],
+  mean: ['Match words that mean the same.', 'Tap big, then huge: they mean the same.'],
   sum: ['Match each sum to its answer.', 'Tap a sum, then its answer.'],
+  times: ['Match each times sum to its answer.', 'Tap a times sum, then its answer.'],
+  equal: ['Match sums with the same answer.', 'Tap two sums that make the same number.'],
 };
 // The lid of a closed shell, resting in the sand.
 const LID = '<svg class="art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
@@ -120,12 +175,12 @@ function dots(n) {
 function front({ t, v }) {
   if (t === 'pic') return draw(svg(v), 'shells-pic');
   if (t === 'dots') return draw(dots(v), 'shells-pic');
-  return h('span', { class: `shells-text${v.length > 2 ? ' is-long' : ''}` }, v);
+  return h('span', { class: `shells-text${v.length > 2 ? ' is-long' : ''}${v.length > 4 ? ' is-longer' : ''}` }, shown(v));
 }
 
 const spoken = ({ t, v }) => t === 'dots' ? `${v} dots`
   : t === 'pic' ? (v.startsWith('shell') ? `shell number ${v.slice(5)}` : `picture of a ${v}`)
-    : v.includes('+') ? v.replace('+', ' plus ')
+    : /^\d+[+xm]\d+$/.test(v) ? v.replace('+', ' plus ').replace('x', ' times ').replace('m', ' minus ')
       : /^[A-Z]$/.test(v) ? `big ${v}` : /^[a-z]$/.test(v) ? `small ${v}` : v;
 
 function mount(ctx, puzzle) {
@@ -266,7 +321,7 @@ function mount(ctx, puzzle) {
   ctx.stage.append(root);
   // A tighter gap keeps 72px shells for little hands on a full beach.
   fit(scope, board, { n: cards.length, gap: ctx.baby && cards.length > 12 ? 2 : 8, max: 260 });
-  ctx.tell(ASK[kind][ctx.first ? 1 : 0]);
+  ctx.tell(goalLine(kind, ctx.first));
   ctx.guide(hint);
   // The app moves focus to the stage between rounds; hand it on to a real control.
   scope.after(0, () => { if (document.activeElement === ctx.stage) els[0].focus({ preventScroll: true }); });
@@ -275,9 +330,9 @@ function mount(ctx, puzzle) {
 export default {
   id: 'shells',
   title: 'Shell Pairs',
-  top: 10,
+  top: TOP,
   place: 'Shell Beach',
-  skill: 'Remembering where things are, then matching shells, numbers, letters, words and sums as it gets harder.',
+  skill: 'Remembering where things are, then matching shells, numbers, letters, words, sums and times tables as it gets harder.',
   tip: 'Lay a few pairs of cards or socks face down and take turns finding two that go together.',
   make,
   verify,

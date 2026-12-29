@@ -13,8 +13,9 @@ export function gallery(app, scope) {
   async function load() {
     const [framed, going] = await Promise.all([app.gallery.pictures(app.who), app.gallery.unfinished(app.who)]);
     const rows = [
-      ...going.filter(w => allowed(app.catalog.page(w.pageId), app.prefs)).map(w => row(w, 'Painting', 'crayon', () => { app.audio.tap(); app.go(`page/${w.pageId}`); })),
-      ...framed.map(a => row(a, 'Framed', 'frame', () => look(a))),
+      // A page that already hangs has one entry; its framed picture leads back to the painting.
+      ...going.filter(w => allowed(app.catalog.page(w.pageId), app.prefs) && !framed.some(a => a.pageId === w.pageId)).map(w => row(w, 'Painting', 'crayon', () => { app.audio.tap(); app.go(`page/${w.pageId}`); })),
+      ...framed.map(a => row(a, 'Framed', 'frame', () => look(a, going.some(w => w.pageId === a.pageId) && allowed(app.catalog.page(a.pageId), app.prefs)))),
     ];
     wall.replaceChildren(...(rows.length ? rows : [h('div', { class: 'lost' }, pic('whale'), h('p', {}, 'Your pictures will hang here.'))]),
       button(scope, { class: 'btn wide' }, () => { app.audio.tap(); app.go('pick'); }, icon('pages'), 'Pick a page'));
@@ -22,7 +23,7 @@ export function gallery(app, scope) {
   const row = (a, label, art, act) => button(scope, { class: 'framed-row', 'aria-label': `${a.title}, ${label}` }, act,
     h('span', { class: 'framed' }, h('img', { src: a.thumb, alt: '', width: 320, height: 240 })), h('span', { class: 'card-name', 'aria-hidden': 'true' }, icon(art), label));
 
-  function look(a) {
+  function look(a, more) {
     app.audio.tap(); app.say(a.title);
     const view = h('canvas', { role: 'img', 'aria-label': a.title });
     sheet(scope, el, a.title, (sc, close) => {
@@ -42,7 +43,8 @@ export function gallery(app, scope) {
       }, pic('lock'), 'Grown-ups: hold'));
       const keep = keepButtons(sc, { png: a.png, title: a.title, save: () => download(a), tap: () => app.audio.tap(), say: app.say });
       return [h('div', { class: 'framed' }, view), h('div', { class: 'look-side' }, h('div', { class: 'keep' }, ...keep),
-        h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart), tools)];
+        h('div', { class: 'row' }, button(sc, { class: 'big', 'aria-label': 'Back to my pictures' }, () => { app.audio.tap(); close(); }, pic('back')), heart,
+          more && button(sc, { class: 'big', 'aria-label': 'Keep painting' }, () => { app.audio.tap(); close(); app.go(`page/${a.pageId}`); }, icon('crayon'))), tools)];
     }, { cls: 'look' });
   }
   return { el, title: 'My Pictures', ready: load };

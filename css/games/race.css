@@ -17,9 +17,13 @@
 .g-race .again { min-height: 44px; font-size: 16px; }
 
 .g-race .road { container-type: size; position: relative; flex: 1; min-height: 0; overflow: hidden;
-  width: min(100%, calc(var(--lanes) * 110px + 28px)); background: var(--a-stone); border: 8px solid var(--a-moss);
+  width: min(100%, calc(var(--lanes) * max(110px, 22vh) + 28px)); background: var(--a-stone); border: 8px solid var(--a-moss);
   border-block: 0; border-radius: 10px; }
-.g-race .belt, .g-race .me, .g-race .kerb { --row: 22cqh; }
+.g-race .belt, .g-race .me, .g-race .kerb, .g-race .lamps { --row: 22cqh; }
+/* A wide screen shows a little more road, so the next row of gates is in view. */
+@media (orientation: landscape) and (min-height: 501px) {
+  .g-race .belt, .g-race .me, .g-race .kerb, .g-race .lamps { --row: 18cqh; }
+}
 .g-race.map .belt, .g-race.map .me, .g-race.map .kerb { --row: calc(100cqh / (var(--len) + 2.2)); }
 .g-race .belt { position: absolute; inset: 0 12px; transform: translateY(calc(var(--t) * var(--row))); transition: transform var(--beat) linear; }
 .g-race.map .belt { transform: none; }
@@ -66,9 +70,8 @@
 .g-race.map .me { transform: translate(calc(var(--lane) * 100%), calc(var(--t) * var(--row) * -1)); transition-duration: 450ms; }
 .g-race .me .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
 .g-race .me svg { display: block; width: 100%; height: 100%; }
-.g-race .me.slow .pic { opacity: 0.55; }
 
-.g-race .lamps { position: absolute; z-index: 1; top: 4px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px;
+.g-race .lamps { position: absolute; z-index: 1; bottom: calc(var(--row) + 8px); left: 50%; transform: translateX(-50%); display: flex; gap: 6px;
   padding: 4px 8px; border-radius: 12px; background: var(--c-ink); pointer-events: none; transition: opacity 600ms ease-out 900ms; }
 .g-race .lamps i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--a-foam); }
 .g-race .lamps i:nth-child(1).on { background: var(--a-red); }
@@ -97,3 +100,22 @@
   .g-race .belt, .g-race .me, .g-race .kerb::before, .g-race .grid .pic { transition: none; }
   .g-race.won .cheer { animation: race-fresh 150ms ease-out; }
 }
+
+.g-race .me .react { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: g-race-react 800ms var(--ease-out) both; }
+.g-race .me .react .pic, .g-race .me .react .art { display: block; width: 100%; height: 100%; }
+@keyframes g-race-react { from { opacity: 0; transform: translateY(20%); } 30%, 70% { opacity: 1; } to { opacity: 0; transform: translateY(-20%); } }
+.g-race .me > .pic { transition: transform 700ms var(--ease-in), opacity 700ms var(--ease-in); }
+.g-race .road.leave .me > .pic { transform: translateY(-120%); }
+.g-race.map .road.leave .me > .pic { transform: none; }
+
+/* The plan drawn on the track: where to tap next, the lanes chosen, and the ones already driven. */
+.g-race.map .line.next { background: var(--c-shade); }
+.g-race.map .cell.planned { outline: 5px solid var(--c-ink); outline-offset: -1px; border-radius: 10px; }
+.g-race.map .cell.passed { outline-color: var(--a-leaf); }
+@media (prefers-reduced-motion: reduce) {
+  .g-race .me .react { animation-name: g-race-fade; }
+  .g-race .road.leave .me > .pic { transform: none; }
+}
+.calm .g-race .me .react { animation-name: g-race-fade; }
+.calm .g-race .road.leave .me > .pic { transform: none; }
+@keyframes g-race-fade { from, to { opacity: 0; } 30%, 70% { opacity: 1; } }

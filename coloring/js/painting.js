@@ -6,6 +6,7 @@ import { BRUSHES, ERASER, FIRST, MORE, PATTERNS, PATTERN_SAY, SIZES, patternSamp
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
 import { swapOf } from './draw.js';
+import { driveCard, drives } from './drive.js';
 import { exampleColours } from './example.js';
 import { artFrom } from './photo.js';
 import { keyFor, MOST, SIGN, signLayer } from './signs.js';
@@ -535,10 +536,12 @@ export function painting(app, scope, page) {
         keep.append(...keepButtons(sc, { png, title: page.title, save: () => download({ title: page.title, png }), tap: () => audio.tap(), say: app.say }));
       }, 'image/png');
       const note = !kept && h('p', { class: 'unkept' }, LINES.unkept);
-      const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, note, h('div', { class: 'foot' }, ...kids), keep)];
+      const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, note, road, h('div', { class: 'foot' }, ...kids), keep)];
+      // A car or bike drives off instead of the whale coming by.
+      const road = kept && drives(page.id) && driveCard(page.id, shot, sc);
       if (!calm) return side(next);
-      const whale = h('div', { class: 'swim' }, pic('whale'));
-      sc.after(CALM, () => { whale.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
+      const whale = road ? null : h('div', { class: 'swim' }, pic('whale'));
+      sc.after(CALM, () => { whale?.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
       return side(whale, next);
     }, { cls: 'finale', leave: stir });
   }

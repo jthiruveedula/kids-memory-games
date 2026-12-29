@@ -1,9 +1,11 @@
 // Switching players, and the grown-ups' form for adding or changing one.
-import { button, h, pic } from '../engine/dom.js';
-import { bandOf } from '../engine/keeper.js';
+import { button, draw, h, hold, pic } from '../engine/dom.js';
+import { bandOf, isBaby } from '../engine/keeper.js';
 import { AVATARS } from '../engine/store.js';
 import { agePicker, HOW_OLD } from '../ages.js';
 import { resting } from '../rest.js';
+import { built } from '../island-pieces.js';
+import { homeScene, skyOf } from '../scenes.js';
 
 const SIZES = [['two', '2', 'years'], ['three', '3', 'years'], ['little', 'Little', '4 to 5'], ['middle', 'Middle', '6 to 7'], ['big', 'Big', '8 to 10'], ['teen', 'Teen', '11 to 15']];
 const today = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
@@ -73,9 +75,13 @@ export function who(view, scope, app) {
   app.title('Who is playing');
   const body = h('section', { class: 'who' });
   const title = h('h1', { tabindex: '-1' });
-  const show = (text, ...kids) => { title.textContent = text; body.replaceChildren(...kids); title.focus({ preventScroll: true }); audio.say(text); };
+  const show = (text, ...kids) => { view.classList[text === 'Who is playing?' ? 'add' : 'remove']('who-home'); title.textContent = text; body.replaceChildren(...kids); title.focus({ preventScroll: true }); audio.say(text); };
   const home = () => { audio.good(); app.go('#/'); };
-  const quiet = (text, fn) => button(scope, { class: 'btn quiet' }, () => { audio.tap(); fn(); }, text);
+  // Under four, a new player or a new age takes a held button: a stray tap changes nothing.
+  const grown = (props, fn, ...kids) => {
+    const run = () => { audio.tap(); fn(); };
+    return isBaby(store.state.size) ? hold(scope, props, 1200, run, ...kids) : button(scope, props, run, ...kids);
+  };
 
   const age = (onPick, current) => show(HOW_OLD, agePicker(scope, onPick, current));
   const animal = () => show('Pick your animal', h('div', { class: 'row players' },
@@ -89,13 +95,18 @@ export function who(view, scope, app) {
   // Enough for one sitting stays enough: a new player or a new age is not a way round it.
   const free = !resting(store.current, Date.now(), store.settings);
   const room = store.profiles.length < MOST && AVATARS.some(a => !store.profiles.some(p => p.avatar === a));
+  // The same sea and island as the start page, under the faces.
+  const now = new Date(), sky = skyOf(now);
+  view.classList.add(`sky-${sky.time}`);
+  const sea = draw(homeScene(sky, { eye: 2, pieces: built(store.state), ride: store.profile.ride }), 'home-scene');
+
   show('Who is playing?',
     h('div', { class: 'row players' },
       store.profiles.map(p => button(scope, { class: 'player', 'aria-pressed': String(p.id === id) }, () => {
         if (p.id !== id) store.select(p.id);
         home();
       }, pic(p.avatar), h('span', { class: 'player-name' }, p.name))),
-      free && room && button(scope, { class: 'player new-player', 'aria-label': 'New player' }, () => { audio.tap(); animal(); }, h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'player-name' }, 'New'))),
-    free && !born ? quiet('Change my age', () => age(size => { store.edit({ size }); home(); }, store.state.size)) : '');
-  view.append(h('header', { class: 'topbar' }, app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')), title), body);
+      free && room && grown({ class: 'player new-player', 'aria-label': 'New player', 'aria-description': isBaby(store.state.size) && 'Grown-ups: hold' }, animal, h('span', { class: 'plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'player-name' }, 'New'))),
+    free && !born ? grown({ class: 'btn quiet', 'aria-label': 'Change my age', 'aria-description': isBaby(store.state.size) && 'Grown-ups: hold' }, () => age(size => { store.edit({ size }); home(); }, store.state.size), 'Change my age') : '');
+  view.append(h('header', { class: 'topbar' }, app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')), title), body, sea);
 }

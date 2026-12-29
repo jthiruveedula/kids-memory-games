@@ -18,3 +18,5 @@
   .g-flag:is(.mode-rule, .mode-mend):not(.won) .yard { grid-column: 2; }
   .g-flag:is(.mode-rule, .mode-mend):not(.won) .choices { grid-column: 1 / -1; }
 }
+/* The youngest get a big Watch again button on short screens too. */
+.g-flag.fl-little .pip-host { min-height: 72px; }
