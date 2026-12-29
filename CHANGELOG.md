@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.3](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.2...v2.8.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* save during nonstop painting and be honest when a picture is not kept ([3f7a8a4](https://github.com/jthiruveedula/kids-memory-games/commit/3f7a8a4c6b827f5fbf5eb06094d220c5074e27d0))
+* save during nonstop painting and be honest when a picture is not kept ([15bb72a](https://github.com/jthiruveedula/kids-memory-games/commit/15bb72a2dec89e91ee88e8fe13a27f5bf0ad2b2a))
+
 ## [2.8.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.1...v2.8.2) (2026-12-28)
 
 
