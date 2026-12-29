@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.8.4](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.3...v2.8.4) (2026-12-29)
+
+
+### Bug Fixes
+
+* start the games even when a save is damaged ([493d1a6](https://github.com/jthiruveedula/kids-memory-games/commit/493d1a669c487d8113a63f76ea32ba16430c0bf2))
+* start the games even when a save is damaged ([9e26ec0](https://github.com/jthiruveedula/kids-memory-games/commit/9e26ec0448e9e2871f03875d0bb58a66eb4c6c4c))
+
 ## [2.8.3](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.2...v2.8.3) (2026-12-29)
 
 
