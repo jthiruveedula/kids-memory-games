@@ -5,10 +5,10 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const TOP = ['index.html', 'sw.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', 'css', 'js', 'images/home', 'coloring'];
+const TOP = ['index.html', 'sw.js', 'manifest.webmanifest', 'css', 'js', 'images/home', 'images/icons', 'coloring'];
 
 // Published, but never needed offline: the sharing picture and the large install icon.
-export const ONLINE_ONLY = ['images/home/share.jpg', 'icon-512.png'];
+export const ONLINE_ONLY = ['images/home/share.jpg', 'images/icons/icon-512.png'];
 
 const walk = path => (statSync(path).isDirectory()
   ? readdirSync(path).filter(n => !n.startsWith('.')).flatMap(n => walk(join(path, n)))

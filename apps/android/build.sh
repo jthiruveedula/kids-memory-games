@@ -31,7 +31,7 @@ mv "$page.new" "$page"
 
 cp -R "$here/res/." "$work/res/"
 mkdir -p "$work/res/drawable-nodpi"
-cp "$root/icon-512.png" "$work/res/drawable-nodpi/site_icon.png"
+cp "$root/images/icons/icon-512.png" "$work/res/drawable-nodpi/site_icon.png"
 
 # Only DEBUG=1, so that a DEBUG left in the shell for something else cannot open a build up.
 debug=
