@@ -24,7 +24,7 @@ test('the real colouring part is copied with what it reaches and nothing else', 
   const out = temp(t);
   const files = copyColouring(out);
   for (const f of ['coloring/index.html', 'coloring/js/app.js', 'js/engine/dom.js', 'js/art.js', 'js/gate.js',
-    'css/tokens.css', 'icon.svg', 'icon-180.png', 'icon-512.png', 'coloring/pages/lion/mask.png']) {
+    'css/tokens.css', 'images/icons/icon.svg', 'images/icons/icon-180.png', 'images/icons/icon-512.png', 'coloring/pages/lion/mask.png']) {
     assert.ok(files.includes(f) && existsSync(join(out, f)), f);
   }
   for (const f of files) assert.ok(!/(^|\/)(refs|tests)\/|sw\.js$|^index\.html$|^js\/(games|main)|page\.json$/.test(f), f);

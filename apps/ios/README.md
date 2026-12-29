@@ -41,7 +41,7 @@ Do not change that address: saved pictures and settings belong to it.
     node --test apps/ios/tests/bridge.test.mjs
 
 `tools/check.swift` runs the site handler and the bridge in a Mac web view (commands at the top of the file).
-`tools/make-icon.swift` redraws the app icon from `icon.svg`.
+`tools/make-icon.swift` redraws the app icon from `images/icons/icon.svg`.
 
 To compile without signing:
 

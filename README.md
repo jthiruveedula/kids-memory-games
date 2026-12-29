@@ -69,5 +69,5 @@ GitHub Pages only serves files, so there is no server. The part that would norma
 - **Offline** (`sw.js`): after the first visit the games work without a connection. Place pictures are kept once seen,
   and the grown-ups' page says so if a device could not save them.
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full contract between the parts, and [SECURITY.md](SECURITY.md)
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has the full contract between the parts, and [SECURITY.md](.github/SECURITY.md)
 covers privacy and security.
