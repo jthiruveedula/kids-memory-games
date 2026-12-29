@@ -1,5 +1,6 @@
 // Storage. Lives entirely in this browser: there is no server and nothing is sent anywhere.
-import { apply, bandOf, blank, compact, DAY, fold, START } from './keeper.js';
+import { apply, bandOf, blank, compact, DAY, fold, START, TOP_LEVEL } from './keeper.js';
+import { cleanRide } from '../vehicle.js';
 
 const ROOT = 'oona:v1';
 const AVATARS = ['cat', 'frog', 'duck', 'snail', 'crab', 'fish', 'moth', 'puffin'];
@@ -29,7 +30,7 @@ export function cleanRecord(raw) {
   let earned = 0;
   for (const [id, g] of entries(raw.snap.games)) {
     snap.games[id] = { rounds: num(g?.rounds, 0, 1e7, 0), trips: num(g?.trips, 0, 1e6, 0), last: num(g?.last, 0, now, 0),
-      ...(g?.at ? { at: Math.round(num(g.at, 0, 10, 0)) } : {}) };
+      ...(g?.at ? { at: Math.round(num(g.at, 0, TOP_LEVEL, 0)) } : {}) };
     earned += Math.max(num(g?.clean, 0, 1e7, 0), snap.games[id].trips * 3);
   }
   // Saves from before shells were counted start with what their finished rounds were worth.
@@ -42,12 +43,14 @@ export function cleanRecord(raw) {
       (e.k === 'trip' && SAFE.test(e.g)) ||
       (e.k === 'step' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
-  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok, ...(e.aided ? { aided: 1 } : {}) } : e.k === 'step' ? { k: 'step', t: num(e.t, 0, now, 0), g: e.g, v: Math.round(num(e.v, 0, 10, 0)) } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
+  ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok, ...(e.aided ? { aided: 1 } : {}) } : e.k === 'step' ? { k: 'step', t: num(e.t, 0, now, 0), g: e.g, v: Math.round(num(e.v, 0, TOP_LEVEL, 0)) } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
     // The age group follows the birthdate, unless a grown-up has fixed it.
     ...(bandOf(raw.born) ? { born: raw.born } : {}), ...(raw.fixed === true ? { fixed: true } : {}),
+    // Only a child who has been to the garage has a ride of their own.
+    ...(isObj(raw.ride) ? { ride: cleanRide(raw.ride) } : {}),
     snap, journal,
   };
 }
@@ -140,8 +143,8 @@ export class Store {
     this.#saveIndex();
   }
 
-  get profiles() { return [...this.#records].filter(([id]) => id !== this.#gone).map(([id, r]) => ({ id, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed })); }
-  get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed }; }
+  get profiles() { return [...this.#records].filter(([id]) => id !== this.#gone).map(([id, r]) => ({ id, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed, ride: cleanRide(r.ride), chosen: Boolean(r.ride) })); }
+  get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed, ride: cleanRide(r.ride), chosen: Boolean(r.ride) }; }
   get state() {
     const id = this.current;
     if (!this.#states.has(id)) { const r = this.#records.get(id); this.#states.set(id, fold(r.snap, r.journal)); }
@@ -165,12 +168,21 @@ export class Store {
     // The stand-in made so play could start at once is taken over by the first child a grown-up adds.
     const [only, ...others] = this.profiles;
     if (!only || others.length || rec.name === 'Explorer' || !unplayed(this.#records.get(only.id))) return this.#put(rec);
-    this.#records.set(only.id, rec);
+    const { ride } = this.#records.get(only.id);
+    this.#records.set(only.id, { ...rec, ...(ride ? { ride } : {}) });
     this.#states.delete(only.id);
     this.current = only.id;
     this.#saveRecord(only.id);
     this.#saveIndex();
     return only.id;
+  }
+  // Keeps the ride this child built in the garage.
+  setRide(ride) {
+    this.refresh();
+    const rec = this.#records.get(this.current);
+    if (!rec) return;
+    this.#records.set(this.current, { ...rec, ride: cleanRide(ride) });
+    this.#saveRecord(this.current);
   }
   // Changes the current child's name, picture or age. The age decides which rounds come next;
   // pictures found, days played and what is remembered all stay.
@@ -183,7 +195,7 @@ export class Store {
     fixed ??= rec.fixed ?? false;
     if (!fixed) size = bandOf(born) ?? size;
     if (size) snap.size = size;
-    const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, born, fixed, snap, journal: [] });
+    const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, born, fixed, ride: rec.ride, snap, journal: [] });
     if (!next) return;
     this.#records.set(this.current, next);
     this.#states.delete(this.current);

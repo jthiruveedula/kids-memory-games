@@ -290,6 +290,8 @@ export function trip(view, scope, app, game, stop = null) {
     });
     const ctx = {
       stage, scope: sc, level, rng, audio, first, baby,
+      // The child's own car or bike, for games that draw one.
+      ride: store.profile.ride,
       tell,
       // Every tap gets an answer, even one made while something is still moving.
       busy(el) {

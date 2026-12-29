@@ -193,9 +193,25 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 ## Level and practice rules: `js/engine/keeper.js`
 - `SPAN` gives each age the range its games start in. Ages 2 and 3, and games marked `free`, stay in that range.
 - From age 4 a game climbs. Rounds rise inside a set (`riseOf`), and each finished set begins one level higher next time
-  (`baseOf`), up to four levels past the age's own range (`reachOf`). Only finishing counts: mistakes and hints are never
+  (`baseOf`), up to four levels past the age's own range (`reachOf`). Levels normally end at 10; a game with `top: 16`
+  goes on to 16 for ages 12 and up. Only finishing counts: mistakes and hints are never
   written down, and a level never drops by itself. After a set the child picks "Keep going", "Easier ones" or another place.
 - Practice items return after 1, 3, 7 and 16 days, counted as due 10 hours early so that "tomorrow" means next morning.
+
+## The child's ride: `js/vehicle.js`
+- A ride is plain data `{ kind, body, colour, wheels, flag }`. `cleanRide(raw)` rebuilds every field, so anything read from storage or a
+  backup code is safe. The store keeps it per child: `store.profile.ride` always holds a full ride, `store.profile.chosen` says whether the
+  child picked it, and `store.setRide(ride)` saves it.
+- `rideArt(ride, { view: 'side' | 'top' })` returns an SVG group in a box of 100 by 60 (side, facing right, tyres on y = 60) or 60 by 90
+  (top, facing up). `rideSvg` wraps it in its own `<svg>`. Each side wheel is a `.ride-wheel` group.
+- Games read it from `ctx.ride`. The ride never changes a puzzle: `make` and `verify` do not see it.
+
+## Goal card: `ctx.goal`
+- `ctx.goal([svg, svg, ...])` shows what to do as one to four pictures, without words. Optional: call it as `ctx.goal?.(...)` during `mount`.
+
+## Island pieces: `js/island-pieces.js`
+- `pieceFor(gameId)` returns `{ kind, slot, svg }`, the thing that game adds to the island. Every game has one.
+- `built(state)` lists the ids of games played to the end at least once. Nothing is ever taken away.
 
 ## Publishing: `scripts/site.mjs`
 Copies only the site's own files, and gives `sw.js` a hash for every file and a version made from their contents.

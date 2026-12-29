@@ -6,6 +6,8 @@ import { shuffle } from './random.js';
 
 export const DAY = 86400000;
 export const MAX_LEVEL = 10;
+// A few puzzles go further, for the oldest: such a game says so with `top`.
+export const TOP_LEVEL = 16;
 // Ages 2, 3, 4 to 5, 6 to 7, 8 to 10, 11 to 15.
 export const START = { two: 0, three: 0, little: 1, middle: 3, big: 5, teen: 7 };
 
@@ -28,7 +30,7 @@ export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
 // Games gentle enough for ages 2 and 3; SPAN says how far they go. Mixing colours waits until 4.
 export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
   'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push',
-  'jam', 'road', 'race', 'bikes', 'parade', 'garage', 'fix']);
+  'jam', 'road', 'race', 'bikes', 'parade', 'garage', 'fix', 'drive']);
 const gentle = (size, id) => isBaby(size) && TODDLER.has(id);
 const BOX_DAYS = [0, 1, 3, 7, 16]; // Leitner boxes
 const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to the minute
@@ -55,10 +57,11 @@ export const gameOf = (state, id) => state.games[id] ?? FRESH;
 // Past the start, a game climbs: each finished set begins one level higher, up to a reach beyond the age's own span.
 // Finishing is all that counts. It never drops by itself; only the child asks for easier ones.
 const REACH = 4;
+const TEEN_REACH = TOP_LEVEL - MAX_LEVEL;
 export const climbs = (size, game) => !game.free && size !== 'two' && size !== 'three';
 export function reachOf(size, game) {
   const hi = spanOf(size, game)[1];
-  return climbs(size, game) ? Math.min(MAX_LEVEL, game.top ?? MAX_LEVEL, (SPAN[size] ?? SPAN.little)[1] + REACH) : hi;
+  return climbs(size, game) ? Math.min(game.top ?? MAX_LEVEL, (SPAN[size] ?? SPAN.little)[1] + (size === 'teen' ? TEEN_REACH : REACH)) : hi;
 }
 // The level a child's next set of this game begins at.
 export function baseOf(state, game) {

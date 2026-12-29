@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { apply, baseOf, blank, climbs, reachOf, riseOf, SPAN, spanOf } from '../js/engine/keeper.js';
+import { apply, baseOf, blank, climbs, reachOf, riseOf, SPAN, spanOf, TOP_LEVEL } from '../js/engine/keeper.js';
 import { cleanRecord } from '../js/engine/store.js';
 import { GAMES, PLAYS } from '../js/games/index.js';
 
@@ -40,5 +40,5 @@ test('a saved level survives a reload, and a damaged one is brought into range',
   const again = cleanRecord(JSON.parse(JSON.stringify({ name: 'A', avatar: 'fox', snap, journal: [{ k: 'step', t: 2, g: game.id, v: 99 }] })));
   assert.equal(again.snap.games[game.id].at, 5);
   assert.equal(again.journal.length, 1);
-  assert.ok(again.journal[0].v >= 0 && again.journal[0].v <= 10);
+  assert.ok(again.journal[0].v >= 0 && again.journal[0].v <= TOP_LEVEL);
 });
