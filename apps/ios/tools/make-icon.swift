@@ -1,8 +1,8 @@
-// Draws the app icon from the site's icon.svg: square (iOS rounds it) and without see-through parts.
+// Draws the app icon from the site's images/icons/icon.svg: square (iOS rounds it) and without see-through parts.
 // Run from the repo root: swift apps/ios/tools/make-icon.swift
 import AppKit
 
-let svg = try String(contentsOfFile: "icon.svg", encoding: .utf8).replacingOccurrences(of: #" clip-path="url(#c)""#, with: "")
+let svg = try String(contentsOfFile: "images/icons/icon.svg", encoding: .utf8).replacingOccurrences(of: #" clip-path="url(#c)""#, with: "")
 let image = NSImage(data: Data(svg.utf8))!
 let side = 1024
 let canvas = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,

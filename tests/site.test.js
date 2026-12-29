@@ -1,4 +1,4 @@
-// Guards the promises made in SECURITY.md.
+// Guards the promises made in .github/SECURITY.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
