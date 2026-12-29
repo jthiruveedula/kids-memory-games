@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.9.0...v2.10.0) (2026-12-29)
+
+
+### Features
+
+* add a ride garage, Drive Home, a growing island, expert levels and a bike shop ([#36](https://github.com/jthiruveedula/kids-memory-games/issues/36)) ([773da2a](https://github.com/jthiruveedula/kids-memory-games/commit/773da2acc87f8cee92d3cc11cfb5b4941e99c683))
+
 ## [2.9.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.8.4...v2.9.0) (2026-12-29)
 
 
