@@ -20,7 +20,8 @@ export function book(view, scope, app) {
   const note = h('p', { class: 'note', role: 'status' });
   const read = button(scope, { class: 'btn' }, () => {
     const { sound, voice } = store.settings;
-    note.textContent = sound && voice && globalThis.speechSynthesis ? '' : 'Reading aloud is off. A grown-up can turn it on.';
+    note.textContent = !sound ? 'Sound is off. A grown-up can turn it on.'
+      : voice && globalThis.speechSynthesis ? '' : 'Reading aloud is off. A grown-up can turn it on.';
     audio.say(words);
   }, 'Read to me');
 

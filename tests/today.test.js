@@ -118,3 +118,18 @@ test('finishing a stop does not swap the story\'s stops, even after a reload', a
     assert.deepEqual([...m.keys()].filter(k => k.includes(who)), [`whale:stops:${who}:10`], 'yesterday is cleared');
   }
 });
+
+test('a browser that blocks storage still gets a day to play', async () => {
+  const { chapterOf, beats, beat, todaysStops } = await import('../js/today.js');
+  const { blank } = await import('../js/engine/keeper.js');
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    assert.equal(chapterOf('no-disk', 9), 0);
+    beats('no-disk', 9);
+    beat('no-disk', 9, 0);
+    assert.ok(todaysStops('no-disk', 9, 0, blank('little'), GAMES, PLAYS).length > 0);
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete globalThis.localStorage;
+  }
+});

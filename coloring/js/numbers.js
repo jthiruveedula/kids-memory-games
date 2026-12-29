@@ -235,10 +235,10 @@ export function numbers(app, scope, page) {
   }
   let closeSheet = null;
   function frameUp(made, kept) {
-    audio.win();
-    say(LINES.framed);
+    if (kept) audio.win();
+    say(kept ? LINES.framed : LINES.unkept);
     const shown = performance.now();
-    closeSheet = sheet(scope, el, 'Your picture is in a frame', (sc, close) => {
+    closeSheet = sheet(scope, el, kept ? 'Your picture is in a frame' : LINES.unkept, (sc, close) => {
       // A finger still tapping the last spaces must not leave the frame unseen.
       const go = to => () => { if (performance.now() - shown < 900) return; audio.tap(); close(); app.go(to()); };
       const keep = h('div', { class: 'keep' });
@@ -249,7 +249,7 @@ export function numbers(app, scope, page) {
       const next = h('div', { class: 'after' },
         button(sc, { class: 'card' }, go(() => `page/${another()}`), icon('dice', 'thumb'), h('span', { class: 'card-name' }, 'Another one')),
         button(sc, { class: 'card' }, go(() => (kept ? 'gallery' : 'pick')), icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
-      return [h('div', { class: 'framed' }, made), h('div', { class: 'side' }, h('div', { class: 'foot' }, next), keep)];
+      return [h('div', { class: 'framed' }, made), h('div', { class: 'side' }, !kept && h('p', { class: 'unkept' }, LINES.unkept), h('div', { class: 'foot' }, next), keep)];
     }, { cls: 'finale' });
   }
 

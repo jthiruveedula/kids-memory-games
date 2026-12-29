@@ -75,3 +75,22 @@ test('the end-of-round praise is drawn above the game it covers', () => {
   const layer = name => Number(css.match(new RegExp(`\\.stage-wrap > \\.${name} \\{ z-index: (\\d+); \\}`))?.[1]);
   assert.ok(layer('cheer') > layer('stage'));
 });
+
+test('a picture is saved while a child paints on, hung once, and never called framed when it was not kept', () => {
+  const painting = read('coloring/js/painting.js');
+  assert.match(painting, /unsaved \+ 8000 - now/);
+  assert.match(painting, /if \(finishing \|\| el\.querySelector\('\.veil'\)\) return;/);
+  for (const f of ['painting', 'numbers']) assert.match(read(`coloring/js/${f}.js`), /say\(kept \? LINES\.framed : LINES\.unkept\)/);
+  for (const f of ['painting', 'numbers']) assert.match(read(`coloring/js/${f}.js`), /class: 'unkept' \}, LINES\.unkept/, 'shown as well as spoken');
+});
+
+test('the read-aloud note names what is really off', () => {
+  assert.match(read('js/views/book.js'), /Sound is off\. A grown-up can turn it on\./);
+});
+
+test('the name on the colouring desk never covers the faces', () => {
+  const css = read('coloring/studio.css');
+  assert.match(css, /@media \(min-width: 600px\) \{\s*\.studio \.faces \{ justify-content: flex-start; \}/);
+  assert.match(css, /\.studio:has\(\.faces\) h1 \{ width: 1px; height: 1px;/);
+  assert.match(css, /@media \(max-width: 374px\) \{[^@]*\.studio \.face \{ width: 48px; height: 48px; \}/);
+});

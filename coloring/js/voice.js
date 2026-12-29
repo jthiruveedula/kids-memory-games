@@ -18,6 +18,7 @@ export const LINES = {
   ask: 'Shall we put it in a frame, or keep painting?',
   framed: 'Your picture is in its frame. It lives in My Pictures now.',
   wash: 'Wash the page? Your picture goes on your wall first.',
+  unkept: 'This picture could not be kept here. Save it or share it now.',
   washed: 'A clean page! Your picture is in My Pictures.',
   kept: 'Your picture is staying right here.',
   tired: 'That colour is all mixed up already. Pick a new one!',
