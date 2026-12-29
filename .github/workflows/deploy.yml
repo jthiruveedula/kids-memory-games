@@ -75,5 +75,27 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+    outputs:
+      pr: ${{ steps.release.outputs.pr }}
     steps:
-      - uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+
+  # GitHub starts no checks for a pull request that a workflow opened or updated, so the required
+  # ones are started here, on the release branch. Only the test job runs there: deploy needs main.
+  release-checks:
+    needs: release
+    if: needs.release.outputs.pr
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the required checks on the release pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ fromJSON(needs.release.outputs.pr).headBranchName }}
+        run: |
+          gh workflow run deploy.yml --ref "$BRANCH"
+          gh workflow run codeql.yml --ref "$BRANCH"
