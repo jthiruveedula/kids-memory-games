@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { BACKGROUND, STEP, nearest } from '../coloring/js/mask.js';
+import { BACKGROUND, STEP, findParts, nearest } from '../coloring/js/mask.js';
 import { Easel, allowed, neighbours, readingOrder } from '../coloring/js/paint.js';
 import { BRUSHES } from '../coloring/js/brushes.js';
 import { History, TILE, Tiles, pack, pacer, unpack } from '../coloring/js/undo.js';
@@ -302,6 +302,19 @@ test('nothing judges a picture, counts it or locks it', () => {
     words.push(...(f.endsWith('.html') ? [text.replace(/<[^>]+>/g, ' ')] : text.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g) ?? []));
   }
   for (const w of words) assert.doesNotMatch(w, banned);
+});
+
+test('colour reaches under a thick line from both sides, so no white strip is left', () => {
+  // A box with a thick wall down its middle; the paper outside it is the background.
+  const w = 300, h = 200, ink = new Uint8Array(w * h);
+  for (let y = 20; y < 180; y++) {
+    if (y < 26 || y >= 174) ink.fill(1, y * w + 20, y * w + 280);
+    else for (const [a, b] of [[20, 26], [130, 170], [274, 280]]) ink.fill(1, y * w + a, y * w + b);
+  }
+  const { map } = findParts(ink, w, h);
+  assert.equal(new Set(map).size, 3);
+  assert.ok(map.every(Boolean), 'every pixel belongs to a place');
+  assert.notEqual(map[100 * w + 131], map[100 * w + 168], 'each side keeps its own colour');
 });
 
 test('every page says which mask shape it uses and leaves room for later parts', () => {
@@ -751,11 +764,11 @@ test('a number picture opens by its address, and only easy ones for the youngest
 test('a numeral stands wholly inside its space, and grows with it', () => {
   for (const id of pixelIds('C')) {
     const { cols, at, list } = regions(pixelPage(id).picture);
-    list.forEach(({ spot }, n) => {
+    list.forEach(({ spots }, n) => spots.forEach((spot) => {
       for (let y = spot.y - spot.s / 2; y < spot.y + spot.s / 2; y++) {
         for (let x = spot.x - spot.s / 2; x < spot.x + spot.s / 2; x++) assert.equal(at[y * cols + x], n, `${id} space ${n}`);
       }
-    });
+    }));
   }
   assert.ok(numeralSize(12, 2) > 12, 'a roomy space takes a numeral bigger than a square');
   assert.ok(numeralSize(12, 1, 2) * 1.2 <= 12, 'two digits stay inside one square');

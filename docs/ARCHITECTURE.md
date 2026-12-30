@@ -159,7 +159,8 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Tools: A has Fill, Crayon, Stamp and Eraser. B and C have Fill (flat or a pattern), a brush (crayon, marker, watercolour, pencil, spray
   or neon, three widths) that also holds the stamps, More brushes, Eraser and colour mixing. `stamps.js` draws each stamp; for A every
   tap of Stamp brings the next of `EASY`.
-- Colour by number (`numbers.js`, `pixels.js`): 19 pixel pictures, each a grid of paint numbers. A has the 8 easy ones, B and C all
+- Colour by number (`numbers.js`, `pixels.js`): 19 pixel pictures, each a grid of paint numbers. A picture's `back` is
+  the paint for its blank squares, holes included, so only the outline cannot be coloured. A has the 8 easy ones, B and C all
   19. Pick a numbered pot and fill the matching spaces; there is a hint, zoom, and arrow keys with Enter. Page ids start
   `pixel-`, and the shelf is `numbers`, also a way in from the start screen. Unfinished work is kept as the list of filled cells.
 - Styles: `coloring.css`, then `now.css` (this time of year), `share.css`, `studio.css`, `numbers.css` and `notebook.css`, the squared

@@ -1,10 +1,10 @@
 // Colour-by-number pixel pictures. Pure data and helpers: nothing here touches the DOM at import.
-// In rows, a digit is a paint number, '#' is a fixed dark outline and '.' is background.
+// In rows, a digit is a paint number, '#' is a fixed dark outline and '.' is background, coloured with paint `back`.
 
 export const PIXELS = [
   {
     id: 'pixel-car', title: 'Little car', say: 'A little red car, ready to go.', easy: true,
-    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#fdd835', name: 'yellow' }],
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#fdd835', name: 'yellow' }], back: 2,
     rows: [
       '....######....',
       '...#111111#...',
@@ -21,7 +21,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-rocket', title: 'Rocket', say: 'A rocket zooming up to the sky.', easy: true,
-    paints: [{ hex: '#81d4fa', name: 'sky blue' }, { hex: '#e53935', name: 'red' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#fb8c00', name: 'orange' }],
+    paints: [{ hex: '#81d4fa', name: 'sky blue' }, { hex: '#e53935', name: 'red' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#5e35b1', name: 'purple' }], back: 5,
     rows: [
       '.....##.....',
       '....#22#....',
@@ -43,7 +43,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-whale', title: 'Whale', say: 'A big blue whale blowing water.', easy: true,
-    paints: [{ hex: '#1e88e5', name: 'blue' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#8e24aa', name: 'purple' }],
+    paints: [{ hex: '#1e88e5', name: 'blue' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#8e24aa', name: 'purple' }], back: 2,
     rows: [
       '...##.##......',
       '..#33#33#.....',
@@ -63,7 +63,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-icecream', title: 'Ice cream', say: 'Two scoops and a cherry on top.', easy: true,
-    paints: [{ hex: '#f06292', name: 'pink' }, { hex: '#9ccc65', name: 'light green' }, { hex: '#e53935', name: 'red' }, { hex: '#fb8c00', name: 'orange' }],
+    paints: [{ hex: '#f06292', name: 'pink' }, { hex: '#9ccc65', name: 'light green' }, { hex: '#e53935', name: 'red' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#81d4fa', name: 'sky blue' }], back: 5,
     rows: [
       '....#33#....',
       '...##33##...',
@@ -85,7 +85,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-pumpkin', title: 'Pumpkin', say: 'A round orange pumpkin from the garden.', easy: true,
-    paints: [{ hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#43a047', name: 'green' }],
+    paints: [{ hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#43a047', name: 'green' }, { hex: '#81d4fa', name: 'sky blue' }], back: 5,
     rows: [
       '......#####...',
       '.....#33444#..',
@@ -103,7 +103,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-flower', title: 'Flower', say: 'A bright flower with two green leaves.', easy: true,
-    paints: [{ hex: '#f06292', name: 'pink' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#43a047', name: 'green' }],
+    paints: [{ hex: '#f06292', name: 'pink' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#43a047', name: 'green' }, { hex: '#81d4fa', name: 'sky blue' }], back: 5,
     rows: [
       '....####....',
       '...#1111#...',
@@ -124,7 +124,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-butterfly', title: 'Butterfly', say: 'A butterfly with big bright wings.', easy: true,
-    paints: [{ hex: '#8e24aa', name: 'purple' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#1e88e5', name: 'blue' }],
+    paints: [{ hex: '#8e24aa', name: 'purple' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#1e88e5', name: 'blue' }, { hex: '#9ccc65', name: 'light green' }], back: 5,
     rows: [
       '..###....###..',
       '.#111#..#111#.',
@@ -143,7 +143,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-racecar', title: 'Racing car', say: 'A fast racing car with big wheels.', easy: false,
-    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#1e88e5', name: 'blue' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#fb8c00', name: 'orange' }],
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#1e88e5', name: 'blue' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#fb8c00', name: 'orange' }], back: 4,
     rows: [
       '........................',
       '........................',
@@ -166,7 +166,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-digger', title: 'Digger', say: 'A yellow digger with a big scoop.', easy: false,
-    paints: [{ hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#90a4ae', name: 'grey' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#e53935', name: 'red' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#8d5524', name: 'brown' }],
+    paints: [{ hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#90a4ae', name: 'grey' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#e53935', name: 'red' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#8d5524', name: 'brown' }], back: 2,
     rows: [
       '.....##.................',
       '....#66#................',
@@ -191,7 +191,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-lion', title: 'Lion', say: 'A friendly lion with a shaggy mane.', easy: false,
-    paints: [{ hex: '#8d5524', name: 'brown' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#f06292', name: 'pink' }],
+    paints: [{ hex: '#8d5524', name: 'brown' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#f06292', name: 'pink' }, { hex: '#9ccc65', name: 'light green' }], back: 6,
     rows: [
       '........######........',
       '.....###111111###.....',
@@ -219,7 +219,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-fox', title: 'Fox', say: 'A clever orange fox with a bushy tail.', easy: false,
-    paints: [{ hex: '#fb8c00', name: 'orange' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#f06292', name: 'pink' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#e53935', name: 'red' }, { hex: '#8d5524', name: 'brown' }, { hex: '#8e24aa', name: 'purple' }],
+    paints: [{ hex: '#fb8c00', name: 'orange' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#f06292', name: 'pink' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#e53935', name: 'red' }, { hex: '#8d5524', name: 'brown' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#9ccc65', name: 'light green' }], back: 8,
     rows: [
       '..#..............#..',
       '.#1#............#1#.',
@@ -247,7 +247,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-penguin', title: 'Penguin', say: 'A penguin wrapped up in a warm scarf.', easy: false,
-    paints: [{ hex: '#546e7a', name: 'dark grey' }, { hex: '#ffe0b2', name: 'cream' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#e53935', name: 'red' }, { hex: '#43a047', name: 'green' }, { hex: '#fdd835', name: 'yellow' }],
+    paints: [{ hex: '#546e7a', name: 'dark grey' }, { hex: '#ffe0b2', name: 'cream' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#e53935', name: 'red' }, { hex: '#43a047', name: 'green' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'ice blue' }], back: 7,
     rows: [
       '........##........',
       '......##55##......',
@@ -276,7 +276,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-snowman', title: 'Snowman', say: 'A happy snowman with a tall hat.', easy: false,
-    paints: [{ hex: '#81d4fa', name: 'ice blue' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#e53935', name: 'red' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#43a047', name: 'green' }],
+    paints: [{ hex: '#81d4fa', name: 'ice blue' }, { hex: '#8e24aa', name: 'purple' }, { hex: '#e53935', name: 'red' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#43a047', name: 'green' }, { hex: '#3949ab', name: 'night blue' }], back: 8,
     rows: [
       '.......######.......',
       '......#222222#......',
@@ -304,7 +304,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-dinosaur', title: 'Dinosaur', say: 'A tall green dinosaur out in the sunshine.', easy: false,
-    paints: [{ hex: '#43a047', name: 'green' }, { hex: '#9ccc65', name: 'light green' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#8d5524', name: 'brown' }],
+    paints: [{ hex: '#43a047', name: 'green' }, { hex: '#9ccc65', name: 'light green' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#fb8c00', name: 'orange' }, { hex: '#8d5524', name: 'brown' }, { hex: '#81d4fa', name: 'sky blue' }], back: 6,
     rows: [
       '..##..................',
       '.#44#..........###....',
@@ -329,7 +329,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-parrot', title: 'Parrot', say: 'A colourful parrot sitting on a branch.', easy: false,
-    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#1e88e5', name: 'blue' }, { hex: '#43a047', name: 'green' }, { hex: '#8d5524', name: 'brown' }, { hex: '#fdd835', name: 'yellow' }],
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#81d4fa', name: 'sky blue' }, { hex: '#ffcc80', name: 'peach' }, { hex: '#1e88e5', name: 'blue' }, { hex: '#43a047', name: 'green' }, { hex: '#8d5524', name: 'brown' }, { hex: '#fdd835', name: 'yellow' }], back: 2,
     rows: [
       '......#####.......',
       '..##.#11111#......',
@@ -358,7 +358,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-scooter', title: 'Scooter', say: 'A little red scooter.', easy: true,
-    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#8d5524', name: 'brown' }, { hex: '#fdd835', name: 'yellow' }],
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#546e7a', name: 'dark grey' }, { hex: '#8d5524', name: 'brown' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#81d4fa', name: 'sky blue' }], back: 5,
     rows: [
       '..............',
       '.........####.',
@@ -377,7 +377,7 @@ export const PIXELS = [
   },
   {
     id: 'pixel-motorbike', title: 'Motorbike', say: 'A motorbike out on the road.', easy: false,
-    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#455a64', name: 'dark grey' }, { hex: '#b0bec5', name: 'silver' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#cfd8dc', name: 'light grey' }],
+    paints: [{ hex: '#e53935', name: 'red' }, { hex: '#455a64', name: 'dark grey' }, { hex: '#b0bec5', name: 'silver' }, { hex: '#fdd835', name: 'yellow' }, { hex: '#8d5524', name: 'brown' }, { hex: '#cfd8dc', name: 'light grey' }, { hex: '#81d4fa', name: 'sky blue' }], back: 7,
     rows: [
       '..............###......',
       '.............#222#.....',
@@ -480,7 +480,8 @@ export function pixelIds(band) {
 
 const found = new WeakMap();
 
-// A region is an edge-connected group of one digit.
+// A region is an edge-connected group of one digit. The background, holes and all, is one more region: a single tap
+// fills it, and nothing is left white. It comes last, so work kept before it existed still matches.
 export function regions(picture) {
   if (found.has(picture)) return found.get(picture);
   const { rows } = picture;
@@ -493,21 +494,33 @@ export function regions(picture) {
     return x >= 0 && x < cols && y >= 0 && y < rows.length ? y * cols + x : -1;
   });
   const digit = (cell) => rows[Math.floor(cell / cols)][cell % cols];
-  for (let start = 0; start < at.length; start++) {
-    const d = digit(start);
-    if (at[start] >= 0 || d < '1' || d > '9') continue;
-    const n = list.length;
+  const group = (start, n) => {
     const cells = [start];
     at[start] = n;
     for (let i = 0; i < cells.length; i++) {
       for (const next of beside(cells[i])) {
-        if (next >= 0 && at[next] < 0 && digit(next) === d) {
+        if (next >= 0 && at[next] < 0 && digit(next) === digit(start)) {
           at[next] = n;
           cells.push(next);
         }
       }
     }
-    list.push({ paint: Number(d) - 1, cells, label: labelFor(cells, at, n, cols, beside), spot: spotFor(cells, at, n, cols) });
+    return cells;
+  };
+  for (let start = 0; start < at.length; start++) {
+    const d = digit(start);
+    if (at[start] >= 0 || d < '1' || d > '9') continue;
+    const n = list.length;
+    const cells = group(start, n);
+    list.push({ paint: Number(d) - 1, cells, label: labelFor(cells, at, n, cols, beside), spots: [spotFor(cells, at, n, cols)] });
+  }
+  if (picture.back) {
+    const n = list.length;
+    const parts = [];
+    for (let start = 0; start < at.length; start++) if (at[start] < 0 && digit(start) === '.') parts.push(group(start, n));
+    const cells = parts.flat();
+    // Each separate part carries the number.
+    list.push({ paint: picture.back - 1, cells, label: labelFor(cells, at, n, cols, beside), spots: parts.map((part) => spotFor(part, at, n, cols)) });
   }
   const out = { cols, rows: rows.length, at, list };
   found.set(picture, out);
@@ -591,8 +604,8 @@ export function drawPixels(g, picture, { size, done = null, max, dots = false })
   g.fillStyle = DARK;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  list.forEach(({ paint, spot }, n) => {
-    if (done.has(n)) return;
+  const labels = list.flatMap(({ paint, spots }, n) => (done.has(n) ? [] : spots.map((spot) => ({ paint, spot }))));
+  for (const { paint, spot } of labels) {
     // For players who do not read numerals yet, a dot of the paint stands in for its number.
     if (dots) {
       g.beginPath();
@@ -602,11 +615,11 @@ export function drawPixels(g, picture, { size, done = null, max, dots = false })
       g.lineWidth = line;
       g.strokeStyle = DARK;
       g.stroke();
-      return;
+      continue;
     }
     const text = String(paint + 1);
     const px = numeralSize(size, spot.s, text.length, max);
     g.font = `bold ${px}px system-ui, sans-serif`;
     g.fillText(text, spot.x * size, spot.y * size + px * 0.05);
-  });
+  }
 }

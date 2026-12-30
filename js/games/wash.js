@@ -43,6 +43,12 @@ export const STEPS = {
     art: '<circle cx="50" cy="56" r="36" class="f-ink"/><circle cx="50" cy="56" r="18" class="f-foam"/><circle cx="50" cy="56" r="6" class="f-ink"/>',
     fx: '<path d="M50 4v12M30 10l6 10M70 10l-6 10" class="s-ink" stroke-width="5" stroke-linecap="round"/>',
   },
+  // Only a bike has this job: it takes the place of fuel.
+  oil: {
+    word: 'oil', done: 'Drip, drip. The chain is smooth.', sound: 'bounce',
+    art: '<path d="M58 44 90 20" class="s-ink" stroke-width="7" stroke-linecap="round"/><path d="M20 46h44l8 46H12Z" class="f-amber"/><rect x="28" y="32" width="28" height="16" rx="6" class="f-ink"/>',
+    fx: [[92, 42], [84, 60]].map(([x, y]) => `<path d="M${x} ${y - 12}q9 12 0 15-9-3 0-15Z" class="f-sun"/>`).join(''),
+  },
   polish: {
     word: 'shine', done: 'Rub a dub. So shiny!', sound: 'bounce',
     art: '<path d="M16 62q0-30 34-30t34 30Z" class="f-pink"/><rect x="12" y="62" width="76" height="20" rx="8" class="f-wood"/>',
@@ -59,14 +65,14 @@ const SPOTS = [[30, 66, 9], [44, 78, 7], [104, 56, 10], [120, 70, 8], [70, 30, 7
 const mud = muck => `<g class="mud">${circles(muck.map(i => SPOTS[i]), 'f-wood')}</g>`;
 // What the youngest is told when the first job is the only one before GO.
 const ASK = { wash: 'Muddy! Tap the wash tub.', fuel: 'No fuel! Tap the fuel pump.', basket: 'Picnic time! Tap the basket.', go: 'All ready. Tap the flag!',
-  rinse: 'Soapy! Tap the shower.', dry: 'Dripping! Tap the fan.', air: 'Flat tyre! Tap the tyre.', polish: 'Dull! Tap the sponge.',
+  rinse: 'Soapy! Tap the shower.', dry: 'Dripping! Tap the fan.', air: 'Flat tyre! Tap the tyre.', oil: 'Squeaky! Tap the oil can.', polish: 'Dull! Tap the sponge.',
 };
 const JOBS = ['wash', 'fuel', 'basket'];
 const ALL = [...JOBS, 'rinse', 'dry', 'air', 'polish'];
-/** A bike takes no fuel: its round stops at the tyre pump instead, unless the pump is already in it. */
-export const forRide = (puzzle, ride) => ride.kind === 'bike' && !puzzle.steps.includes('air')
-  ? JSON.parse(JSON.stringify(puzzle), (_, v) => (v === 'fuel' ? 'air' : v)) : puzzle;
-const NAME = { wash: 'washer', rinse: 'shower', dry: 'fan', fuel: 'fuel pump', basket: 'snack stall', air: 'tyre pump', polish: 'polisher' };
+/** A bike takes no fuel: its chain is oiled instead. */
+export const forRide = (puzzle, ride) => ride.kind === 'bike'
+  ? JSON.parse(JSON.stringify(puzzle), (_, v) => (v === 'fuel' ? 'oil' : v)) : puzzle;
+const NAME = { wash: 'washer', rinse: 'shower', dry: 'fan', fuel: 'fuel pump', basket: 'snack stall', air: 'tyre pump', oil: 'oil can', polish: 'polisher' };
 // Jobs that only make sense in this order.
 const SENSE = ['wash', 'rinse', 'dry', 'polish'];
 const sensible = list => String(list.filter(x => SENSE.includes(x))) === String(SENSE.filter(x => list.includes(x)));
@@ -106,6 +112,10 @@ const BAYS = {
   air: {
     back: gate('f-wood') + '<rect x="18" y="90" width="44" height="110" rx="10" class="f-stone"/><circle cx="40" cy="116" r="14" class="f-foam"/>',
     front: '<g class="hose"><path d="M62 130q26 0 16 54" class="s-ink" fill="none" stroke-width="7" stroke-linecap="round"/></g>',
+  },
+  oil: {
+    back: gate('f-amber') + '<rect x="18" y="120" width="44" height="80" rx="8" class="f-wood"/><path d="M26 84h26l5 36H21Z" class="f-amber"/>',
+    front: '<g class="hose"><path d="M50 92 84 128" class="s-ink" fill="none" stroke-width="6" stroke-linecap="round"/><path d="M88 134q8 12 0 15-8-3 0-15Z" class="f-sun"/></g>',
   },
   polish: {
     back: gate('f-pink'),

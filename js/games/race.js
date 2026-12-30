@@ -241,8 +241,8 @@ function words(p, row, lane, t) {
   return c.k === 'car' ? 'slow car' : c.k;
 }
 
-function ask(p) {
-  if (p.goal === 'go') return 'Tap the car to go.';
+function ask(p, vehicle) {
+  if (p.goal === 'go') return `Tap your ${vehicle} to go.`;
   if (p.goal === 'finish') return p.level === 1 ? 'Tap a lane to miss the puddles. Reach the flag.' : 'Tap lanes to miss puddles and cones. Reach the flag.';
   if (p.goal === 'stars') return p.level === 3 ? 'Tap a lane to collect every star.' : 'Tap lanes to get all stars. Dodge the cars.';
   if (p.goal === 'flags') return 'Tap lanes to drive through flags in order.';
@@ -390,7 +390,7 @@ export default {
     // Lane buttons say what is just ahead in each lane.
     function name() {
       const next = p.rows[s.t];
-      lanes.forEach((b, l) => b.setAttribute('aria-label', p.goal === 'go' ? 'Go! Drive your car'
+      lanes.forEach((b, l) => b.setAttribute('aria-label', p.goal === 'go' ? `Go! Drive your ${vehicle}`
         : `Lane ${l + 1} of ${p.lanes}${next ? `. Ahead: ${words(p, next, l, s.t)}` : ''}`));
       // The weaving car is solid where it will be when you reach it, a ghost where it is not.
       rows.forEach((el, i) => {
@@ -437,7 +437,7 @@ export default {
         const way = solve(p, s);
         target = way ? lanes[way[0]] : again;
       }
-      return point(scope, level, target, lanes, () => ctx.tell(target === again ? 'Tap Start again.' : p.goal === 'go' ? 'Tap your car.' : 'Tap the ringed lane.'));
+      return point(scope, level, target, lanes, () => ctx.tell(target === again ? 'Tap Start again.' : p.goal === 'go' ? `Tap your ${vehicle}.` : 'Tap the ringed lane.'));
     };
     const guide = () => ctx.guide(show);
 
@@ -445,7 +445,7 @@ export default {
       if (step || p.goal === 'go') return;
       step = true;
       if (phase === 'run') stop(), beat = null, phase = 'wait';
-      if (phase !== 'home') ctx.tell('The car waits now. Choose left, straight or right.');
+      if (phase !== 'home') ctx.tell(`The ${vehicle} waits now. Choose left, straight or right.`);
     }
     scope.on(document, 'keydown', e => {
       const by = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: 0 }[e.key];
@@ -611,7 +611,7 @@ export default {
     board();
     name();
     ahead();
-    ctx.tell(ask(p));
+    ctx.tell(ask(p, vehicle));
     guide();
   },
 
