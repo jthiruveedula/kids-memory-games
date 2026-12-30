@@ -297,7 +297,8 @@ function mount(ctx, puzzle) {
   ctx.tell(`Tap planks to fill ${gap} spaces for the ${friend}.`);
   // A gap between two banks, then the friend across it.
   const banks = '<path class="f-moss" d="M0 62H34V96H0ZM146 62H180V96H146Z"/>';
-  ctx.goal?.([
+  // A small phone needs the picture card's room for the planks.
+  if (ctx.baby || !globalThis.matchMedia?.('(max-width: 480px) and (max-height: 700px)').matches) ctx.goal?.([
     goalScene(180, `${banks}<path class="f-wood" d="M52 16H128V34H52Z"/><path class="s-navy" fill="none" stroke-width="7" stroke-linecap="round" d="M90 42V72M76 60L90 74L104 60"/>`),
     goalScene(180, `${banks}<path class="f-wood" d="M34 62H146V78H34Z"/>${place(friend, 90, 36, 0.56)}`),
   ]);

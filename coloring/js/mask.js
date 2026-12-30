@@ -81,7 +81,9 @@ export function findParts(ink, w, h, { gap = 2, smallest = 0.001, tuck = 24, mos
   if (big.length > most) floor = Math.max(floor, big[most].area + 1);
   const next = new Int32Array(areas.length).fill(-1);
   next[0] = BACKGROUND;
-  const kept = big.filter((p) => p.area >= floor).sort((a, b) => a.id - b.id);
+  // The places every page has always had keep their numbers, so saved colours stay put.
+  const first = big.length > MAX_PARTS ? Math.max(floor, big[MAX_PARTS].area + 1) : floor;
+  const kept = big.filter((p) => p.area >= floor).sort((a, b) => (a.area < first) - (b.area < first) || a.id - b.id);
   kept.forEach((p, i) => { next[p.id] = i + 2; });
 
   const map = new Uint8Array(size);

@@ -130,7 +130,8 @@ function fair(p) {
     return far.every(d => d < p.n) && far[0] !== far[1] && a !== b && (a > b) !== (far[0] > far[1]);
   }
   if (p.mode === 'which') return new Set(far).size === 3 && far.every(d => d < p.n);
-  if (p.mode === 'where') return p.spots.length === 3 && far[0] < p.n;
+  // Flags stand two squares apart, so their names never touch.
+  if (p.mode === 'where') return p.spots.length === 3 && p.spots.every((s, i) => !i || s - p.spots[i - 1] > 1) && far[0] < p.n;
   // Over patches, counting two squares a block must give the wrong height.
   if (p.mode === 'patch') return solve(p)[0] !== Math.round(p.target / 2);
   if (p.mode === 'towers') return total(solve(p)[0]) !== Math.round(p.target / 2);

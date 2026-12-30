@@ -40,7 +40,7 @@ function verify(puzzle, level) {
 }
 
 // Wing outline for the side right of the body. The 0..100 square is the box of spots: the line stays outside it.
-const WING = 'M0 -1Q50 -8 88 -4Q110 -6 106 22Q104 40 101 50Q107 64 105 82Q108 108 86 104Q50 112 12 104Q4 102 0 101Z';
+const WING = 'M0 -1Q50 -8 88 -4Q110 -6 106 22Q104 40 101 50Q107 64 105 82Q108 101 86 101Q50 103 12 101Q4 101 0 101Z';
 const wingShape = () => draw(
   `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${WING}"/></svg>`, 'mo-shape');
 const BODY = () => draw('<svg viewBox="0 0 40 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
@@ -101,7 +101,7 @@ function mount(ctx, puzzle) {
     if (!W || !H) return;
     const wings = open ? 2 : 1, sliver = open ? 0 : 24;
     const fits = axis => axis === 'lr'
-      ? Math.min((W - 32 - sliver) / (wings * depth), (H - 24) / span)
+      ? Math.min((W - 32 - sliver) / (wings * depth), (H - 36) / span)
       : Math.min((W - 60) / span, (H - 52 - sliver) / (wings * depth));
     const other = puzzle.axis === 'lr' ? 'tb' : 'lr';
     const axis = fits(puzzle.axis) >= 44 || fits(puzzle.axis) >= fits(other) ? puzzle.axis : other;
@@ -244,7 +244,8 @@ function mount(ctx, puzzle) {
     if (!wrong.length) { finish(); return; }
     checks++;
     unguide();
-    spots.forEach(s => s.classList.remove('is-off', 'is-hint'));
+    unhint();
+    spots.forEach(s => s.classList.remove('is-off'));
     given.forEach(g => g.classList.remove('is-twin'));
     wrong.forEach(i => spots[i].classList.add('is-off'));
     // Show one spot with its twin across the middle, which is the whole idea of a mirror.
@@ -256,6 +257,15 @@ function mount(ctx, puzzle) {
     else showHow(first);
   }
 
+  // A hint shows the right colour's mark; put back the mark of what is painted.
+  function unhint() {
+    spots.forEach((s, i) => {
+      if (!s.classList.contains('is-hint')) return;
+      s.classList.remove('is-hint');
+      s.firstChild.replaceWith(mark(painted[i]));
+    });
+  }
+
   async function finish() {
     done = true;
     ctx.guide(null);
@@ -263,7 +273,8 @@ function mount(ctx, puzzle) {
     waiting = false;
     open = true;
     state();
-    spots.forEach(s => { s.classList.remove('is-off', 'is-hint'); s.setAttribute('aria-disabled', 'true'); });
+    unhint();
+    spots.forEach(s => { s.classList.remove('is-off'); s.setAttribute('aria-disabled', 'true'); });
     root.classList.add('is-done');
     ctx.good(right);
     ctx.tell('Both wings match. Away she flutters!');

@@ -246,6 +246,14 @@ function weigh(ctx, { left, fixed, boxes, extra = 0, choices, sky: today }) {
     await tipTo(lean(n));
     if (n === need) {
       done = true;
+      // The sum is finished on screen too.
+      const shown = n < 0 ? `(${signed(n)})` : String(n);
+      for (const word of [card, ...box.querySelectorAll('.beam text')]) word.textContent = word.textContent.replaceAll('?', shown);
+      // A longer sum gets smaller letters, so it stays inside its box.
+      for (const word of box.querySelectorAll('.beam text')) {
+        const room = 2 * Number(word.getAttribute('x')) - 8;
+        word.setAttribute('font-size', Math.min(Number(word.getAttribute('font-size')), Math.floor(room / (word.textContent.length * 0.55))));
+      }
       thump(ctx, 'thud');
       ctx.tell('Both sides weigh the same. Flat!');
       await scope.wait(LINE);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { keyFor, MOST, nameOf, roomFor } from '../coloring/js/signs.js';
+import { STARTERS } from '../coloring/js/example.js';
 
 const parts = n => Array.from({ length: n }, (_, i) => ({ id: i + 1, area: 100 - i }));
 
@@ -32,4 +33,16 @@ test('a small part is signed only once it is close enough', () => {
 
 test('a page with nothing to suggest has no key', () => {
   assert.deepEqual(keyFor(new Map(), parts(3), 8).key, []);
+});
+
+test('the lion and his sun keep their own numbers, and the example agrees with every sign', () => {
+  for (const [id, sets] of Object.entries(STARTERS)) {
+    const colours = new Map(Object.entries(sets).flatMap(([hex, ids]) => ids.map(i => [i, hex])));
+    for (const most of Object.values(MOST)) {
+      const { key, of, colours: agreed } = keyFor(colours, [...colours.keys()].map(i => ({ id: i, area: 1 })), most);
+      for (const [part, sign] of of) assert.equal(agreed.get(part), key[sign - 1].hex, `${id} ${part}`);
+      assert.equal(agreed.size, colours.size);
+      if (id === 'lion') assert.deepEqual(agreed, colours, 'nothing on the lion is folded into another paint');
+    }
+  }
 });

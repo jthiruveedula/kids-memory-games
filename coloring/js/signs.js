@@ -5,7 +5,7 @@ import { h } from '../../js/engine/dom.js';
 import { BASE } from './mix.js';
 
 /** How many paints a key may hold. */
-export const MOST = { B: 8, C: 12 };
+export const MOST = { B: 12, C: 16 };
 // The width of a sign on screen, in CSS pixels. A part narrower than this has none until zoomed.
 export const SIGN = { B: 20, C: 18 };
 
@@ -15,8 +15,8 @@ function apart(a, b) {
   const [r1, g1, b1] = rgb(a), [r2, g2, b2] = rgb(b), red = (r1 + r2) / 2;
   return Math.sqrt((2 + red / 256) * (r1 - r2) ** 2 + 4 * (g1 - g2) ** 2 + (2 + (255 - red) / 256) * (b1 - b2) ** 2);
 }
-// Closer than this and two paints read as one; closer than PALE to white and a sign shows nothing.
-const ALIKE = 90;
+// Closer than this and two paints read as one: a yellow sun and an orange lion must not. Closer than PALE to white and a sign shows nothing.
+const ALIKE = 45;
 const PALE = 55;
 const nearest = (hex, names) => names.reduce((best, name) => (apart(hex, BASE[name]) < apart(hex, BASE[best]) ? name : best));
 /** A plain word for a paint, for reading aloud. A tint keeps its hue: a pale sky is not "white". */
@@ -29,7 +29,8 @@ export function nameOf(hex) {
 
 /**
  * The key for a page. `colours` is Map(part id -> hex), `parts` the easel's parts. Paints that look
- * alike share a sign, and the one on the most paper stands for them all.
+ * alike share a sign, and the one on the most paper stands for them all. `colours` comes back with every
+ * part in the paint its sign names, so that the coloured example always agrees with the numbers.
  */
 export function keyFor(colours, parts, most) {
   const groups = new Map();
@@ -54,9 +55,12 @@ export function keyFor(colours, parts, most) {
     list[i].area += gone.area; list[i].ids.push(...gone.ids);
   }
   list.sort((a, b) => b.area - a.area);
+  const signed = new Map(colours);
+  for (const g of list) for (const id of g.ids) signed.set(id, g.hex);
   return {
     key: list.map((g, i) => ({ sign: i + 1, hex: g.hex, name: nameOf(g.hex) })),
     of: new Map(list.flatMap((g, i) => g.ids.map(id => [id, i + 1]))),
+    colours: signed,
   };
 }
 

@@ -12,7 +12,7 @@ import { artFrom } from './photo.js';
 import { keyFor, MOST, SIGN, signLayer } from './signs.js';
 import { Easel, PRINTED, readingOrder } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
-import { download, house, preview, sheet } from './parts.js';
+import { download, house, preview, sheet, tileWidth } from './parts.js';
 import { keepButtons } from './share.js';
 import { printSheet } from './print.js';
 import { EASY, STAMPS, face } from './stamps.js';
@@ -180,13 +180,16 @@ export function painting(app, scope, page) {
       group('mine', on.mine, p => (prefs.isPinned(p) ? 'mine pinned' : 'mine'))].filter(Boolean));
   }
   function flipSigns() {
-    if (signs) { signs.layer.remove(); signs = null; }
+    unshow();
+    if (signs) { signs.layer.remove(); signs = null; if (plainPeek) peek.replaceChildren(plainPeek); }
     else if (ready) {
-      const { key, of } = keyFor(colours ??= exampleColours(page, original), easel.parts, MOST[band]);
+      const { key, of, colours: agreed } = keyFor(colours ??= exampleColours(page, original), easel.parts, MOST[band]);
       if (!key.length) return;
       const [width, height] = easel.mapSize;
-      signs = { key, layer: signLayer(box, { parts: easel.parts, of, width, height, size: SIGN[band] }) };
+      signs = { key, colours: agreed, layer: signLayer(box, { parts: easel.parts, of, width, height, size: SIGN[band] }) };
       signs.layer.fit(easel.view.z);
+      const small = easel.examplePicture(agreed, tileWidth());
+      if (small && plainPeek) peek.replaceChildren(small);
     }
     signed.setAttribute('aria-pressed', String(!!signs));
     fillChips(); chips.scrollTo(0, 0); signed.focus({ preventScroll: true });
@@ -373,12 +376,13 @@ export function painting(app, scope, page) {
   // A small coloured picture stays beside the paper to copy from. Hold it to see the whole page coloured that way. The youngest tap once to see it and again to go back.
   // Dots and mazes have none: there is nothing to suggest.
   const peek = page.blank || page.activity || page.photo ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, preview(page));
+  const plainPeek = peek?.firstChild;
   let original = null, colours = null;
   let latched = false;      // tapped up, not held: it stays until something else is touched
   function show() {
     if (!ready || easel.showing) return;
     stir(); closeTray(); audio.tap();
-    easel.showExample(colours ??= exampleColours(page, original));
+    easel.showExample(signs?.colours ?? (colours ??= exampleColours(page, original)));
     peek.setAttribute('aria-pressed', String(easel.showing));
   }
   function unshow() {
@@ -513,6 +517,7 @@ export function painting(app, scope, page) {
         await hang(shot);
         clearTimeout(saveTimer); dirty = false; framedSame = true;
         await saving;
+        clearTimeout(restTimer); thumbOld = false;
         await gallery.forget(app.who, page.id);
         prefs.finished(); easel.stage = prefs.stage;
       } catch (error) { console.warn('Could not frame this picture', error); kept = false; dirty = true; save(); }

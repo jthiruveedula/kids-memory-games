@@ -12,9 +12,9 @@ const many = (list, fn) => list.map(a => fn(...[].concat(a))).join('');
 const plot = (c = 'sand') => E(c, 0, -2, 32, 7);
 const wheel = (x, y, r) => C('ink', x, y, r) + C('stone', x, y, r * 0.4);
 
-// Columns and rows on the island's back (the rows are 68 apart, the columns 78); the last two are up in the sky.
+// Columns and rows on the island's back (the rows are 68 apart, the columns 78); the last two sit right of the back row, clear of the speech bubble.
 const row = (y, x, n) => Array.from({ length: n }, (_, i) => [x + i * 78, y]);
-export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [808, 138], [892, 192]];
+export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230]];
 const SKY_LEFT = SPOTS.length - 2, SKY_RIGHT = SPOTS.length - 1;
 
 // id: [spot, picture]

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { seeded } from '../js/engine/random.js';
-import drop, { bounces, FALL_MS } from '../js/games/drop.js';
+import drop, { bounces, FALL_MS, landing } from '../js/games/drop.js';
 import ramp, { course } from '../js/games/ramp.js';
 import roll from '../js/games/roll.js';
 import seesaw, { tilt } from '../js/games/seesaw.js';
@@ -261,4 +261,26 @@ test('from level 1 drop offers a guess that is never a mistake', async () => {
     for (let i = 0; i < 4; i++) await d.tap(d.all()[0]);
     assert.equal(d.log.wins, 1);
   }
+});
+
+test('every thing on offer in drop lands on the board, right or wrong', () => {
+  for (const level of [6, 7, 8, 9]) for (let s = 1; s <= 60; s++) {
+    const p = drop.make(level, seeded(s));
+    if (!['thing', 'spot', 'pair'].includes(p.mode)) continue;
+    for (const from of p.spots ?? [p.spot]) for (const t of p.things) {
+      const at = landing(from, t, p.winds);
+      assert.ok(at >= 0 && at <= 6, `level ${level} seed ${s}: lands at ${at}`);
+    }
+  }
+});
+
+test('friends waiting on the ramp never stand on top of each other', () => {
+  let seen = 0;
+  for (let level = 4; level <= 10; level++) for (let s = 1; s <= 80; s++) {
+    const p = ramp.make(level, seeded(s));
+    if (p.mode !== 'where') continue;
+    seen++;
+    p.spots.forEach((spot, i) => assert.ok(!i || spot - p.spots[i - 1] > 1, `level ${level} seed ${s}: ${p.spots}`));
+  }
+  assert.ok(seen > 20);
 });

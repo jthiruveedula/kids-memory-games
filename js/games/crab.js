@@ -654,11 +654,12 @@ function mount(ctx, puzzle) {
     const tight = wide && W < 560;
     const big = W >= 700 && H >= 520;
     const card = big ? (ctx.baby ? 72 : 64) : H < 480 || W < 360 || tight ? 44 : 48;
-    let per = kit ? slots : wide ? (tight ? 4 : 5) : Math.min(6, Math.floor((W - 4) / (card + 4)));
+    let per = kit ? (tight ? 4 : slots) : wide ? (tight ? 4 : 5) : Math.min(6, Math.floor((W - 4) / (card + 4)));
     const most = wide ? Math.max(1, Math.floor((H - card - 80) / (card + 4))) : H < 500 ? 1 : H < 640 ? 2 : 3;
     if (!kit && slots > per * most) per = Math.min(per, Math.floor((W - 100) / (card + 4)));
     per = Math.max(2, per);
-    const lines = Math.min(most, Math.ceil(slots / per));
+    // A boxed plan has no page buttons, so all its cards must show.
+    const lines = kit ? Math.ceil(slots / per) : Math.min(most, Math.ceil(slots / per));
     size = per * lines;
     root.classList.toggle('short', H < 520);
     root.classList.toggle('wide', wide);

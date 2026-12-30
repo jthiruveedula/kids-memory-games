@@ -137,6 +137,10 @@ noscript { display: block; padding: var(--s-5); }
   .bubble-text { flex: none; width: 100%; }
   .bubble { flex-wrap: nowrap; }
   .bubble .hoard { flex: none; }
+  /* One picture beside the count, so the card fits a phone on its side. */
+  .bubble .hoard-pile { padding-left: 0; }
+  .bubble .hoard-pile .pic { margin-left: 0; }
+  .bubble .hoard-pile .pic:not(:last-child) { display: none; }
   .stage-wrap { grid-column: 2; grid-row: 1 / 3; margin-block: var(--s-2); }
 }
 
