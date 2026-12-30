@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.1...v2.10.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* clearer games on every screen, and number colours that match the picture ([#104](https://github.com/jthiruveedula/kids-memory-games/issues/104)) ([4ea3339](https://github.com/jthiruveedula/kids-memory-games/commit/4ea33398862f7087377b830a53ed661941c3120b))
+
 ## [2.10.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.0...v2.10.1) (2026-12-30)
 
 
