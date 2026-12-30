@@ -123,12 +123,13 @@ test('paint: a guessing tier and a making tier, with white and black', () => {
 
 test('a bike is never asked to fill up with fuel', () => {
   for (let level = 0; level <= 9; level++) {
-    for (let seed = 1; seed <= 20; seed++) {
+    for (let seed = 1; seed <= 60; seed++) {
       const puzzle = build(wash, level, seed);
-      if (!puzzle.steps || puzzle.steps.includes('air')) continue;
+      if (!puzzle.steps) continue;
       const bike = forRide(puzzle, { kind: 'bike' });
       assert.doesNotMatch(JSON.stringify(bike), /"fuel"/);
       assert.equal(bike.steps.length, puzzle.steps.length);
+      assert.equal(new Set(bike.stations).size, bike.stations.length, `${level}/${seed}: two stations the same`);
       assert.equal(forRide(puzzle, { kind: 'car' }), puzzle);
     }
   }

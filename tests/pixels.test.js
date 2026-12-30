@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PIXELS, pixelPage, pixelIds, regions } from '../coloring/js/pixels.js';
 
-const digits = (p) => [...new Set(p.rows.join('').match(/[1-9]/g))].map(Number).sort((a, b) => a - b);
+const digits = (p) => [...new Set([...p.rows.join('').match(/[1-9]/g), ...(p.back ? [String(p.back)] : [])])].map(Number).sort((a, b) => a - b);
 
 test('pixel pictures are well formed', () => {
   assert.ok(PIXELS.length >= 14);
@@ -43,8 +43,24 @@ test('every region is covered and labelled inside itself', () => {
       assert.equal(at[r.label.y * cols + r.label.x], n, p.id);
       assert.ok(r.cells.every((c) => at[c] === n));
     });
-    assert.equal(list.reduce((s, r) => s + r.cells.length, 0), (p.rows.join('').match(/[1-9]/g)).length);
+    assert.equal(list.reduce((s, r) => s + r.cells.length, 0), (p.rows.join('').match(p.back ? /[1-9.]/g : /[1-9]/g)).length);
   }
+});
+
+test('every square except the outline can be coloured', () => {
+  for (const p of PIXELS) {
+    const { cols, at } = regions(p);
+    at.forEach((n, i) => assert.equal(n < 0, p.rows[Math.floor(i / cols)][i % cols] === '#', `${p.id} square ${i % cols},${Math.floor(i / cols)}`));
+  }
+});
+
+test('the background is one space, holes included, and comes last', () => {
+  const { list, at } = regions({ back: 2, rows: ['.....', '.111.', '.1.1.', '.111.', '.....'] });
+  assert.equal(list.length, 2);
+  assert.equal(list[1].paint, 1);
+  assert.equal(at[12], 1);
+  assert.equal(list[1].spots.length, 2);
+  assert.ok(list[1].spots.some((s) => s.x === 2.5 && s.y === 2.5), 'the hole shows the number too');
 });
 
 test('the label is the most interior cell', () => {

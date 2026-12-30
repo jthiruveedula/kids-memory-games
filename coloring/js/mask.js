@@ -42,7 +42,7 @@ export function close(ink, w, h, r) {
 }
 
 // ink: 1 where a line is. Returns { map, parts: [{ id, area, seed, box }] }.
-export function findParts(ink, w, h, { gap = 2, smallest = 0.001, tuck = 4, most = MAX_PARTS } = {}) {
+export function findParts(ink, w, h, { gap = 2, smallest = 0.001, tuck = 24, most = MAX_PARTS } = {}) {
   const size = w * h;
   const wall = close(ink, w, h, gap);
   const label = new Int32Array(size).fill(-1);

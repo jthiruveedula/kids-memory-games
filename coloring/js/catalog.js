@@ -7,6 +7,10 @@ import { STEP } from './mask.js';
 import { pixelIds, pixelPage } from './pixels.js';
 import { DRAWN_VERSION, KINDS, blankPaper, build, drawnId, drawnPage, readId } from './draw.js';
 
+// How far a starter page's places reach under its black lines: raised when only that changes, so new
+// copies are fetched while a saved picture, which knows places by number, stays good.
+const REACH = 2;
+
 // The picker's shelves. A page may sit on more than one. `few` ones are all the youngest are shown.
 export const THEMES = [
   { id: 'numbers', say: 'By number', art: 'crayon', few: true },
@@ -175,7 +179,10 @@ export class Catalog {
   async art(page, band) {
     if (page.blank) return blankPaper(band !== 'A' ? 'none' : DOTS[parseInt(page.id.slice(6), 36) % DOTS.length]);
     if (page.drawn) return build(page.id);
-    const [lines, mask] = await Promise.all(['lines.webp', 'mask.png'].map(f => picture(`pages/${page.id}/${f}?v=${page.packVersion}`)));
+    const at = `pages/${page.id}`, v = `?v=${page.packVersion}`;
+    const [lines, mask] = await Promise.all([picture(`${at}/lines.webp${v}`),
+      // Without a network, a page opened before its places reached under the lines still opens.
+      picture(`${at}/mask.png${v}.${REACH}`).catch(() => picture(`${at}/mask.png${v}`))]);
     const { naturalWidth: w, naturalHeight: h } = mask;
     if (lines.naturalWidth !== w || lines.naturalHeight !== h) throw new Error(`${page.id}: mask and lines differ in size`);
     const c = document.createElement('canvas');
