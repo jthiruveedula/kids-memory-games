@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.10.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.0...v2.10.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* let colour reach every space and give bikes their own words and jobs ([#101](https://github.com/jthiruveedula/kids-memory-games/issues/101)) ([21b4208](https://github.com/jthiruveedula/kids-memory-games/commit/21b4208740d6edbf2ac8084db6bebafb3b628ad2))
+
 ## [2.10.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.9.0...v2.10.0) (2026-12-29)
 
 
