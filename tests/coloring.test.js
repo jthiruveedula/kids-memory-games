@@ -317,6 +317,27 @@ test('colour reaches under a thick line from both sides, so no white strip is le
   assert.notEqual(map[100 * w + 131], map[100 * w + 168], 'each side keeps its own colour');
 });
 
+test('a crowded page keeps its first 62 numbers and gives the smaller places their own', () => {
+  // A 10 by 10 sheet of boxes; every third one is smaller than the rest.
+  const w = 400, h = 400, ink = new Uint8Array(w * h).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (x < 4 || y < 4 || x >= w - 4 || y >= h - 4) ink[y * w + x] = 0;
+  const middle = [];
+  for (let n = 0; n < 100; n++) {
+    const x0 = 12 + (n % 10) * 38, y0 = 12 + Math.floor(n / 10) * 38, side = n % 3 ? 28 : 18;
+    for (let y = y0; y < y0 + side; y++) ink.fill(0, y * w + x0, y * w + x0 + side);
+    middle.push((y0 + side / 2) * w + x0 + side / 2);
+  }
+  // The usual limit drops equal-sized places together, so make the big boxes fit under it.
+  for (let n = 62; n < 100; n++) if (n % 3) for (let y = -14; y < 14; y++) ink.fill(1, middle[n] + y * w - 14, middle[n] + y * w + 14);
+  const before = findParts(ink, w, h, { smallest: 0.0001 }), after = findParts(ink, w, h, { smallest: 0.0001, most: 250 });
+  const places = after.parts.length;
+  assert.ok(places > 63, `${places} places`);
+  for (const p of before.parts) if (p.id !== BACKGROUND) {
+    const at = p.seed[1] * w + p.seed[0];
+    assert.equal(after.map[at], p.id, 'an old place keeps its number, so saved colours stay put');
+  }
+});
+
 test('every page says which mask shape it uses and leaves room for later parts', () => {
   for (const { id } of pages) {
     const page = json(`pages/${id}/page.json`);

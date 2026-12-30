@@ -341,7 +341,7 @@ export function build(id) {
   sketch(g, id);
   const px = g.getImageData(0, 0, W, H), ink = inkOnly(px);
   g.putImageData(px, 0, 0);
-  const { map } = findParts(ink, W, H, { smallest: 0.0015 });
+  const { map } = findParts(ink, W, H, { smallest: 0.0015, most: 250 });
   // A puzzle is drawn across, so a brush is never held to one place on it.
   return { w: W, h: H, map, lines: c, hd: width => sharp(id, width), free: !!readId(id).kind.activity };
 }

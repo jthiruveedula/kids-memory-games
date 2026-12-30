@@ -513,6 +513,7 @@ export function painting(app, scope, page) {
         await hang(shot);
         clearTimeout(saveTimer); dirty = false; framedSame = true;
         await saving;
+        clearTimeout(restTimer); thumbOld = false;
         await gallery.forget(app.who, page.id);
         prefs.finished(); easel.stage = prefs.stage;
       } catch (error) { console.warn('Could not frame this picture', error); kept = false; dirty = true; save(); }

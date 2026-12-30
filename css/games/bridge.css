@@ -137,6 +137,11 @@
 @media (min-height: 481px) and (max-height: 599px) {
   .g-bridge { --deck: 52px; }
 }
+/* Room for every row on a small phone held upright. */
+@media (max-width: 480px) and (min-height: 481px) and (max-height: 700px) {
+  .g-bridge { --deck: 52px; --lift: 8px; }
+  .g-bridge .br-scene { min-height: 124px; }
+}
 /* The youngest get big planks and a big lift button on every screen. */
 .g-bridge.br-little { --deck: clamp(72px, 10dvh, 96px); }
 .g-bridge.br-little .br-tray .br-plank, .g-bridge.br-little .br-lift { min-width: 72px; min-height: 72px; }

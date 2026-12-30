@@ -162,7 +162,10 @@ function fair(p) {
     return line.every((t, i) => !i || surer(line[i - 1], t));
   }
   const froms = p.spots ?? [p.spot];
-  return solve(p).length === 1 && p.baskets.every(inside) && froms.every(inside)
+  // Every thing on offer lands on the board, even the wrong ones.
+  const offered = p.mode === 'thing' ? p.things.map(t => landing(p.spot, t, p.winds))
+    : p.mode === 'spot' || p.mode === 'pair' ? p.spots.flatMap(s => p.things.map(t => landing(s, t, p.winds))) : [];
+  return offered.every(inside) && solve(p).length === 1 && p.baskets.every(inside) && froms.every(inside)
     && new Set(p.baskets).size === p.baskets.length && new Set(froms).size === froms.length;
 }
 function compose(rng, level) {

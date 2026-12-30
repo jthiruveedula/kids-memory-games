@@ -196,6 +196,7 @@
 /* Each door is a boat: the picture is its sail, the word is painted on its hull. */
 .doors { gap: var(--s-4); }
 .island-view .door { position: relative; grid-template-rows: auto auto; align-content: end; gap: 12px; border: 0; border-radius: var(--r-m); background: none; box-shadow: none; overflow: visible; padding-bottom: 8px; }
+.island-view .door:focus-visible { box-shadow: 0 0 0 6px var(--c-focus-halo); }
 .island-view .door-art { position: relative; justify-self: center; box-sizing: border-box; width: 86%; border: var(--edge); border-radius: 50% 50% 18px 18px / 36% 36% 18px 18px; background: var(--c-paper-2); }
 .island-view .door-colour .door-art { background: var(--p-physics); }
 .door-art::before { content: ''; position: absolute; left: 50%; top: -15px; width: 30px; height: 14px; background: var(--k-yellow); clip-path: polygon(0 0, 100% 50%, 0 100%); }
