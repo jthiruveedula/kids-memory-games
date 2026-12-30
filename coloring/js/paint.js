@@ -290,6 +290,19 @@ export class Easel {
     this.#box.insertBefore(sheet, page.lines);
   }
 
+  /** The same, small and with its lines, to stand beside the paper. Null when there is no room for one. */
+  examplePicture(colours, wide) {
+    const page = this.#page, sheet = page && tintMap(page.map, page.mw, page.mh, colours);
+    if (!sheet) return null;
+    const c = document.createElement('canvas'), g = c.getContext('2d');
+    c.className = 'thumb'; c.width = wide; c.height = Math.round(wide * page.mh / page.mw);
+    c.setAttribute('aria-hidden', 'true');
+    g.fillStyle = PAPER; g.fillRect(0, 0, c.width, c.height);
+    for (const layer of [sheet, page.lines]) g.drawImage(layer, 0, 0, c.width, c.height);
+    sheet.width = 0;
+    return c;
+  }
+
   hideExample() {
     if (!this.#example) return;
     this.#example.width = 0;

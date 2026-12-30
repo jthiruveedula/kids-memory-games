@@ -47,7 +47,7 @@ const ICONS = {
   neon: `<path d="M14 50L44 20" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" opacity=".35"/><path d="M14 50L44 20" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round"/><path d="M14 50L44 20" fill="none" stroke="#fffef8" stroke-width="3" stroke-linecap="round"/><path d="M46 8v5M56 18h-5M53 11l-3 3" fill="none" ${INK}/>`,
   untuck: `<rect x="8" y="10" width="48" height="44" rx="6" fill="#fffef8" ${INK}/><path d="M8 40h48v8a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#ffc81a" ${INK}/><path d="M22 30l10-10 10 10" fill="none" ${INK}/>`,
   stamp: `<path d="M24 34c4-6-2-10-2-16a10 10 0 0 1 20 0c0 6-6 10-2 16z" fill="#ffc81a" ${INK}/><rect x="10" y="34" width="44" height="12" rx="4" fill="#fffef8" ${INK}/><path d="M14 55h36" fill="none" ${INK}/>`,
-  signs: `<circle cx="32" cy="32" r="26" fill="#fff" ${INK}/><path d="M25 24l9-7v30M25 47h18" fill="none" ${INK}/>`,
+  signs: `<path d="M12 18l6-5v18M29 17q7-8 12 0 1 5-12 14h13M22 40q10-5 10 3 0 4-6 4 7 0 7 5 0 8-12 4M42 44l5 5 9-11" fill="none" ${INK}/>`,
   camera: `<rect x="6" y="18" width="52" height="36" rx="7" fill="#c5e9ff" ${INK}/><path d="M22 18l4-8h12l4 8" fill="#fff" ${INK}/><circle cx="32" cy="36" r="11" fill="#fff" ${INK}/>`,
   print: `<path d="M18 24V8h28v16" fill="#fffef8" ${INK}/><rect x="8" y="24" width="48" height="22" rx="6" fill="#ffc81a" ${INK}/><path d="M18 38h28v18H18z" fill="#fffef8" ${INK}/>`,
   save: `<path d="M8 38v14a5 5 0 0 0 5 5h38a5 5 0 0 0 5-5V38" fill="#ffc81a" ${INK}/><path d="M26 6h12v20h10L32 44 16 26h10z" fill="#8fd3f2" ${INK}/>`,

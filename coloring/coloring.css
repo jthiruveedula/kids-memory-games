@@ -135,6 +135,7 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .signs-switch[aria-pressed="true"] { background: var(--c-paper-2); box-shadow: 0 0 0 4px var(--c-ink); }
 .sign { display: grid; place-items: center; width: var(--sign, 24px); height: var(--sign, 24px); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); box-shadow: 0 0 0 1px var(--c-ink); font-size: calc(var(--sign, 24px) * .65); font-weight: 700; line-height: 1; }
 .sign[hidden] { display: none; }
+.chip.keyed[aria-pressed="true"] .sign { background: var(--c-ink); color: var(--c-paper); }
 .signs .sign { position: absolute; translate: -50% -50%; scale: calc(1 / var(--z, 1)); }
 .chip.keyed { display: grid; place-items: center; }
 .lost { display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-4); text-align: center; font-size: var(--t-m); }
@@ -310,7 +311,7 @@ html.baby .tuck > .pic { width: 40px; height: 40px; }
 .painting .tool > .mark { position: absolute; right: 3px; top: 3px; pointer-events: none; }
 .painting .tool > .nib.mark { transform: scale(.55); transform-origin: top right; }
 .painting .tool > canvas.laid { width: 20px; height: 20px; border: 2px solid var(--c-ink); border-radius: 50%; }
-.painting .chip[aria-pressed="true"]::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 3px solid var(--c-ink); border-radius: 50%; background: var(--c-paper); }
+.painting .chip[aria-pressed="true"]:not(.keyed)::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 3px solid var(--c-ink); border-radius: 50%; background: var(--c-paper); }
 .painting .chip { position: relative; }
 .small.mirror[aria-pressed="true"] { background: var(--c-action); box-shadow: inset 0 0 0 3px var(--c-ink); }
 .easel > .axis { left: 50%; right: auto; width: 0; margin-left: -1px; border-left: 2px dashed var(--c-ink); opacity: .4; z-index: 1; }
