@@ -204,7 +204,7 @@ const GLYPHS = {
     antennae: HEAD + path('f-ink', 'M13 28L7 10l3-1l7 18ZM27 28l6-18l-3-1l-7 18Z') + dots('f-ink', [[8, 8, 5], [32, 8, 5]]),
     ears: HEAD + oval('f-ink', 10, 17, 6, 13, -28) + oval('f-ink', 30, 17, 6, 13, 28) + oval('f-foam', 10, 16, 2.5, 8, -28) + oval('f-foam', 30, 16, 2.5, 8, 28),
     leaf: HEAD + path('f-ink', 'M17 28V15h4v13ZM19 17C18 6 28 0 39 3C38 15 28 20 19 17Z') + path('f-foam', 'M22 14l12-8l-11 10Z'),
-    horns: HEAD + path('f-ink', 'M9 31C4 22 4 12 6 3C14 9 19 18 18 27ZM31 31c5-9 5-19 3-28C26 9 21 18 22 27Z'),
+    horns: HEAD + path('f-ink', 'M12 29C3 26 1 14 7 4C8 13 12 19 19 21ZM28 29C37 26 39 14 33 4C32 13 28 19 21 21Z'),
     tuft: HEAD + path('f-ink', 'M13 28C2 22 5 10 15 17C10 0 28-2 23 15C31 5 40 16 27 28Z'),
   },
   legs: { two: legs([12, 28]) + BODY, four: legs([6, 15, 25, 34]) + BODY, six: legs([3, 9.5, 16, 24, 30.5, 37]) + BODY },

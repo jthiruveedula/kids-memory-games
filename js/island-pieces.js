@@ -16,7 +16,7 @@ const wheel = (x, y, r) => C('ink', x, y, r) + C('stone', x, y, r * 0.4);
 // The hilltop row stands between the columns of the row below it.
 const row = (y, x, n) => Array.from({ length: n }, (_, i) => [x + i * 78, y]);
 export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230], [352, 216], [278, 288], [313, 420], [392, 420],
-  ...row(160, 547, 4)];
+  ...row(160, 547, 4), [469, 160], [664, 106]];
 const SKY_LEFT = 29, SKY_RIGHT = 30; // fixed, so spots added later never move the moth or the fireflies
 
 // id: [spot, picture]
@@ -107,6 +107,12 @@ const PIECES = {
   choir: [32, () => E('plum', -14, -16, 15, 16) + E('sun', 16, -12, 13, 12) + C('ink', -14, -16, 5) + C('ink', 16, -12, 4) + C('navy', 8, -44, 6) + R('navy', 12, -64, 3, 20)],
   // a glowing beetle
   lanterns: [33, () => C('sun', 0, -24, 24) + E('navy', 0, -22, 14, 18) + C('ink', 0, -44, 8) + R('foam', -1, -38, 2, 34)],
+  // a clipboard and a magnifying glass
+  lab: [39, () => plot('stone') + R('wood', -28, -46, 34, 44, 4) + R('foam', -24, -40, 26, 34, 2) + L('ink', 'M-19-32H-3M-19-24H-3M-19-16H-9', 3) +
+    C('sky', 14, -30, 16) + C('foam', 9, -35, 4) + L('navy', 'M24-19 34-4', 7) + C('leaf', 16, -28, 6)],
+  // an observatory under two stars
+  mirrors: [40, () => plot('stone') + R('stone', -20, -22, 40, 22, 3) + P('foam', 'M-20 -21C-20 -52 20 -52 20 -21Z') + R('navy', -4, -46, 8, 23, 3) +
+    R('wood', -6, -12, 12, 12, 4) + C('sun', 24, -52, 5) + C('sun', -26, -44, 3)],
   // a little house
   habitat: [34, () => R('sand', -14, -30, 28, 30, 6) + P('red', 'M-32-28Q0-78 32-28Z') + C('foam', -11, -40, 5) + C('foam', 10, -46, 4) + R('wood', -6, -18, 12, 18, 5)],
 };
