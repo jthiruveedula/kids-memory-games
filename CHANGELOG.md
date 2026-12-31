@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.0...v2.20.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* car games finish without a missed press or friends on the track ([#155](https://github.com/jthiruveedula/kids-memory-games/issues/155)) ([b49b6ae](https://github.com/jthiruveedula/kids-memory-games/commit/b49b6ae227db604d118cbf196cba2a7dcf546310))
+
 ## [2.20.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.19.0...v2.20.0) (2026-12-31)
 
 
