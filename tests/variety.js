@@ -33,6 +33,7 @@ export const PROBLEM = {
   steps: p => p.seq ? [p.seq, p.gaps] : [p.tray, p.order],
   seek: p => [p.friends.map(creatureKey), p.target, p.clues],
   lanterns: p => [p.n, p.patch, p.given],
+  lab: p => [p.kind, p.rounds],
   town: p => [p.stops, p.start, p.edges],
   parking: p => [p.kind, p.moves, p.things],
   workshop: p => [p.faults, p.options, p.paint, p.body, p.wheel, p.torque, p.bottles],

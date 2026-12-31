@@ -82,8 +82,8 @@ Shared classes available in games: `.btn` (primary pill), `.btn.quiet`, `.tile` 
 Difficulty may never depend on speed. After two slips on one step, show a helping hint.
 
 ### Toddler rules (these win over anything older in this file)
-- **Level 0** is for ages 2 and 3. The toddler games (`shells frogs fireflies magpie` and everything in `PLAYS` except `lanterns`) must make, verify and
-  mount level 0. The other games, and `lanterns` (in `PLAYS`, outside `TODDLER`, top 16), start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
+- **Level 0** is for ages 2 and 3. The toddler games (`shells frogs fireflies magpie` and everything in `PLAYS` except `lanterns`, `lab` and `mirrors`) must make, verify and
+  mount level 0. The other games, and `lanterns`, `lab` and `mirrors` (in `PLAYS`, outside `TODDLER`), start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
   load beyond 2 items at first. Everything is said aloud and also shown by the picture itself.
 - `ctx.baby`: true when a two or three year old plays or the level is 0. Use it for size and pace, not to change the puzzle.
 - `ctx.guide(fn)`: call when it becomes the child's turn. The runner calls `fn(1)` (point: pulse the target once),

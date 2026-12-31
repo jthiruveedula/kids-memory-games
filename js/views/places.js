@@ -15,7 +15,7 @@ const SHORT = { wild: 'Friends', cars: 'Cars', physics: 'Push', oona: 'Oona' };
 let left = null;
 const OONA = ['oona', "Oona's places"];
 // From eight, the games that need planning come first, on a shelf of their own.
-const PUZZLES = ['lanterns', 'jam', 'drive', 'road', 'ramp', 'fix', 'wash'];
+const PUZZLES = ['mirrors', 'lab', 'lanterns', 'jam', 'drive', 'road', 'ramp', 'fix', 'wash'];
 
 // Each shelf is a land, known by the shape of its skyline as much as by its name. The middle of a strip
 // holds it on a narrow screen. Scenery repeats every 400 so a wide screen has it to the edges, while

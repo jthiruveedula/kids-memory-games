@@ -37,6 +37,8 @@ import seek from './seek.js';
 import choir from './choir.js';
 import habitat from './habitat.js';
 import lanterns from './lanterns.js';
+import lab from './lab.js';
+import mirrors from './mirrors.js';
 
 export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, moth];
 
@@ -44,5 +46,5 @@ export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, m
 export const PLAYS = [
   jam, road, drive, town, workshop, parking, site, race, bikes, parade, park, wash, wheels, flag, garage, paint, fix, basket, picnic, same, roll, steps,
   drop, ramp, pond, seesaw, push,
-  seek, choir, habitat, lanterns,
+  seek, choir, habitat, lanterns, lab, mirrors,
 ];

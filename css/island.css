@@ -135,7 +135,8 @@
 @media (max-width: 374px) {
   .island-view > .topbar { gap: 2px; padding-inline: 4px; }
   .more { max-width: 100%; }
-  .more .btn { padding-inline: var(--s-3); font-size: var(--t-s); }
+  .more { gap: var(--s-1); }
+  .more .btn { padding-inline: var(--s-2); font-size: var(--t-s); }
   .door-word { gap: var(--s-1); padding-inline: var(--s-1); font-size: var(--t-l); }
   .door-word .pic { width: 28px; height: 28px; }
 }
@@ -357,3 +358,5 @@
   margin-top: -6px; position: relative; padding: 1px var(--s-3); white-space: nowrap; font-size: var(--t-s); font-weight: 700;
   background: var(--c-paper); border: 2px solid var(--a-ink); border-radius: var(--r-m);
 }
+/* On a phone the whale's face is on the left, so the nest sits by her tail instead. */
+@media (max-width: 560px), (max-height: 520px) { .nest-door { justify-self: end; margin: 0 var(--s-2) 0 0; } }
