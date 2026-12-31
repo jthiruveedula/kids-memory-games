@@ -88,6 +88,26 @@ const blend = (a, b, t) => {
 const RIM = rgba('#000000');
 
 // How a filled part looks, dot by dot: flat, a slanted rainbow, or gold with still sparkles.
+// Canvas matrices [a, b, c, d, e, f] that carry a mark round (cx, cy): n turns, and with `flip`
+// the n reflections across the upright middle line, turned the same way. The first leaves it where it is.
+export function spokes(n, flip, cx, cy) {
+  return (flip ? [1, -1] : [1]).flatMap(side => Array.from({ length: n }, (_, i) => {
+    const cos = Math.cos(i / n * 2 * Math.PI), sin = Math.sin(i / n * 2 * Math.PI);
+    const a = side * cos, b = side * sin, c = -sin, d = cos;
+    return [a, b, c, d, cx - a * cx - c * cy, cy - b * cx - d * cy];
+  }));
+}
+export const apply = ([a, b, c, d, e, f], x, y) => [a * x + c * y + e, b * x + d * y + f];
+// The box round a box once it has been carried.
+const carried = (m, [x0, y0, x1, y1]) => {
+  const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([x, y]) => apply(m, x, y));
+  const xs = corners.map(q => q[0]), ys = corners.map(q => q[1]);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+};
+// Where the keys put a stamp on kaleidoscope paper, in degrees round the middle: a space's own point
+// is the middle, where every copy would land on one.
+const ROUND = [-80, -55, -30, -5, 20];
+
 export function painter(colour, [x0, y0, x1, y1], k, rng) {
   if (colour === 'rainbow') {
     const span = x1 - x0 + y1 - y0 + 1;
@@ -168,6 +188,8 @@ export class Easel {
   brush = null;
   stamp = 'apple';
   mirror = false;   // every mark twice, the second across the centre line
+  turns = 1;        // above 1, kaleidoscope paper: every mark repeats this many times round the middle
+  flip = false;     // and is reflected too
   pattern = null;   // what the bucket lays; null is flat
   // How big a stamp is, and how far from a part a tap still finds it, on a page 1200 or 1600 across.
   size = STAMP;
@@ -181,7 +203,7 @@ export class Easel {
   nib = 0;
   thick = { brush: 1, rub: 1 };
   #colour = '#e23b3b'; #box; #on; #rng; #page = null; #pointer = null; #stroke = null; #frame = 0; #clips = new Map(); #history = new History(); #demo = 0;
-  #example = null; #held = new Map(); #lock = 0; #wait = null; #pinch = null; #view = WHOLE;
+  #example = null; #keyed = 0; #held = new Map(); #lock = 0; #wait = null; #pinch = null; #view = WHOLE;
 
   // `on` hears: change(kind), fill(id, colour), start(), end(brush), sound(speed), touch(), slow(), stamp(), view().
   constructor(box, on, rng = Math.random) {
@@ -203,6 +225,10 @@ export class Easel {
     this.#on.view?.();
   }
 
+  // Kaleidoscope paper has its own way of repeating, so the mirror stays out of it.
+  get #mirrored() { return this.mirror && this.turns === 1; }
+  #round() { return spokes(this.turns, this.flip, this.#page.w / 2, this.#page.h / 2); }
+
   get canUndo() { return this.#history.canUndo; }
   get canRedo() { return this.#history.canRedo; }
   get busy() { return Boolean(this.#stroke); }
@@ -214,6 +240,7 @@ export class Easel {
   get keptWidth() { return this.tier === 2 ? 1200 : KEPT; }
   get lowRes() { return Boolean(this.#page?.lowRes); }
   get parts() { return this.#page?.parts ?? []; }
+  get map() { return this.#page?.map ?? null; }
   // The size of the map the parts are measured on.
   get mapSize() { return this.#page ? [this.#page.mw, this.#page.mh] : [0, 0]; }
   fillOf(id) { return this.#page?.regions.get(id)?.colour; }
@@ -337,10 +364,11 @@ export class Easel {
   picture(width = 1200, clean = false) {
     const { art, lines, under, paint, decor } = this.#page;
     const c = canvas(width, Math.round(width * art.h / art.w));
-    c.ctx.fillStyle = clean ? '#ffffff' : PAPER;
+    c.ctx.fillStyle = clean && this.turns === 1 ? '#ffffff' : PAPER;
     c.ctx.fillRect(0, 0, c.width, c.height);
     const own = art.hd && width > (lines.naturalWidth || lines.width) ? art.hd(width) : null;
-    for (const layer of clean ? [own ?? lines] : [under, paint, decor, own ?? lines]) fit(c.ctx, layer, c.width, c.height);
+    // Lines alone would print a kaleidoscope as white paper.
+    for (const layer of clean && this.turns === 1 ? [own ?? lines] : [under, paint, decor, own ?? lines]) fit(c.ctx, layer, c.width, c.height);
     if (own) own.width = 0;
     return c;
   }
@@ -361,7 +389,7 @@ export class Easel {
     p.tiles.begin();
     p.tiles.touch('paint', 0, 0, p.w, p.h);
     p.tiles.touch('decor', 0, 0, p.w, p.h);
-    const step = p.tiles.end();
+    const step = p.tiles.end(), was = p.painted;
     const wipe = () => {
       for (const [id] of regions) this.#colourPart(id, null);
       p.painted = false;
@@ -370,7 +398,7 @@ export class Easel {
     wipe();
     this.#push({ bytes: step.bytes, swap: back => {
       p.tiles.swap(step);
-      if (back) for (const [id, look] of regions) this.#colourPart(id, look);
+      if (back) { for (const [id, look] of regions) this.#colourPart(id, look); p.painted = was; }
       else wipe();
     } });
     return true;
@@ -469,9 +497,17 @@ export class Easel {
     if (!this.#page || this.#stroke) return;
     const [w, h] = this.mapSize;
     const u = (part.seed[0] + .5) / w, v = (part.seed[1] + .5) / h;
-    if (this.mode === 'stamp') { this.#stampAt(u * this.#page.w, v * this.#page.h); return; }
+    if (this.mode === 'stamp') {
+      const { w: wide, h: high } = this.#page;
+      if (this.turns === 1) this.#stampAt(u * wide, v * high);
+      else {
+        const angle = ROUND[this.#keyed++ % ROUND.length] * Math.PI / 180;
+        this.#stampAt(wide / 2 + Math.cos(angle) * high * .3, high / 2 + Math.sin(angle) * high * .3);
+      }
+      return;
+    }
     const wiping = this.brush === 'eraser';
-    const mid = this.mirror ? this.partAt(1 - u, v) : null;
+    const mid = this.#mirrored ? this.partAt(1 - u, v) : null;
     const colour = wiping ? null : this.colour;
     const changed = this.fillPart(part.id, colour, wiping ? null : this.pattern, mid === BACKGROUND && part.id !== BACKGROUND ? null : mid);
     this.#on.fill(part.id, changed ? colour : undefined);
@@ -491,9 +527,16 @@ export class Easel {
 
   #step(move) {
     if (!this.#page || this.#stroke || !move()) return false;
-    this.#page.painted = true;
     this.#on.change('undo');
     return true;
+  }
+
+  // A step that lays paint. Going back over it also goes back to whether the paper held any.
+  #mark(step, before, lays = true, sparkled = false) {
+    const p = this.#page;
+    const after = [before[0] || lays, before[1] || p.decorated || sparkled];
+    [p.painted, p.decorated] = after;
+    this.#push({ bytes: step.bytes, swap: back => { p.tiles.swap(step); [p.painted, p.decorated] = back ? before : after; } });
   }
 
   #push(step) { this.#history.push(step); this.#on.change('paint'); }
@@ -636,7 +679,7 @@ export class Easel {
     const id = this.partAt(u, v);
     const p = this.#page;
     const wiping = this.brush === 'eraser';
-    const mid = this.mirror ? this.partAt(1 - u, v) : null;
+    const mid = this.#mirrored ? this.partAt(1 - u, v) : null;
     // The bucket and the dry rub leave the background alone when it is only on the mirrored side.
     const twin = mid === BACKGROUND && id !== BACKGROUND ? null : mid;
     if (this.mode === 'fill') {
@@ -648,7 +691,7 @@ export class Easel {
     const y = v * p.h;
     if (this.mode === 'stamp') { this.#stampAt(x, y); return; }
     // A dry rub on a filled part takes the fill off, so the eraser always does something.
-    if (wiping && !this.#wet(x, y) && !(this.mirror && this.#wet(p.w - x, y)) && (p.regions.has(id) || p.regions.has(twin))) {
+    if (wiping && !this.#wet(x, y) && !(this.#mirrored && this.#wet(p.w - x, y)) && (p.regions.has(id) || p.regions.has(twin))) {
       this.fillPart(id, null, null, twin); this.#on.fill(id, null); return;
     }
     this.#pointer = pointer;
@@ -661,15 +704,27 @@ export class Easel {
     const p = this.#page;
     const size = this.size * p.k;
     const half = size / 2 + 4;
+    const was = [p.painted, p.decorated];
     p.tiles.begin();
-    // On the centre line one stamp is its own mirror.
-    for (const at of this.mirror && Math.abs(p.w - 2 * x) > size / 4 ? [x, p.w - x] : [x]) {
-      p.tiles.touch('decor', at - half, y - half, half * 2, half * 2);
-      press(p.decor.ctx, this.stamp, at, y, size, this.colour);
+    if (this.turns > 1) {
+      // Each copy is turned whole, so stamps face outward. In the very middle one is enough.
+      const all = this.#round();
+      for (const m of Math.hypot(x - p.w / 2, y - p.h / 2) <= size / 4 ? all.slice(0, 1) : all) {
+        const [cx, cy] = apply(m, x, y);
+        p.tiles.touch('decor', cx - half * 1.5, cy - half * 1.5, half * 3, half * 3);
+        p.decor.ctx.save();
+        p.decor.ctx.setTransform(...m);
+        press(p.decor.ctx, this.stamp, x, y, size, this.colour);
+        p.decor.ctx.restore();
+      }
+    } else {
+      // On the centre line one stamp is its own mirror.
+      for (const at of this.mirror && Math.abs(p.w - 2 * x) > size / 4 ? [x, p.w - x] : [x]) {
+        p.tiles.touch('decor', at - half, y - half, half * 2, half * 2);
+        press(p.decor.ctx, this.stamp, at, y, size, this.colour);
+      }
     }
-    p.painted = p.decorated = true;
-    const step = p.tiles.end();
-    this.#push({ bytes: step.bytes, swap: () => p.tiles.swap(step) });
+    this.#mark(p.tiles.end(), was, true, true);
     this.#on.stamp?.();
   }
 
@@ -723,7 +778,8 @@ export class Easel {
     const p = this.#page;
     const brush = this.#tool();
     const wiping = brush.id === ERASER.id;
-    const ids = wiping || p.art.free ? null : allowed(this.stage, id, p.near, p.parts.map(q => q.id));
+    const round = this.turns > 1 ? this.#round() : null;
+    const ids = wiping || p.art.free || round ? null : allowed(this.stage, id, p.near, p.parts.map(q => q.id));
     if (ids) this.#useClip(ids);
     let twin = null;
     if (mid !== null) {
@@ -731,7 +787,7 @@ export class Easel {
       if (twin.ids) this.#useClip(twin.ids, twin.clip, 'twin');
     }
     const r = brush.size * p.k * 0.6 + 2;
-    const s = { brush, wiping, ids, twin, dirty: null, all: null, from: [x, y], last: [x, y, time], seen: [] };
+    const s = { brush, wiping, ids, twin, round, dirty: null, all: null, from: [x, y], last: [x, y, time], seen: [] };
     this.#ink(s);
     p.fx.style.opacity = wiping ? '' : brush.alpha;
     if (twin) p.twin.fx.style.opacity = p.fx.style.opacity;
@@ -748,7 +804,9 @@ export class Easel {
     };
     s.put = (px, py, dist, speed) => {
       s.dirty = join(s.dirty, [px - r, py - r, px + r, py + r]);
-      ink(px, py, dist, speed, p.raw, p.core);
+      // Every copy goes into the same sheets, so there is nothing more to keep or to undo.
+      if (round) for (const m of round) ink(...apply(m, px, py), dist, speed, p.raw, p.core);
+      else ink(px, py, dist, speed, p.raw, p.core);
       if (twin) ink(p.w - px, py, dist, speed, p.twin.raw, p.twin.core);
     };
     s.path = new Path(brush.step * p.k, s.put);
@@ -822,7 +880,8 @@ export class Easel {
     const p = this.#page;
     if (!s?.dirty) return;
     const [x0, y0, x1, y1] = s.dirty;
-    const sides = [[p, s.ids, s.dirty]];
+    // One small box for each copy: together they could cover the whole sheet every frame.
+    const sides = s.round ? s.round.map(m => [p, null, carried(m, s.dirty)]) : [[p, s.ids, s.dirty]];
     if (s.twin) sides.push([p.twin, s.twin.ids, [p.w - x1, y0, p.w - x0, y1]]);
     s.dirty = null;
     for (const [sheets, ids, box] of sides) {
@@ -859,12 +918,13 @@ export class Easel {
     cancelAnimationFrame(this.#frame);
     this.#frame = 0;
     this.#draw();
+    const was = [this.#page.painted, this.#page.decorated];
     this.#commit(s);
     this.#stroke = null;
     this.#box.classList.remove('stroking');
-    this.#page.painted = true;
     const step = this.#page.tiles.end();
-    if (step.tiles.length) this.#push({ bytes: step.bytes, swap: () => this.#page.tiles.swap(step) });
+    // An eraser lays nothing down, so it never makes clean paper count as painted.
+    if (step.tiles.length) this.#mark(step, was, !s.wiping);
     this.#on.end(s.brush);
   }
 

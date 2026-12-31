@@ -1,0 +1,30 @@
+/* Kaleidoscope paper: a fourth card at the start, the choice of slices, faint guide lines and a
+   finished picture that turns once. Loaded after studio.css and notebook.css, whose rules it follows. */
+.studio .desk { grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, .5fr)); }
+.studio .desk > .card:nth-child(2) { grid-column: 2 / -1; }
+.studio .desk > .card:nth-child(3) { border-color: var(--k-leaf); }
+.studio .desk > .card.kaleido { border-color: var(--k-purple); }
+
+@media (max-width: 599px) {
+  .studio .desk { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .studio .desk > .card:nth-child(2) { grid-column: auto; }
+  .studio .desk > .card:not(:first-child) .card-name { padding-inline: 0; font-size: var(--t-s); }
+}
+@media (max-height: 500px) and (min-width: 600px) {
+  .studio .desk { grid-template-columns: minmax(0, 1.1fr) repeat(3, minmax(0, 1fr)); }
+  .studio .desk > .card:nth-child(2) { grid-column: auto; }
+}
+
+/* A wheel and its number. */
+.over .tool.slice { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: var(--t-m); font-weight: 800; line-height: 1; }
+.over .tool.slice > .pic { width: 60%; height: 60%; }
+.painting .over .tool.slice[aria-pressed="true"] .pic { color: var(--c-ink); }
+
+.easel > .kaleido-guides { z-index: 1; opacity: .18; fill: none; stroke: var(--c-ink); stroke-width: 2px; stroke-dasharray: 8 8; }
+.kaleido-guides path { vector-effect: non-scaling-stroke; }
+
+/* A round window that turns once. The picture kept is still the whole sheet. */
+.sheet.finale.kaleido .framed > canvas { clip-path: circle(closest-side); animation: kaleido-turn 14s linear 1; }
+@keyframes kaleido-turn { to { transform: rotate(360deg); } }
+.calm .sheet.finale.kaleido .framed > canvas { animation: none; }
+@media (prefers-reduced-motion: reduce) { .sheet.finale.kaleido .framed > canvas { animation: none; } }

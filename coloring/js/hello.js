@@ -1,12 +1,14 @@
-// The way in. Always the same three choices, so it is soon known by heart.
+// The way in. Always the same four choices, so it is soon known by heart.
 import { button, draw, h, hold, pic } from '../../js/engine/dom.js';
 import { agePicker, HOW_OLD } from '../../js/ages.js';
 import { AVATARS } from '../../js/engine/store.js';
 import { dayOf } from '../../js/today.js';
-import { allowed, blankId, fresh, rightNow, todaysPage } from './catalog.js';
+import { allowed, blankId, fresh, kaleidoId, rightNow, todaysPage } from './catalog.js';
 import { grownups } from './grownups.js';
 import { icon } from './icons.js';
 import { card, house, preview, sheet } from './parts.js';
+import { ownId } from './own.js';
+import { petId } from './pages-pet.js';
 import { pixelIds } from './pixels.js';
 import { scene } from './studio.js';
 import { welcomeBack } from './voice.js';
@@ -42,12 +44,15 @@ export function hello(app, scope) {
     h('div', { class: 'desk' },
       first,
       button(scope, { class: 'card' }, go('Pick a page!', () => 'pick'), h('span', { class: 'fan', 'aria-hidden': 'true' }, peeks(app, today.id)), h('span', { class: 'card-name' }, 'Pick a page')),
-      button(scope, { class: 'card' }, go('Your own page!', () => `page/${blankId(Math.random() * 1e6)}`), draw(PAD, 'pad'), h('span', { class: 'card-name' }, 'Blank page'))));
+      button(scope, { class: 'card' }, go('Your own page!', () => `page/${blankId(Math.random() * 1e6)}`), draw(PAD, 'pad'), h('span', { class: 'card-name' }, 'Blank page')),
+      button(scope, { class: 'card kaleido' }, go('Kaleidoscope!', () => `page/${kaleidoId(6, Math.random() * 1e6)}`), draw(BURST, 'pad'), h('span', { class: 'card-name' }, 'Kaleido\u00adscope'))));
   const pegs = button(scope, { class: 'pegs' }, go('My pictures!', () => 'gallery'), icon('frame'), h('span', {}, 'My Pictures'));
   const byWhat = band === 'A' ? 'Match the colours' : 'Colour by number';
   const byNumber = button(scope, { class: 'pegs numbers' }, go(`${byWhat}!`, () => 'pick/numbers'),
     preview(app.catalog.page(pixelIds(band)[0])), h('span', {}, byWhat));
-  el.append(h('div', { class: 'line-up' }, byNumber, pegs));
+  // Not for ages 2-3: a first scribble rarely makes a shape that holds colour. Their blank page is for that.
+  const drawOwn = app.prefs.kit === 'A' ? null : button(scope, { class: 'pegs' }, go('Draw your own page!', () => `sketch/${ownId()}`), icon('crayon'), h('span', {}, 'Draw a page'));
+  el.append(h('div', { class: 'line-up' }, byNumber, myCreature(app, scope), drawOwn, pegs));
   return {
     el, title: 'Hello',
     async ready() {
@@ -63,6 +68,20 @@ export function hello(app, scope) {
   };
 }
 
+// The child's own creature to colour, or an egg that leads to where one hatches.
+function myCreature(app, scope) {
+  const creature = app.store.profile?.nest?.[0];
+  const page = creature && app.catalog.page(petId(creature, app.prefs.kit === 'A'));
+  // Coming back from My Creature with the Back button may show this screen as it was left.
+  if (globalThis.window) scope.on(window, 'pageshow', e => { if (e.persisted) location.reload(); });
+  return button(scope, { class: `pegs pet${page ? '' : ' egg'}`, 'aria-label': page ? 'Colour my creature' : 'My Creature: hatch an egg first' }, () => {
+    app.audio.tap();
+    if (page) { app.say(page.say); app.go(`page/${page.id}`); return; }
+    app.say('Hatch your egg first!');
+    location.assign('../#/nest');
+  }, page ? preview(page) : draw(EGG, 'thumb'), h('span', {}, 'My Creature'));
+}
+
 // Three pages peeping out: two for this time of year, and always a car on top.
 function peeks(app, not) {
   const { kit: band, spooky } = app.prefs;
@@ -71,6 +90,10 @@ function peeks(app, not) {
   return [...now, ...cars].map(id => preview(app.catalog.page(id)));
 }
 const PAD = `<svg viewBox="0 0 200 130" aria-hidden="true"><path class="f-foam s-navy" stroke-width="4" stroke-linejoin="round" d="M44 14h112v104H44Z"/><path class="s-pink" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" d="M62 88q14 -40 26 -8t24 -6"/><g transform="rotate(38 128 60)"><path class="f-sun s-navy" stroke-width="4" stroke-linejoin="round" d="M118 20h22v58h-22Z"/><path class="f-sand s-navy" stroke-width="4" stroke-linejoin="round" d="M118 78h22l-11 22Z"/></g></svg>`;
+const EGG = `<svg viewBox="0 0 100 100" aria-hidden="true"><path class="f-foam s-navy" stroke-width="5" stroke-linejoin="round" d="M50 8c20 0 34 34 34 52a34 32 0 0 1-68 0C16 42 30 8 50 8Z"/><circle class="f-sun" cx="40" cy="40" r="8"/><circle class="f-pink" cx="64" cy="57" r="10"/><circle class="f-sea" cx="38" cy="72" r="7"/></svg>`;
+// Six spokes of dots and petals, the same all the way round.
+const BURST = `<svg viewBox="0 0 200 130" aria-hidden="true"><circle class="f-foam s-navy" stroke-width="4" cx="100" cy="65" r="60"/>${[0, 60, 120, 180, 240, 300].map((turn, i) =>
+  `<g transform="rotate(${turn} 100 65)"><path class="${i % 2 ? 'f-pink' : 'f-sun'} s-navy" stroke-width="3" stroke-linejoin="round" d="M100 59q-14 -16 0 -34q14 18 0 34Z"/><circle class="${i % 2 ? 'f-sea' : 'f-leaf'}" cx="100" cy="15" r="6"/></g>`).join('')}<circle class="f-plum s-navy" stroke-width="3" cx="100" cy="65" r="8"/></svg>`;
 
 // Nobody chosen yet: ask by picture and voice before anything is kept, so work does not pile up on a
 // shelf that everyone shares. A picture, then an age; the backdrop and Escape leave the gentlest pages.

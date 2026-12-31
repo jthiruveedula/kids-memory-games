@@ -1,13 +1,16 @@
 // After Finished on a car or bike page, the child's own painted vehicle drives along a road.
 // The page's lines are drawn again unseen: the layer names in them say which parts of the painted
 // picture are the vehicle and which of those are wheels.
+// A creature's page works the same way: its 'body' layer lifts out and moves in a small world.
 import { h } from '../../js/engine/dom.js';
 import { H, W, readId, sketch } from './draw.js';
+import { seeded } from '../../js/engine/random.js';
+import { icon } from './icons.js';
 
 const RUN = 9000, EASE = 1400, SPEED = 90;   // one unhurried trip: milliseconds, and road units a second
 const VW = 600, VH = 260, GROUND = 222;
 
-export const drives = id => !!readId(id)?.kind.wheels;
+export const drives = id => { const k = readId(id)?.kind; return !!(k?.wheels || k?.moves); };
 
 function blank(w, high) {
   const c = document.createElement('canvas');
@@ -87,8 +90,11 @@ function country(g, gone) {
   for (let x = -(gone % 96); x < VW; x += 96) g.fillRect(x, GROUND + 14, 48, 6);
 }
 
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.matches('.calm, .still');
+
 /** A road with the vehicle on it. A tap sends it off again; a calm page shows it standing. */
 export function driveCard(id, shot, scope) {
+  if (readId(id).kind.moves) return aliveCard(id, shot, scope);
   const [canvas, g] = blank(VW * 2, VH * 2);
   const card = h('button', { type: 'button', class: 'drive', 'aria-label': 'Drive again' }, canvas);
   const { still, wheels, box } = cutOut(id, shot);
@@ -106,7 +112,6 @@ export function driveCard(id, shot, scope) {
     }
     g.drawImage(still, 0, 0);
   };
-  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.matches('.calm, .still');
 
   let frame = 0, going = false;
   const go = () => {
@@ -131,4 +136,181 @@ export function driveCard(id, shot, scope) {
   scope.add(() => cancelAnimationFrame(frame));
   go();
   return card;
+}
+
+// ---- creatures ----
+
+const HOME = Object.freeze({ x: 0, y: 0, turn: 0, sx: 1, sy: 1 });
+const OWN = 4000, CALL = 3000, ARRIVE = 700;
+const PLACES = ['sky', 'meadow', 'pond', 'desert', 'woodland'];
+const FIRST = { fly: 'sky', hop: 'meadow', swim: 'pond', sway: 'woodland', float: 'pond' };
+const WORD = { fly: 'fly', hop: 'hop', swim: 'swim', sway: 'sway', float: 'float' };
+const ease = k => k * k * (3 - 2 * k);
+
+/** Where a creature is, as offsets from home, `p` of the way through its own move. It ends at home. */
+export function pose(moves, p) {
+  if (p >= 1) return { ...HOME };
+  const at = { ...HOME };
+  if (moves === 'fly') {
+    // Swoops in on an arc, three soft bobs, lands.
+    const inward = Math.min(1, p / 0.4), bob = Math.min(1, Math.max(0, (p - 0.4) / 0.45)), down = Math.max(0, (p - 0.85) / 0.15);
+    at.x = -420 * (1 - inward) ** 2;
+    at.y = -50 * (1 - ease(down)) - 30 * Math.sin(Math.PI * inward) - 14 * Math.abs(Math.sin(3 * Math.PI * bob));
+    at.turn = 0.14 * (1 - inward);
+  } else if (moves === 'hop') {
+    const k = Math.min(1, p / 0.9), f = (k * 3) % 1, squash = k < 1 ? Math.max(0, 1 - Math.min(f, 1 - f) / 0.14) : 0;
+    at.x = -130 * (1 - k);
+    at.y = -44 * Math.abs(Math.sin(3 * Math.PI * k));
+    at.sx = 1 + 0.07 * squash; at.sy = 1 - 0.09 * squash;
+  } else if (moves === 'swim') {
+    at.x = 120 * Math.sin(2 * Math.PI * p);
+    at.y = -8 * Math.abs(Math.sin(4 * Math.PI * p));
+    at.turn = 0.08 * Math.sin(6 * Math.PI * p);
+  } else if (moves === 'sway') {
+    at.turn = 4 * Math.PI / 180 * Math.sin(6 * Math.PI * p) * (1 - 0.4 * p);
+  } else {
+    at.y = -30 * Math.sin(2 * Math.PI * p) ** 2;
+    at.turn = 0.07 * Math.sin(2 * Math.PI * p);
+  }
+  return at;
+}
+
+// Out to where the finger was, a short stay, and home again.
+function called(dx, p) {
+  if (p >= 1) return { ...HOME };
+  const out = ease(Math.min(1, p / 0.4)), back = ease(Math.max(0, (p - 0.6) / 0.4));
+  return { ...HOME, x: dx * (out - back), turn: Math.sign(dx) * 0.11 * (Math.sin(Math.PI * Math.min(1, p / 0.4)) - Math.sin(Math.PI * Math.max(0, (p - 0.6) / 0.4))) };
+}
+
+function world(g, place, seed) {
+  const next = seeded(seed), r = (lo, hi) => lo + next() * (hi - lo);
+  const fill = (colour, draw) => { g.fillStyle = colour; g.beginPath(); draw(); g.fill(); };
+  const box = (colour, x, y, w, high) => fill(colour, () => g.rect(x, y, w, high));
+  const oval = (colour, x, y, rx, ry, turn = 0) => fill(colour, () => g.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2));
+  const sun = () => oval('#ffd646', r(0, 1) < 0.5 ? r(40, 100) : r(500, 560), r(36, 56), 24, 24);
+  const cloud = (x, y, s) => { for (const [dx, dy, k] of [[-30, 6, 0.7], [0, -4, 1], [32, 6, 0.75]]) oval('#fdfdf8', x + dx * s, y + dy * s, 30 * s * k, 22 * s * k); };
+  const ground = (colour, top) => box(colour, 0, top, VW, VH - top);
+  if (place === 'sky') {
+    box('#bfe4ff', 0, 0, VW, VH); sun();
+    cloud(r(60, 220), r(40, 90), r(0.9, 1.3)); cloud(r(360, 540), r(90, 150), r(0.7, 1.1)); cloud(r(80, 520), r(170, 200), r(0.6, 0.9));
+    for (let x = r(-40, 0); x < VW + 80; x += 150) oval('#c4e6a2', x, VH + 8, 110, r(26, 40));
+  } else if (place === 'meadow') {
+    box('#d9efff', 0, 0, VW, VH); sun(); cloud(r(150, 450), r(40, 70), 0.9);
+    for (let x = r(-60, 0); x < VW + 120; x += 240) oval('#c4e6a2', x, GROUND - 20, 170, r(60, 100));
+    ground('#5fbc68', GROUND - 20);
+    for (let i = 0; i < 9; i++) oval(['#fdfdf8', '#ffd646', '#ff9ec0'][i % 3], i * 68 + r(8, 50), r(GROUND, VH - 8), 6, 6);
+  } else if (place === 'pond') {
+    box('#d9efff', 0, 0, VW, VH); sun();
+    oval('#a6da78', r(80, 200), 118, 190, r(34, 56)); oval('#c4e6a2', r(400, 520), 118, 200, r(30, 50));
+    ground('#7cc8ee', 112);
+    for (let i = 0; i < 7; i++) oval('#a9def7', r(20, 580), 130 + i * 18, r(22, 48), 4);
+    for (const x of [r(30, 90), r(510, 570)]) { oval('#5fbc68', x, r(226, 246), 34, 10); oval('#ff9ec0', x + 8, 226, 9, 7); }
+  } else if (place === 'desert') {
+    box('#ffeeda', 0, 0, VW, VH); sun();
+    oval('#f6d79a', r(100, 220), GROUND, 260, r(70, 110)); oval('#efc77c', r(400, 520), GROUND, 250, r(50, 84));
+    ground('#e9b866', GROUND - 18);
+    for (const x of [r(36, 90), r(505, 560)]) {
+      box('#4f9e58', x - 9, GROUND - 92, 18, 92); oval('#4f9e58', x, GROUND - 92, 9, 9);
+      box('#4f9e58', x - 26, GROUND - 58, 26, 10); box('#4f9e58', x - 30, GROUND - 76, 10, 24);
+      box('#4f9e58', x, GROUND - 46, 26, 10); box('#4f9e58', x + 20, GROUND - 68, 10, 28);
+    }
+  } else {
+    box('#d9efff', 0, 0, VW, VH);
+    for (let x = r(-20, 20); x < VW + 40; x += r(62, 90)) oval('#c4e6a2', x, r(130, 160), 46, r(58, 80));
+    for (const x of [r(30, 80), r(520, 575)]) { box('#8a5a36', x - 10, 120, 20, GROUND - 120); oval('#3f9a55', x, r(92, 112), 50, 58); }
+    ground('#5fbc68', GROUND - 18);
+    for (let i = 0; i < 6; i++) oval('#a6da78', i * 104 + r(10, 70), r(GROUND, VH - 8), 16, 6);
+  }
+}
+
+// The creature alone: what is behind it is never kept, and what is drawn in front of it is taken away.
+function creatureMask(id) {
+  const [c, g] = blank(W, H), stack = [];
+  g.layer = name => {
+    if (name) stack.push(name); else stack.pop();
+    g.globalCompositeOperation = stack.includes('body') ? 'source-over' : 'destination-out';
+  };
+  g.globalCompositeOperation = 'destination-out';
+  sketch(g, id);
+  return c;
+}
+
+function aliveCard(id, shot, scope) {
+  const { kind, seed } = readId(id);
+  const moves = kind.moves;
+  const [still, sg] = blank(W, H);
+  sg.drawImage(shot, 0, 0, W, H);
+  sg.globalCompositeOperation = 'destination-in'; sg.drawImage(creatureMask(id), 0, 0);
+  const box = bounds(still, []);
+  const size = Math.min(260 / box.w, 180 / box.h);
+  const wide = box.w * size, high = box.h * size;
+  // A tall creature has less room above it, so it rises less.
+  const lift = Math.min(1, (GROUND - high - 4) / 70);
+
+  const [canvas, g] = blank(VW * 2, VH * 2);
+  const card = h('button', { type: 'button', class: 'drive', 'aria-label': `Watch it ${WORD[moves]} again` }, canvas);
+  const root = document.documentElement;
+  const baby = () => root.classList.contains('baby');
+  let place = PLACES.indexOf(PLACES.includes(kind.backdrop) ? kind.backdrop : FIRST[moves]);
+  let now = HOME, shown = 1;
+
+  const paint = (at = now, seen = shown) => {
+    now = at; shown = seen;
+    g.setTransform(2, 0, 0, 2, 0, 0);
+    world(g, PLACES[place], seed);
+    g.globalAlpha = seen;
+    g.translate(VW / 2 + at.x, GROUND + (at.y < 0 ? at.y * lift : at.y));
+    g.rotate(at.turn);
+    g.scale(at.sx * size, at.sy * size);
+    g.drawImage(still, -(box.x + box.w / 2), -(box.y + box.h));
+    g.globalAlpha = 1;
+  };
+
+  let frame = 0, going = false;
+  const run = (time, where, arriving) => {
+    going = true;
+    let start = 0;
+    const step = stamp => {
+      start ||= stamp;
+      const t = stamp - start, at = where(Math.min(1, t / time));
+      // Lifting out of the page: it comes up into its world as it appears.
+      const k = arriving ? Math.min(1, t / ARRIVE) : 1;
+      paint({ ...at, y: at.y + 36 * (1 - k) ** 2 }, k);
+      if (t < time) frame = requestAnimationFrame(step); else going = false;
+    };
+    paint(where(0), arriving ? 0 : 1);
+    frame = requestAnimationFrame(step);
+  };
+  const own = arriving => run(OWN, p => pose(moves, p), arriving);
+
+  let keys = 0;
+  card.addEventListener('click', e => {
+    if (going) return;
+    if (calm()) return paint(now.turn ? HOME : { ...HOME, turn: 5 * Math.PI / 180 }, 1);
+    if (baby()) return own();
+    const r = canvas.getBoundingClientRect();
+    let x, mine;
+    if (e.detail === 0) {
+      mine = keys++ % 2 === 0;
+      x = keys % 4 === 0 ? VW * 0.8 : VW * 0.2;
+    } else {
+      x = (e.clientX - r.left) * VW / r.width;
+      const y = (e.clientY - r.top) * VH / r.height, least = 44 * VW / r.width;
+      mine = Math.abs(x - VW / 2) <= Math.max(wide, least) / 2 && Math.abs(y - (GROUND - high / 2)) <= Math.max(high, least) / 2;
+    }
+    if (mine) return own();
+    const room = Math.max(0, VW / 2 - wide / 2 - 8);
+    const dx = Math.max(-room, Math.min(room, x - VW / 2));
+    run(CALL, p => called(dx, p));
+  });
+  scope.add(() => cancelAnimationFrame(frame));
+  if (calm()) paint(HOME, 1); else own(true);
+
+  const holder = h('div', { class: 'alive' }, card);
+  if (!baby() && ['middle', 'big', 'teen'].includes(root.dataset.size)) {
+    const where = h('button', { type: 'button', class: 'alive-where', 'aria-label': 'Somewhere else' }, icon('pages'));
+    where.addEventListener('click', () => { place = (place + 1) % PLACES.length; paint(); });
+    holder.append(where);
+  }
+  return holder;
 }

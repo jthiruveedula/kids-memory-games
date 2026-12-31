@@ -148,6 +148,9 @@ export function fresh(seed, band, { n = 6, spooky = true, theme, day = dayOf(), 
 
 export const blankId = seed => `blank-${base36(seed)}`;
 
+/** Blank paper that repeats every mark `n` times round its middle. */
+export const kaleidoId = (n, seed) => 'kaleido-' + n + '-' + base36(seed);
+
 /** Starter pages in an order that changes with the seed. Simple ones come first for the youngest. */
 export function shelfOrder(starters, seed, band) {
   const all = shuffle(seeded(seed), [...starters]);
@@ -170,14 +173,18 @@ export class Catalog {
   page(id) {
     if (id?.startsWith('pixel-')) return pixelPage(id);
     if (/^blank-[0-9a-z]{1,7}$/.test(id)) return { id, title: 'Blank Page', say: 'Your own page!', w: 1200, h: 900, packVersion: DRAWN_VERSION, blank: true };
+    const round = /^kaleido-(4|6|8|12)-[0-9a-z]{1,7}$/.exec(id);
+    if (round) return { id, title: 'Kaleidoscope', say: 'Turn it round!', w: 1200, h: 900, packVersion: DRAWN_VERSION, blank: true, turns: Number(round[1]) };
     // A page made from a photo. Only this device holds it; the easel fetches it from the gallery.
     if (/^photo-[0-9a-z]{1,9}$/.test(id)) return { id, title: 'My Picture', say: 'Your picture!', w: 1200, h: 900, packVersion: 1, tier: 1, photo: true };
+    // A page the child drew. Like a photo page, only this device holds it.
+    if (/^draw-[0-9a-z]{1,9}$/.test(id)) return { id, title: 'My Drawing', say: 'Your drawing!', w: 1200, h: 900, packVersion: 1, tier: 1, own: true };
     return this.#starters.find(p => p.id === id) ?? (readId(id) ? drawnPage(id) : null);
   }
 
   /** Everything the easel needs. Rejects when a starter's art is not here and there is no network. */
   async art(page, band) {
-    if (page.blank) return blankPaper(band !== 'A' ? 'none' : DOTS[parseInt(page.id.slice(6), 36) % DOTS.length]);
+    if (page.blank) return blankPaper(band !== 'A' || page.turns ? 'none' : DOTS[parseInt(page.id.slice(6), 36) % DOTS.length]);
     if (page.drawn) return build(page.id);
     const at = `pages/${page.id}`, v = `?v=${page.packVersion}`;
     const [lines, mask] = await Promise.all([picture(`${at}/lines.webp${v}`),

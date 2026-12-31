@@ -9,10 +9,11 @@ import { fileName } from './share.js';
 
 /** The page-wide quiet flags: `calm` stills movement, `still` stops buzzing. `baby` makes every button big. */
 export function mood(store) {
-  const { classList } = document.documentElement;
+  const { classList, dataset } = document.documentElement;
   classList.toggle('calm', Boolean(isCalm(store.settings, store.profile ? store.state.size : 'two')));
   classList.toggle('baby', !store.profile || isBaby(store.state.size));
   classList.toggle('still', !buzzes(store.settings));
+  if (dataset) dataset.size = store.profile ? store.state.size : 'two';
 }
 
 /** The big house: always top left, always one touch from here. */
@@ -30,7 +31,7 @@ export function preview(page) {
     drawPixels(c.getContext('2d'), page.picture, { size, done: null });
     return c;
   }
-  if (page.blank || page.photo) return icon('paper', 'thumb');
+  if (page.blank || page.photo || page.own) return icon('paper', 'thumb');
   if (!page.drawn) return h('img', { class: 'thumb', src: `pages/${page.id}/thumb.webp`, alt: '', width: 800, height: 600, loading: 'lazy', decoding: 'async' });
   const wide = tileWidth(), c = h('canvas', { class: 'thumb', width: wide, height: wide * .75, 'aria-hidden': 'true' });
   // Drawing waits a moment so that a full shelf never holds up a touch.

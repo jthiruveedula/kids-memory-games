@@ -1,6 +1,6 @@
 // Woodland and wild animals: one big friendly hero to a page.
 import { int } from '../../js/engine/random.js';
-import { TAU, dot, line } from './pen.js';
+import { TAU, dot, layer, line } from './pen.js';
 import { page, fill, flat, sides, form, star, leaf, ground, cloud, sunny, mushroom, acorn, palm } from './season.js';
 
 const sun = '#ffd646', amber = '#ffb52e', orange = '#ff9a2e', red = '#ee5a50', rose = '#f26088', pink = '#ffb3c0', violet = '#9668d2';
@@ -62,6 +62,7 @@ function bear(g, rng, big, fine) {
   if (big) { cloud(g, 180, 170, 100); cloud(g, 1020, 170, 100); }
   else { sunny(g, 150, 150, 60); cloud(g, 1010, 140, 90); for (const [x, s] of [[180, 190], [1020, 200], ...(fine ? [[255, 130], [955, 130]] : [])]) fir(g, x, 710, s); }
   ground(grass, g, 700);
+  layer(g, 'body');
   for (const d of [-1, 1]) { fill(brown, g, 600 + d * 185, 200, 85); fill(tan, g, 600 + d * 185, 200, 44); }
   soft(brown, g, [600, 400], [780, 500], [850, 700], [780, 830], [600, 845], [420, 830], [350, 700], [420, 500]);
   if (!big) fill(tan, g, 600, 620, 150, 170);
@@ -76,6 +77,7 @@ function bear(g, rng, big, fine) {
   flat(red, g, 495, 560, 210, 52, 18);
   form(amber, g, p => { p.moveTo(505, 612); p.lineTo(695, 612); p.bezierCurveTo(700, 660, 660, 640, 650, 690); p.bezierCurveTo(645, 720, 610, 715, 612, 680); p.bezierCurveTo(610, 640, 560, 700, 540, 660); p.quadraticCurveTo(500, 660, 505, 612); });
   for (const d of [-1, 1]) tube(brown, g, [[600 + d * 215, 540, 55], [600 + d * 215, 660, 55], [600 + d * 130, 700, 52]]);
+  layer(g);
   if (big) return;
   for (const [x, y] of [[300, 300], [905, 290], ...(fine ? [[330, 130], [830, 120]] : [])]) {
     const by = y + int(rng, -30, 30);
@@ -95,6 +97,7 @@ function panda(g, rng, big, fine) {
   stalk(110, 90, 58, 6); stalk(1090, 110, 58, -6);
   if (!big) { stalk(235, 260, 46, -3); stalk(965, 230, 46, 3); }
   ground(grass, g, 750);
+  layer(g, 'body');
   for (const d of [-1, 1]) { fill(coal, g, 600 + d * 205, 175, 92); if (fine) fill(slate, g, 600 + d * 210, 170, 45); }
   soft(snow, g, [600, 420], [800, 520], [850, 700], [760, 830], [600, 845], [440, 830], [350, 700], [400, 520]);
   soft(snow, g, [600, 140], [810, 215], [865, 380], [760, 505], [600, 540], [440, 505], [335, 380], [390, 215]);
@@ -112,6 +115,7 @@ function panda(g, rng, big, fine) {
   for (const [x, y, t] of [[790, 525, 0.5], ...(big ? [] : [[800, 520, 1.5], [760, 537, -0.3]])]) leaf(green, g, x, y, 120, t);
   tube(coal, g, [[415, 540, 56], [385, 630, 56], [430, 672, 54], [515, 645, 52]]);
   tube(coal, g, [[785, 540, 56], [815, 610, 56], [765, 640, 54], [690, 585, 52]]);
+  layer(g);
   if (big) return;
   for (const x of [200, 1000, ...(fine ? [80, 1112] : [])]) tuft(g, x, 866, 58);
   if (fine) { cloud(g, 850, 110, 75); flowers(g, rng, [[180, 800], [1020, 800]], 30); }
@@ -156,6 +160,7 @@ function koala(g, rng, big, fine) {
   tube(wood, g, [[800, 180, 30], [690, 118, 20], [600, 108, 13]]);
   const sprig = (x, y, t) => leaf(teal, g, x, y, big ? 165 : 120, t + int(rng, -2, 2) / 10);
   for (const [x, y, t] of [[605, 112, -1.6], [660, 135, 3.0], [1060, 165, 2.4], [960, 220, 3.3], ...(big ? [] : [[1000, 190, 0.9], [640, 120, 0.1], [720, 135, 2.3], [890, 265, 2.6]]), ...(fine ? [[610, 120, 3.7], [760, 125, -0.3], [1085, 190, 1.3], [1040, 170, 3.6], [850, 125, 1.0], [930, 235, 0.1]] : [])]) sprig(x, y, t);
+  layer(g, 'body');
   soft(grey, g, [560, 440], [720, 470], [790, 600], [740, 720], [600, 750], [450, 700], [420, 560]);
   if (!big) soft(snow, g, [520, 500], [600, 490], [650, 590], [600, 690], [520, 680], [480, 590]);
   for (const d of [-1, 1]) {
@@ -171,6 +176,7 @@ function koala(g, rng, big, fine) {
   tube(grey, g, [[620, 700, 68], [750, 690, 55], [860, 725, 42]]);
   for (const [x, y] of [[862, 538], [872, 728]]) for (const d of [-1, 0, 1]) curve(g, x + 8, y + d * 20, x + 30, y + d * 24, x + 42, y + d * 22 + 12);
   tube(grey, g, [[470, 520, 52], [500, 610, 46], [720, 610, 36]]);
+  layer(g);
   if (big) return;
   for (const x of [140, 330, 1010, ...(fine ? [230, 1110, 500, 610] : [])]) tuft(g, x, 850 + int(rng, -8, 8), 48);
   if (fine) { flowers(g, rng, [[420, 840], [950, 840], [1080, 780]], 30); cloud(g, 1030, 420, 75); }
@@ -181,6 +187,7 @@ function kangaroo(g, rng, big, fine) {
   if (!big) { form(orange, g, p => { p.moveTo(30, 720); p.bezierCurveTo(60, 500, 380, 500, 430, 720); }); form(amber, g, p => { p.moveTo(820, 720); p.bezierCurveTo(880, 560, 1120, 560, 1170, 720); }); }
   ground(sand, g, 700);
   // tail, far leg, body, joey in the pouch, near thigh and long foot
+  layer(g, 'body');
   tube(wood, g, [[470, 610, 75], [330, 750, 52], [120, 800, 22]]);
   tube(wood, g, [[600, 640, 50], [690, 730, 34], [620, 820, 26], [770, 830, 25]]);
   soft(tan, g, [650, 260], [745, 330], [780, 480], [720, 640], [580, 720], [450, 660], [450, 530], [560, 390]);
@@ -197,6 +204,7 @@ function kangaroo(g, rng, big, fine) {
   tube(wood, g, [[640, 400, 32], [720, 450, 25], [800, 430, 20]]);
   soft(wood, g, [430, 560], [540, 510], [650, 590], [660, 700], [580, 750], [470, 710]);
   tube(wood, g, [[550, 700, 45], [450, 800, 28], [700, 838, 27]]);
+  layer(g);
   if (big) return;
   for (const x of [190, 330, 900, 1080, ...(fine ? [100, 980, 820, 390] : [])]) tuft(g, x, 800 + int(rng, 0, 60), 45);
   if (fine) { flowers(g, rng, [[180, 740], [960, 760], [1100, 850], [880, 860]], 32); cloud(g, 420, 300, 70); tube(brown, g, [[1000, 700, 20], [995, 480, 14]]); for (const [x, y] of [[995, 440], [940, 500], [1055, 505]]) fill(green, g, x, y, 70, 48); }
@@ -207,9 +215,12 @@ function sloth(g, rng, big, fine) {
   const hang = (x, y, t, s) => leaf(green, g, x, y, s, t + int(rng, -2, 2) / 10);
   for (const [x, y, t] of [[150, 190, 3.4], [1060, 190, 2.9], [1000, 185, 3.3], ...(big ? [] : [[180, 190, 2.6], [320, 185, -0.5], [900, 185, 0.4], [120, 170, -0.8], [1030, 165, 0.7]]), ...(fine ? [[250, 180, 3.3], [560, 170, 0.2], [700, 170, -0.3], [430, 180, -0.2], [820, 180, 0.5]] : [])]) hang(x, y, t, big ? 200 : 140);
   // far limbs behind the branch
+  layer(g, 'body');
   tube(brown, g, [[480, 520, 50], [330, 380, 40], [350, 180, 34]]);
   tube(brown, g, [[720, 520, 50], [870, 380, 40], [850, 180, 34]]);
+  layer(g);
   tube(wood, g, [[65, 180, 34], [600, 200, 40], [1135, 170, 32]]);
+  layer(g, 'body');
   soft(wood, g, [430, 480], [600, 430], [780, 480], [830, 600], [740, 710], [600, 735], [450, 700], [370, 590]);
   // near limbs reach up and hook over the branch
   for (const [x, ex, sx] of [[280, 260, 450], [920, 940, 750]]) {
@@ -220,6 +231,7 @@ function sloth(g, rng, big, fine) {
   soft(cream, g, [600, 420], [710, 450], [745, 545], [690, 620], [600, 640], [510, 620], [455, 545], [490, 450]);
   for (const d of [-1, 1]) { soft(brown, g, [600 + d * 35, 500], [600 + d * 70, 470], [600 + d * 155, 530], [600 + d * 140, 575], [600 + d * 60, 545]); fill(snow, g, 600 + d * 70, 510, 23); dot(g, 600 + d * 68, 512, 14); }
   fill(coal, g, 600, 555, 34, 25); grin(g, 600, 592, 48);
+  layer(g);
   if (big) return;
   for (const [x, y] of [[160, 420], [1050, 450], ...(fine ? [[130, 580], [1080, 300], [190, 300]] : [])]) { curve(g, x, 195, x - 25, y / 2 + 90, x, y - 40); posy(g, x, y, 52, [rose, violet, amber][int(rng, 0, 2)]); }
   if (fine) { for (const x of [110, 260, 720, 1090, 560]) leaf(forest, g, x, 875, 130, int(rng, -5, 5) / 10); }
@@ -235,6 +247,7 @@ function hedgehog(g, rng, big, fine) {
       p.lineTo(cx + Math.cos(a) * rx * deep, cy + Math.sin(a) * ry * deep); p.lineTo(cx + Math.cos(b) * rx, cy + Math.sin(b) * ry);
     }
   });
+  layer(g, 'body');
   for (const x of [330, 470, 650, 760]) fill(tan, g, x, 730, 55, 42);
   coat(520, 610, 350, 310, big ? 13 : 21, 1.17, brown, Math.PI - 0.3, TAU + 0.3);
   if (!big) coat(520, 640, 250, 215, 11, 1.2, wood, Math.PI - 0.15, TAU + 0.15);
@@ -245,6 +258,7 @@ function hedgehog(g, rng, big, fine) {
   dot(g, 855, 590, 27); fill(coal, g, 1062, 668, 36, 34); grin(g, 940, 690, 42);
   fill(pink, g, 820, 670, 36, 26);
   fill(red, g, 470, 270, 75, 70); tube(brown, g, [[470, 215, 9], [485, 165, 8]]); leaf(green, g, 488, 185, 85, 1.3);
+  layer(g);
   mushroom(g, 130, 730, big ? 95 : 75);
   if (big) return;
   mushroom(g, 1090, 790, 62); mushroom(g, 215, 800, 42);
@@ -257,6 +271,7 @@ function deer(g, rng, big, fine) {
   else { sunny(g, 120, 130, 56); cloud(g, 320, 250, 80); for (const [x, s] of [[165, 170], [300, 120], ...(fine ? [[1050, 160], [960, 110]] : [[1070, 150]])]) fir(g, x, 710, s); }
   ground(grass, g, 700);
   const legged = (x, c, hoof) => { tube(c, g, [[x, 560, 34], [x + hoof, 700, 22], [x + hoof - 4, 810, 19]]); flat(coal, g, x + hoof - 28, 800, 50, 40, 10); };
+  layer(g, 'body');
   legged(400, wood, -20); legged(650, wood, 25);
   soft(tan, g, [300, 450], [450, 420], [650, 430], [760, 400], [800, 520], [700, 630], [450, 640], [310, 590]);
   soft(cream, g, [300, 450], [250, 420], [240, 500], [310, 540]);
@@ -271,8 +286,11 @@ function deer(g, rng, big, fine) {
   soft(tan, g, [815, 220], [905, 265], [900, 360], [860, 460], [815, 480], [770, 460], [730, 360], [725, 265]);
   soft(cream, g, [815, 385], [865, 420], [850, 470], [815, 482], [780, 470], [765, 420]);
   eyes(g, 815, 330, 55, 19); fill(coal, g, 815, 420, 30, 23); grin(g, 815, 455, 26);
+  layer(g);
   if (big) { for (const x of [130, 1060]) { tuft(g, x, 830, 75); } return; }
+  layer(g, 'body');
   for (const [x, y] of [[420, 490], [520, 475], [610, 500], [470, 555], [570, 565], ...(fine ? [[380, 540], [660, 560], [360, 470]] : [])]) fill(snow, g, x + int(rng, -10, 10), y, 24, 20);
+  layer(g);
   flowers(g, rng, [[120, 790], [530, 805], [960, 778], [1100, 836], ...(fine ? [[62, 855], [790, 852], [600, 725], [1045, 700]] : [])], fine ? 32 : 58);
   for (const x of [240, 890]) tuft(g, x, 866, 58);
 }
@@ -304,6 +322,7 @@ function raccoon(g, rng, big, fine) {
   moon(g, 160, 170, 90);
   stars(g, rng, [[130, 360], [1050, 130], ...(big ? [] : [[900, 270], [860, 80], [110, 510], [1100, 420]]), ...(fine ? [[470, 70], [730, 80], [290, 320], [980, 370], [320, 540]] : [])], big ? 48 : 30);
   ground(green, g, 720);
+  layer(g, 'body');
   const tail = [[720, 660, 62], [870, 650, 75], [950, 530, 72], [920, 380, 60], [850, 320, 30]];
   tube(slate, g, tail);
   const n = big ? 3 : fine ? 11 : 7;
@@ -318,11 +337,16 @@ function raccoon(g, rng, big, fine) {
   }
   soft(snow, g, [560, 370], [630, 420], [625, 460], [560, 485], [495, 460], [490, 420]);
   snout(g, 560, 418, 29);
+  layer(g);
   // on a log, holding an apple in both hands
   flat(wood, g, 200, 730, 780, 120, 55); fill(sand, g, 915, 790, 55, 58); fill(wood, g, 915, 790, 26, 28);
+  layer(g, 'body');
   for (const d of [-1, 1]) { fill(coal, g, 560 + d * 120, 740, 75, 38); }
+  layer(g);
+  layer(g, 'body');
   fill(red, g, 560, 600, 68, 65); leaf(green, g, 566, 540, 70, 0.9);
   for (const d of [-1, 1]) { tube(slate, g, [[560 + d * 160, 530, 40], [560 + d * 145, 630, 34], [560 + d * 85, 615, 28]]); fill(coal, g, 560 + d * 68, 612, 34, 40); }
+  layer(g);
   if (big) return;
   for (const x of [100, 1096]) tuft(g, x, 866, 60);
   for (const [x, y] of [[320, 790], [470, 800], [720, 780]]) curve(g, x, y, x + 60, y + 8, x + 110, y);
@@ -416,6 +440,7 @@ function otter(g, rng, big, fine) {
   form(grass, g, p => { p.moveTo(24, 330); p.quadraticCurveTo(200, 240, 420, 360); p.quadraticCurveTo(700, 270, 900, 350); p.quadraticCurveTo(1050, 300, 1176, 330); p.lineTo(1176, 420); p.lineTo(24, 420); });
   ground(pale, g, 390, 16);
   // floating on its back: tail, body, head, then what it holds
+  layer(g, 'body');
   tube(brown, g, [[800, 640, 75], [960, 660, 52], [1110, 590, 18]]);
   for (const [x, t] of [[840, -0.5], [930, 0.35]]) { tube(brown, g, [[x - 40, 610, 40], [x, 500, 30]]); fill(tan, g, x + 6, 460, 45, 66, t); if (!big) for (const d of [-1, 1]) curve(g, x + 6 + d * 16, 405 + d * 5, x + 6 + d * 20, 430, x + 6 + d * 16, 450); }
   soft(brown, g, [350, 520], [600, 510], [850, 560], [890, 660], [760, 730], [500, 740], [300, 700]);
@@ -428,6 +453,7 @@ function otter(g, rng, big, fine) {
   form(pink, g, p => { p.moveTo(620, 590); p.bezierCurveTo(480, 500, 520, 400, 620, 405); p.bezierCurveTo(720, 400, 760, 500, 620, 590); });
   for (const x of [560, 620, 680]) curve(g, 620, 585, x, 510, x, 420 + Math.abs(x - 620) * 0.4);
   for (const d of [-1, 1]) { tube(brown, g, [[620 + d * 150, 620, 40], [620 + d * 105, 560, 32], [620 + d * 68, 545, 26]]); fill(tan, g, 620 + d * 62, 545, 30, 38); }
+  layer(g);
   // water lapping over the body
   form(aqua, g, p => { p.moveTo(24, 700); for (let x = 24; x < 1176; x += 192) p.quadraticCurveTo(x + 96, 640, x + 192, 700); p.lineTo(1176, 876); p.lineTo(24, 876); });
   const fish = (x, y, d, c) => { sides(c, g, x - d * 55, y, x - d * 110, y - 40, x - d * 110, y + 40); fill(c, g, x, y, 72, 42); dot(g, x + d * 35, y - 6, 9); };
@@ -443,6 +469,7 @@ function bat(g, rng, big, fine) {
   moon(g, 1075, 115, 76);
   stars(g, rng, [[140, 130], [300, 80], [870, 70], [1090, 690], [80, 660], ...(big ? [] : [[600, 70], [350, 710], [820, 730]]), ...(fine ? [[330, 850], [1120, 560], [180, 250], [600, 160], [470, 760], [700, 760]] : [])], big ? 45 : 30);
   if (!big) { cloud(g, 190, 760, 100); cloud(g, 950, 820, 80); } if (fine) { cloud(g, 640, 840, 70); }
+  layer(g, 'body');
   // wings: arm along the top, finger bones fanning to the scalloped edge
   for (const d of [-1, 1]) {
     const X = x => 600 + d * x;
@@ -460,6 +487,7 @@ function bat(g, rng, big, fine) {
   for (const d of [-1, 1]) { fill(snow, g, 600 + d * 75, 352, 46); dot(g, 600 + d * 70, 356, 27); fill(pink, g, 600 + d * 118, 425, 30, 20); }
   fill(coal, g, 600, 410, 24, 17); grin(g, 600, 448, 42);
   for (const d of [-1, 1]) sides(snow, g, 600 + d * 30, 461, 600 + d * 8, 468, 600 + d * 19, 488);
+  layer(g);
 }
 
 function chameleon(g, rng, big, fine) {
@@ -467,6 +495,7 @@ function chameleon(g, rng, big, fine) {
   const bough = [[75, 760, 42], [500, 720, 46], [850, 740, 38], [1135, 695, 28]];
   tube(wood, g, bough);
   // tail winding into a coil
+  layer(g, 'body');
   const coil = [[430, 560, 62]];
   for (let i = 0; i <= 12; i++) { const a = -1.9 - i * 0.62, r = 165 - i * 10.5; coil.push([280 + Math.cos(a) * r, 560 + Math.sin(a) * r, 46 - i * 2.8]); }
   tube(green, g, coil);
@@ -481,6 +510,7 @@ function chameleon(g, rng, big, fine) {
   const spots = big ? [[500, 470], [630, 420], [750, 440]] : [[475, 480], [560, 420], [650, 370], [750, 390], [600, 510], [700, 480], [790, 470], ...(fine ? [[450, 560], [540, 520], [720, 325], [660, 440], [840, 220]] : [])];
   for (const [x, y] of spots) fill([sun, orange, teal, aqua][int(rng, 0, 3)], g, x, y, big ? 48 : 26, big ? 40 : 23);
   leg(500, 410, green); leg(760, 850, green);
+  layer(g);
   for (const [x, y, t] of [[1100, 700, 0.6], ...(big ? [] : [[140, 750, -0.6], [160, 710, 3.3], [520, 710, 3.0], [960, 730, 2.6]])]) leaf(forest, g, x, y, big ? 150 : 140, t + int(rng, -2, 2) / 10);
   if (big) return;
   // a little fly to look at
@@ -548,6 +578,7 @@ function ladybird(g, rng, big, fine) {
   soft(grass, g, [60, 790], [250, 640], [600, 590], [950, 640], [1150, 740], [920, 840], [600, 870], [280, 855]);
   curve(g, 90, 790, 600, 770, 1100, 750);
   if (!big) for (const [x, ex] of [[300, 230], [480, 430], [700, 760], [880, 960]]) { curve(g, x, 778, (x + ex) / 2, 720, ex, 680); curve(g, x, 775, (x + ex) / 2, 815, ex, 835); }
+  layer(g, 'body');
   // six jointed legs
   for (const d of [-1, 1]) for (const [sx, sy, kx, ky, fx, fy] of [[220, 420, 345, 380, 380, 320], [250, 530, 390, 540, 425, 620], [170, 620, 280, 690, 340, 745]]) {
     tube(coal, g, [[600 + d * sx, sy, 28], [600 + d * kx, ky, 26], [600 + d * fx, fy, 24]]); fill(coal, g, 600 + d * fx, fy, 44, 34);
@@ -563,6 +594,7 @@ function ladybird(g, rng, big, fine) {
   soft(cream, g, [600, 180], [690, 210], [710, 290], [660, 335], [600, 345], [540, 335], [490, 290], [510, 210]);
   eyes(g, 600, 250, 48, 21); grin(g, 600, 298, 34);
   for (const d of [-1, 1]) fill(pink, g, 600 + d * 78, 296, 20, 14);
+  layer(g);
   if (fine) flowers(g, rng, [[260, 320], [950, 260], [350, 130], [860, 110]], 28);
 }
 
@@ -574,6 +606,7 @@ function dragonfly(g, rng, big, fine) {
     leaf(green, g, x + (x < 600 ? 80 : -80), 840, Math.min(330, Math.max(190, 700 - top)), x < 600 ? -0.1 : 0.1);
     flat(forest, g, x - 9, top, 18, 800 - top, 4); fill(brown, g, x + lean / 3, top + 70, 30, 82);
   }
+  layer(g, 'body');
   // four long wings, then the body in segments
   for (const d of [-1, 1]) for (const [y, t, len] of [[285, -0.16, 235], [410, 0.2, 215]]) {
     const cx = 600 + d * (len + 35), cy = y + d * 0 + t * len;
@@ -590,6 +623,7 @@ function dragonfly(g, rng, big, fine) {
   fill(blue, g, 600, 215, 110, 85);
   for (const d of [-1, 1]) { fill(lime, g, 600 + d * 92, 195, 70); fill(snow, g, 600 + d * 92, 195, 40); dot(g, 600 + d * 88, 200, 24); }
   grin(g, 600, 250, 42);
+  layer(g);
   lily(g, 320, 760, 110, true); lily(g, 900, 790, 120, true);
   for (const [x, y] of [[480, 850], [760, 700], [180, 850], [1050, 700]]) ripple(g, x, y, 60);
   if (big) return;
@@ -621,25 +655,25 @@ function caterpillar(g, rng, big, fine) {
 
 const wild = ['animals', 'nature'];
 export const WOODS = [
-  page('bear', 'Honey Bear', 'A bear with a pot of honey.', wild, sky, bear),
-  page('panda', 'Panda and Bamboo', 'A panda munching bamboo.', wild, sky, panda),
+  page('bear', 'Honey Bear', 'A bear with a pot of honey.', wild, sky, bear, { moves: 'sway' }),
+  page('panda', 'Panda and Bamboo', 'A panda munching bamboo.', wild, sky, panda, { moves: 'sway' }),
   page('redpanda', 'Red Panda', 'A red panda resting on a branch.', wild, sky, redpanda),
-  page('koala', 'Koala in a Gum Tree', 'A koala hugs its tree.', wild, sky, koala),
-  page('kangaroo', 'Kangaroo and Joey', 'A joey peeps out of the pouch!', wild, sky, kangaroo),
-  page('sloth', 'Sleepy Sloth', 'A sloth hangs from a branch.', wild, sky, sloth),
-  page('hedgehog', 'Hedgehog', 'A prickly hedgehog with an apple.', wild, sky, hedgehog),
-  page('deer', 'Deer in the Meadow', 'A deer in a flowery meadow.', wild, sky, deer),
+  page('koala', 'Koala in a Gum Tree', 'A koala hugs its tree.', wild, sky, koala, { moves: 'sway' }),
+  page('kangaroo', 'Kangaroo and Joey', 'A joey peeps out of the pouch!', wild, sky, kangaroo, { moves: 'hop' }),
+  page('sloth', 'Sleepy Sloth', 'A sloth hangs from a branch.', wild, sky, sloth, { moves: 'sway' }),
+  page('hedgehog', 'Hedgehog', 'A prickly hedgehog with an apple.', wild, sky, hedgehog, { moves: 'hop' }),
+  page('deer', 'Deer in the Meadow', 'A deer in a flowery meadow.', wild, sky, deer, { moves: 'sway' }),
   page('moose', 'Moose in the Lake', 'A moose with great big antlers.', wild, sky, moose),
-  page('raccoon', 'Raccoon at Night', 'A raccoon found an apple.', wild, sky, raccoon),
+  page('raccoon', 'Raccoon at Night', 'A raccoon found an apple.', wild, sky, raccoon, { moves: 'hop' }),
   page('beaver', 'Busy Beaver', 'A beaver is building a dam.', wild, sky, beaver),
   page('badger', 'Badger at Home', 'A badger peeps out of its burrow.', wild, sky, badger),
   page('wolf', 'Singing Wolf', 'A wolf sings to the moon.', wild, sky, wolf),
-  page('otter', 'Floating Otter', 'An otter floats on its back.', wild, sky, otter),
-  page('bat', 'Little Bat', 'A little bat flies by moonlight.', wild, sky, bat),
-  page('chameleon', 'Chameleon', 'A chameleon can change its colours.', wild, sky, chameleon),
+  page('otter', 'Floating Otter', 'An otter floats on its back.', wild, sky, otter, { moves: 'float' }),
+  page('bat', 'Little Bat', 'A little bat flies by moonlight.', wild, sky, bat, { moves: 'fly' }),
+  page('chameleon', 'Chameleon', 'A chameleon can change its colours.', wild, sky, chameleon, { moves: 'sway' }),
   page('gardentortoise', 'Garden Tortoise', 'A tortoise goes for a slow walk.', wild, sky, tortoise),
   page('snake', 'Stripy Snake', 'A stripy snake says hello.', wild, sky, snake),
-  page('ladybird', 'Ladybird', 'A ladybird on a big leaf.', wild, sky, ladybird),
-  page('dragonfly', 'Dragonfly Pond', 'A dragonfly zooms over the pond.', wild, sky, dragonfly),
+  page('ladybird', 'Ladybird', 'A ladybird on a big leaf.', wild, sky, ladybird, { moves: 'fly' }),
+  page('dragonfly', 'Dragonfly Pond', 'A dragonfly zooms over the pond.', wild, sky, dragonfly, { moves: 'fly' }),
   page('caterpillar', 'Caterpillar', 'A caterpillar wiggles along.', wild, sky, caterpillar),
 ];
