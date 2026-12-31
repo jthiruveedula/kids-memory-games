@@ -61,7 +61,7 @@ function mount(ctx, job) {
   const L = LEVELS[job.level], steps = stepsFor(job);
   const wordless = job.level === 0;
   const calm = document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let state = startState(job), view = null, busy = true, keys = false, won = false, pourFrame = 0, shown = -1;
+  let state = startState(job), view = null, busy = true, keys = false, won = false, pourFrame = 0, shown = -1, early = null;
   const spots = new Map();
   let targets = new Map(); // action id (or 'set', 'less', 'more') to its bench button
 
@@ -286,7 +286,12 @@ function mount(ctx, job) {
   }
 
   function tap(id, el) {
-    if (busy) return ctx.busy(el);
+    if (busy) {
+      // The one button can be pressed while the view is still easing over to it: keep that press and answer it on arrival.
+      if (shown === state.step && step().kind === 'press') early = () => tap(id, el);
+      else ctx.busy(el);
+      return;
+    }
     const result = act(job, state, id, steps);
     if (!result.ok) {
       if (state.done.includes(id)) return;
@@ -320,6 +325,7 @@ function mount(ctx, job) {
   function begin() {
     const s = step();
     busy = true;
+    early = null;
     layer.replaceChildren();
     spots.clear();
     if (shown !== state.step) {
@@ -337,6 +343,7 @@ function mount(ctx, job) {
       place();
       // Where the keyboard lands must never pick out the answer, so a choice starts at its first button.
       if (keys) (s.kind === 'spot' ? spots.get(next()) : bench.querySelector('button:not(.found)'))?.focus();
+      early?.();
     });
   }
 
@@ -348,7 +355,7 @@ function mount(ctx, job) {
     gauge.hidden = true;
     view.show(state, 'car', () => {
       audio.horn();
-      status.textContent = 'The car is fixed.';
+      say('The car is fixed.');
       scope.after(view.leave(), () => ctx.win(sceneBox));
     });
   }
