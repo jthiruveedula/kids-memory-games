@@ -29,6 +29,17 @@ The little machines sit beside the story, in four groups. A few of them:
 | Tidy Garage | Sorts cars by a rule | Sorting, changing a rule |
 | Fix It With Shapes | Fills a picture with shapes | Geometry |
 
+Creature friends are a fifth group, with made-up animals:
+
+| Game | What the child does | What it practises |
+| --- | --- | --- |
+| Who's Hiding? | Finds the friend the clues describe | Careful looking, ruling out |
+| Night Choir | Lines up singers to make a tune | Listening, high and low |
+| Little Worlds | Builds a home and sees who moves in | Planning |
+| Glow Beetles | Lights every patch with one beetle each | Logic |
+
+- **My Creature**: hatch a made-up friend, change its parts and watch it grow with your shells.
+
 The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first
 screen, with three doors: Play, Colour and the garage. Today's story is three stops that lead from one to the next.
 

@@ -4,6 +4,7 @@ import { button, draw, h, nearest, nudge, pic, touch } from './engine/dom.js';
 import { goalCard } from './goal.js';
 import { forgive, scrolls } from './touch.js';
 import { built, pieceFor } from './island-pieces.js';
+import { creatureSvg, frame as frameCreature, stageFor } from './creature.js';
 import { burst, setCalm } from './engine/fx.js';
 import { baseOf, climbs, gameOf, isBaby, isCalm, pickItems, pieces, reachOf, riseOf, score, spanOf } from './engine/keeper.js';
 import { seeded } from './engine/random.js';
@@ -27,6 +28,7 @@ export const PRAISE = {
   seesaw: 'Up and down!', push: 'Pip got there!', paint: 'Lovely puddles!',
   jam: 'The way is clear!', road: 'The road is whole!', race: 'What a race!', bikes: 'What a ride!', parade: 'What a parade!',
   garage: 'All parked!', fix: 'Good as new!', drive: 'You got home!',
+  seek: 'You found them!', choir: 'What a song!', habitat: 'What a home!', lanterns: 'Every patch glows!',
 };
 // Where a finished set leaves a game: one higher, as far as the game goes.
 export const stepUp = (game, played) => Math.min(game.top ?? 10, played + 1);
@@ -161,14 +163,17 @@ export function trip(view, scope, app, game, stop = null) {
   const stage = h('div', { class: 'stage', tabindex: '-1' });
   const cheer = h('p', { class: 'cheer', role: 'status' });
   const wrap = h('div', { class: 'stage-wrap' }, stage, cheer);
-  if (game.family && scenes.backdrop) {
+  if (game.family && game.family !== 'wild' && scenes.backdrop) {
     const holder = h('div');
     try { holder.innerHTML = scenes.backdrop(game.family, seeded(mix(base, 99))); } catch (e) { console.warn(e); } // scenery never stops play
     if (holder.firstElementChild) wrap.prepend(holder.firstElementChild);
   }
+  // A game opened from All the places goes back there.
+  const listed = !stop && app.from === `#/play/${id}`;
+  const leave = () => app.go(listed ? '#/places' : '#/');
   view.append(
     h('header', { class: 'topbar trip-bar' },
-      app.iconButton(scope, 'back', 'Back to the island', () => app.go('#/')),
+      app.iconButton(scope, 'back', listed ? 'Back to the places' : 'Back to the island', leave),
       h('h1', { tabindex: '-1', class: 'trip-title' }, game.title),
       game.free ? null : dots, baby || store.settings.lockSound ? null : app.soundButton(scope), again),
     h('div', { class: 'bubble' }, pic('puffin', 'pim'), bubble, shells.el),
@@ -193,7 +198,7 @@ export function trip(view, scope, app, game, stop = null) {
   };
   let slips = 0, won = false; // slips choose the words of this one cheer and are then forgotten
   let guiding = null; // restarts the wait before the next hint
-  scope.on(document, 'keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) app.go('#/'); });
+  scope.on(document, 'keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented) leave(); });
 
   const controls = 'button:not(:disabled), input:not(:disabled), [tabindex="0"]';
   // Games may unlock their buttons only after showing something, so wait for one.
@@ -330,6 +335,8 @@ export function trip(view, scope, app, game, stop = null) {
       },
       // The child's own car or bike, for games that draw one.
       ride: store.profile.ride,
+      // The child's first creature, if they have one. Looks only: it never changes a puzzle.
+      creature: store.profile.nest?.[0],
       tell,
       // Every tap gets an answer, even one made while something is still moving.
       busy(el) {
@@ -400,9 +407,14 @@ export function trip(view, scope, app, game, stop = null) {
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;
         const memory = now > before && story ? story.lines[(now - 1) % story.lines.length] : null;
-        // The youngest get a star; the words are still there to be heard.
-        if (baby) cheer.replaceChildren(pic('star'), h('span', { class: 'sr-only' }, line));
-        else cheer.textContent = line;
+        // The child's creature, proud, or a star. The youngest see only the picture; the words are still there to be heard.
+        const mine = store.profile.nest?.[0];
+        let art = null;
+        try {
+          if (mine) art = draw(creatureSvg(mine, { mood: 'proud', stage: stageFor(count()), live: !isCalm(store.settings, store.state.size) }), 'cheer-art');
+        } catch (e) { console.warn(e); } // a drawing never stops play
+        cheer.replaceChildren(art ?? pic('star', 'cheer-art'), h('span', { class: baby ? 'sr-only' : 'cheer-line' }, line));
+        frameCreature(art);
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;
         audio.say([line, `You have ${shellWords(count())}!`, memory].filter(Boolean).join(' '));

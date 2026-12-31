@@ -28,6 +28,8 @@ dispose), `child()`, `dispose()`, `dead`. `random.js`: `int one shuffle sample a
 `keeper.js` (progress maths), `store.js` (profiles, journal), `audio.js`, `fx.js` (`initFx(canvas)`, `burst(el,n)`).
 
 Sound is off until someone switches it on: `store.set('sound', ...)` also sets `soundSet`, and a save without that mark loads with sound off.
+After a first-visit pick of 2 or 3, if sound was never set and is not locked, one card asks the grown-up "Turn sound on?". Either answer
+goes home; only the speaker turns it on.
 
 ## Art: `js/art.js` (pure strings, importable in Node)
 - `svg(name)`: complete `<svg class="art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">`. Throws on unknown name.
@@ -80,8 +82,8 @@ Shared classes available in games: `.btn` (primary pill), `.btn.quiet`, `.tile` 
 Difficulty may never depend on speed. After two slips on one step, show a helping hint.
 
 ### Toddler rules (these win over anything older in this file)
-- **Level 0** is for ages 2 and 3. The toddler games (`shells frogs fireflies magpie` and everything in `PLAYS`) must make, verify and
-  mount level 0. The other games start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
+- **Level 0** is for ages 2 and 3. The toddler games (`shells frogs fireflies magpie` and everything in `PLAYS` except `lanterns`) must make, verify and
+  mount level 0. The other games, and `lanterns` (in `PLAYS`, outside `TODDLER`, top 16), start at 1. Level 0 shows no letters, numerals or symbols, holds 2 or 3 items, and has no memory
   load beyond 2 items at first. Everything is said aloud and also shown by the picture itself.
 - `ctx.baby`: true when a two or three year old plays or the level is 0. Use it for size and pace, not to change the puzzle.
 - `ctx.guide(fn)`: call when it becomes the child's turn. The runner calls `fn(1)` (point: pulse the target once),
@@ -92,6 +94,7 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
 - No shake, wobble, zoom, spin or overshoot. No animation shorter than 250 ms except a blink. At most 3 things move at once, and a tap
   target never moves while it can be tapped. The slow blinking and breathing loops in `css/pals.css` and `css/rest.css` are kept on purpose:
   they are ambient, small and stop with reduced motion. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
+- Creatures with `live=true` may blink and breathe: at most 3 moving, never on a tap target; off under calm and reduced motion.
 - After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
 - Every finished round adds one shell to the child's collection (`js/hoard.js`), shown and spoken at every age. It only grows, never gates
   anything and is never shown beside another child's.
@@ -144,8 +147,10 @@ last stop nothing opens. The child's ride stands on a road in the scene, beside 
 ages 2 and 3, "All the places" waits behind a "Hold for more" button, and so does changing the player.
 
 `js/views/places.js` leaves out games marked for older children when a younger child is chosen. Ages 2 and 3 get a grid
-of big pictures two across, cars first with Drive Home leading. From 8 a Puzzles shelf comes first and Oona's places
-last.
+of big pictures two across, cars first with Drive Home leading. From 4, each shelf is a land with a skyline strip and a signpost; family
+`wild` (Creature friends) comes first until 8, when Puzzles leads and Oona's places come last. The suggested place shows once, on a
+"Go here" card above the grid or the lands. Coming back from a game opened here returns to its tile, and the game's back
+button says so.
 
 ## Rounds: `js/trip.js`
 Rounds never run out and there is no results screen. The dots show the current set and start again when it is full. Play
@@ -220,11 +225,25 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   (top, facing up). `rideSvg` wraps it in its own `<svg>`. Each side wheel is a `.ride-wheel` group.
 - It is built in `js/views/garage.js`, travels in the backup code, and is drawn on the island and the garage door.
 - Games read it from `ctx.ride`. The ride never changes a puzzle: `make` and `verify` do not see it.
+- Games read the child's first creature from `ctx.creature` (may be undefined). It never changes a puzzle: `make` and `verify` do not see it.
+- Each new `#app > .view` fades in by opacity only (`--d-mid`; `--d-fast` when calm; none under reduced motion). No View Transitions.
+- `.btn` and `.icon-btn` carry a 3px `--a-ink` border and a 4px lip; disabled and `aria-disabled` buttons are flat with a soft border.
+  Family `wild` gets no shared backdrop.
+
+## Creatures: `js/creature.js`
+- Pure module. Exports `PARTS`, `COLOURS`, `COLOUR_WORDS`, `MOODS`, `newCreature`, `cleanCreature`, `creatureKey`, `creatureName`, `traits`,
+  `stageFor`, `creatureArt(c, { mood, stage, live })` and `creatureSvg(c, opts)`.
+- `profile.nest` holds up to 8 creatures, the first being the current friend, and is absent until the first hatch. `store.setNest(list)`
+  saves it; `store.nestKeys()` returns the keys in use across all players. Route `#/nest` is `js/views/nest.js`.
+- Little Worlds (`habitat`): build a home with six things and see which creatures move in. Night Choir (`choir`): creature singers, a
+  pentatonic song toy with no goal. Who's Hiding? (`seek`): find one friend from clues.
 
 ## Goal card: `ctx.goal`
 - `ctx.goal([svg, svg, ...])` shows what to do as one to four pictures, without words. Each is a whole `<svg>` or a name
   from `js/art.js`; `js/goal.js` draws the card, and tapping it says the goal again. Optional: call it as
   `ctx.goal?.(...)` during `mount`.
+- For a toddler or level 0 the card shows one picture, the last one that is not a symbol. A game whose last picture is not the result
+  passes only the result when `ctx.baby`.
 
 ## Island pieces: `js/island-pieces.js`
 - `pieceFor(gameId)` returns `{ kind, slot, svg }`, the thing that game adds to the island. Every game has one.

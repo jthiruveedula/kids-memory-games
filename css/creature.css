@@ -1,0 +1,10 @@
+/* Idle life for creatures drawn with `live`: a slow blink and a slower breath. */
+.critter-live .critter-eyes { transform-box: fill-box; transform-origin: center; animation: critter-blink 5s var(--ease-out) infinite; }
+.critter-live .critter-body { transform-box: fill-box; transform-origin: 50% 100%; animation: critter-breathe 4s var(--ease-in-out) infinite; }
+@keyframes critter-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes critter-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+html.away .critter-live * { animation-play-state: paused; }
+html.calm .critter-live .critter-eyes, html.calm .critter-live .critter-body { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .critter-live .critter-eyes, .critter-live .critter-body { animation: none; }
+}

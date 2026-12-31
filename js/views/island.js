@@ -1,6 +1,8 @@
 // The one landing screen: Oona large in her sea, and three doors: Play, Colour and the garage. Play opens
 // the memory that is next. Today's three places are named below; everything else is on '#/places'.
 // Under four, only the pictures show; the rest waits behind a held button.
+import { creatureName, creatureSvg, frame, stageFor } from '../creature.js';
+import { BOWL, RIM, eggSvg } from './nest.js';
 import { button, draw, h, hold, pic } from '../engine/dom.js';
 import { gameOf, isBaby, score, totalPieces } from '../engine/keeper.js';
 import { allowed, beats, chapterOf, dayOf, todaysStops } from '../today.js';
@@ -62,6 +64,7 @@ export function island(view, scope, app, now = new Date()) {
   const total = totalPieces(state, ids);
   const flowing = app.flow === true;
   app.flow = false;
+  app.from = null;
 
   const open = n => { audio.tap(); app.go(`#/today/${n}`); };
 
@@ -118,7 +121,14 @@ export function island(view, scope, app, now = new Date()) {
     link('quiet all-places', '#/places', 'All the places'));
   if (baby) {
     const open = hold(scope, { class: 'btn quiet grown-up', 'aria-label': 'Hold for more, for grown-ups' }, HOLD_MS,
-      () => { view.classList.add('opened'); open.remove(); }, pic('gear'), 'Hold for more'); // said in sight: a plain tap does nothing
+      () => {
+        view.classList.add('opened');
+        // A keyboard stays where it was: on the first thing that has just appeared.
+        lineup.querySelector('.stop').focus({ preventScroll: true });
+        open.remove();
+      }, pic('gear'), 'Hold for more'); // said in sight: a plain tap does nothing
+    // The key that did the holding is still down.
+    scope.on(lineup, 'keydown', e => { if (e.repeat) e.preventDefault(); });
     more.append(open);
   }
 
@@ -152,6 +162,24 @@ export function island(view, scope, app, now = new Date()) {
   scope.on(fish, 'animationend', () => fish.classList.remove('leaping'));
   const finds = h('div', { class: 'finds' }, find('find-sky', 'A cloud', rainbowArt()), find('find-sea', 'A rock in the sea', crabArt()), fish);
 
-  view.append(...topbar(scope, app), oona, hero, doors, lineup, more, finds, draw(shoreArt(sky.season), 'shore'));
+  // The way to My Creature is the friend itself, or an egg that is still waiting.
+  const friend = store.profile.nest?.[0];
+  const friendArt = mood => creatureSvg(friend, { mood, stage: stageFor(shells) });
+  const pal = draw(friend ? friendArt('happy') : eggSvg(), 'nest-door-art');
+  let going = false;
+  const nestDoor = button(scope, { class: 'nest-door', 'aria-label': 'My Creature' }, () => {
+    if (going) return;
+    if (!friend) { audio.tap(); app.go('#/nest'); return; }
+    going = true;
+    pal.innerHTML = friendArt('surprised');
+    frame(pal, 'xMidYMax');
+    audio.note?.(4);
+    audio.say(creatureName(friend), { asked: true });
+    scope.after(350, () => app.go('#/nest'));
+  }, h('span', { class: 'nest-door-spot', 'aria-hidden': 'true' }, draw(BOWL, 'nest-door-bowl'), pal, draw(RIM, 'nest-door-rim')),
+  baby ? null : h('span', { class: 'nest-door-name' }, 'My Creature'));
+
+  view.append(...topbar(scope, app), oona, hero, doors, lineup, more, finds, nestDoor, draw(shoreArt(sky.season), 'shore'));
+  if (friend) frame(pal, 'xMidYMax');
   tell();
 }

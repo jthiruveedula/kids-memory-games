@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { seeded, sample } from '../js/engine/random.js';
+import { creatureKey } from '../js/creature.js';
 
 const sorted = list => [...list].sort();
 // What the child has to solve, with colours, friends, food and skies left out.
@@ -30,6 +31,8 @@ export const PROBLEM = {
   race: p => [p.lanes, p.rows, p.lane, p.target],
   bikes: p => [p.track, p.forks, p.stars],
   steps: p => p.seq ? [p.seq, p.gaps] : [p.tray, p.order],
+  seek: p => [p.friends.map(creatureKey), p.target, p.clues],
+  lanterns: p => [p.n, p.patch, p.given],
 };
 // Fewest different problems in 200 seeds at levels 0, 1, 2 and then 3 upward. Low floors are
 // where the age rules leave few problems: two frogs, one to three wheels, one against three.

@@ -107,7 +107,7 @@ export default {
     ctx.tell(ctx.level ? 'Float or sink? Tap a thing to find out.' : 'Tap a thing. Watch it in the water!');
     // One rides on the water, one goes to the bottom.
     const water = (y, name) => scene(100, `<path class="f-sea" d="M0 40H100V96H0Z"/>${place(name, 50, y, 0.5)}`);
-    ctx.goal?.(['paw', water(34, 'duck'), water(74, 'rock')]);
+    ctx.goal?.(ctx.baby ? [water(34, 'duck')] : ['paw', water(34, 'duck'), water(74, 'rock')]);
     ctx.guide(() => { nudge(scope, picks[0], 'point', 1000); return picks[0]; });
 
     async function plop(i, el, guess) {

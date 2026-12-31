@@ -1,0 +1,145 @@
+/* Night Choir: a night world with the singers in it, the stones below, then the drums and the buttons. */
+.g-choir { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(4.5rem, 1fr); grid-auto-rows: auto; align-content: stretch; justify-items: center; gap: var(--s-2); min-height: 0; }
+
+.g-choir .world { position: relative; align-self: stretch; justify-self: stretch; min-height: 0; overflow: hidden; border-radius: var(--r-l); display: flex; align-items: flex-end; justify-content: center; }
+.g-choir .sky { position: absolute; inset: 0; }
+.g-choir .singers { position: relative; display: grid; gap: var(--s-1); width: 100%; height: 100%; max-height: 9.5rem; padding: var(--s-1); grid-template-rows: minmax(0, 1fr); justify-content: center; }
+.g-choir .singers.of-3 { grid-template-columns: repeat(3, minmax(0, 9rem)); }
+.g-choir .singers.of-4 { grid-template-columns: repeat(4, minmax(0, 9rem)); }
+
+.g-choir button:not(.btn) { position: relative; min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 3px solid var(--c-ink-soft); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); cursor: pointer; }
+.g-choir .pic { display: block; }
+
+/* No cards: each singer stands on its own rock out in the night. */
+.g-choir button.singer { border: 0; background: none; }
+.g-choir .singer::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: 0; height: 17%; border: 3px solid var(--a-ink); border-radius: 50% 50% 42% 42% / 70% 70% 30% 30%; background: var(--c-paper-2); }
+.g-choir .singer > .pic { position: absolute; top: 0; left: 0; height: 91%; transform-origin: 50% 94%; }
+.g-choir .singer:focus-visible { outline: 4px solid var(--c-paper); outline-offset: 0; }
+/* The bigger the singer, the bigger the friend and its rock. None grows past its own space. */
+.g-choir .size-0 > .pic { transform: scale(1); }
+.g-choir .size-1 > .pic { transform: scale(0.83); }
+.g-choir .size-2 > .pic { transform: scale(0.68); }
+.g-choir .size-3 > .pic { transform: scale(0.54); }
+.g-choir .of-3 .size-1 > .pic { transform: scale(0.8); }
+.g-choir .of-3 .size-2 > .pic { transform: scale(0.62); }
+.g-choir .singer.size-1::before { left: 11%; right: 11%; }
+.g-choir .singer.size-2::before { left: 18%; right: 18%; }
+.g-choir .singer.size-3::before { left: 24%; right: 24%; }
+.g-choir .pic.size-1 { transform: scale(0.89); }
+.g-choir .pic.size-2 { transform: scale(0.78); }
+.g-choir .pic.size-3 { transform: scale(0.67); }
+
+/* The sky, the moon and the notes that float up into it. */
+.g-choir .heavens { position: absolute; inset: 0; pointer-events: none; }
+.g-choir .heavens > .pic { position: absolute; inset: 0; }
+.g-choir .heavens > .moon { inset: 6% 6% auto auto; width: clamp(36px, 13vh, 112px); height: clamp(36px, 13vh, 112px); }
+.g-choir .tune { position: absolute; top: 0; right: 0; width: 34%; max-width: 44px; aspect-ratio: 1; color: var(--a-sun); opacity: 0; pointer-events: none; }
+.g-choir .sing .tune { animation: g-choir-rise 500ms var(--ease-out) 1; }
+@keyframes g-choir-rise { from { opacity: 1; translate: 0 30%; } 60% { opacity: 1; } to { opacity: 0; translate: 0 -130%; } }
+
+/* Which face shows. */
+.g-choir .m-sing, .g-choir .m-proud { display: none; }
+.g-choir .proud .m-happy { display: none; }
+.g-choir .proud .m-proud { display: inline; }
+.g-choir .sing .m-happy, .g-choir .sing .m-proud { display: none; }
+.g-choir .sing .m-sing { display: inline; }
+/* The singer itself grows a touch; the button never moves. */
+.g-choir .singer > .pic svg { transform-origin: 50% 100%; }
+.g-choir .singer.sing > .pic svg { scale: 1.06; }
+/* At most three things breathe at once. */
+.g-choir .singer:nth-child(4) .critter-live * { animation: none; }
+
+/* Chosen is a dashed ring, playing now is a heavy one with a glow: shape as well as colour. */
+.g-choir .singer[aria-pressed="true"]::after { content: ''; position: absolute; inset: 0; border: 3px dashed var(--a-sun); border-radius: var(--r-l); pointer-events: none; }
+.g-choir .singer.lit::after { content: ''; position: absolute; inset: 0; border: 5px solid var(--a-sun); border-radius: var(--r-l); box-shadow: 0 0 18px var(--a-sun), inset 0 0 18px var(--a-sun); pointer-events: none; }
+.g-choir .singer.lit::before { background: var(--a-sun); }
+.g-choir button.drum.lit { border-color: var(--k-purple); }
+.g-choir button.point { border-color: var(--k-amber-deep); box-shadow: 0 0 0 4px var(--k-amber-deep); }
+
+.g-choir .ring { position: absolute; inset: 6%; border: 4px solid var(--a-sun); border-radius: 50%; opacity: 0; pointer-events: none; }
+.g-choir .sing .ring { opacity: 0; animation: g-choir-ring var(--d-slow) var(--ease-out) 1; }
+@keyframes g-choir-ring { from { opacity: 1; scale: 0.6; } to { opacity: 0; scale: 1.15; } }
+
+/* Stepping stones along a path through the grass: each a slightly different shape, set a little up or down. */
+.g-choir .stones { display: grid; gap: var(--s-1); justify-content: center; align-self: center; justify-self: center; width: fit-content; max-width: 100%; padding: var(--s-1); border-radius: var(--r-l); background: var(--a-moss); grid-template-columns: repeat(4, 4.5rem); grid-auto-rows: clamp(44px, 8vh, 4.5rem); }
+.g-choir button.stone { border: 3px dashed var(--a-ink); border-radius: 48% 52% 44% 56% / 58% 50% 50% 42%; background: var(--a-stone); }
+.g-choir button.stone:nth-child(3n) { border-radius: 55% 45% 52% 48% / 45% 58% 42% 55%; }
+.g-choir button.stone:nth-child(3n + 1) { border-radius: 44% 56% 58% 42% / 52% 44% 56% 48%; }
+.g-choir button.stone:nth-child(even) { translate: 0 3px; }
+.g-choir button.stone:nth-child(odd) { translate: 0 -2px; }
+.g-choir button.stone.full { border-style: solid; background: var(--c-paper-2); }
+.g-choir button.stone.lit { border: 5px solid var(--a-ink); background: var(--a-sun); box-shadow: 0 0 14px var(--a-sun); }
+.g-choir button.stone.point { border-color: var(--k-amber-deep); }
+.g-choir .stone > .pic { position: absolute; inset: 1px; transform-origin: 50% 50%; }
+
+.g-choir .drums { display: grid; gap: var(--s-1); justify-content: center; width: 100%; grid-template-columns: repeat(4, minmax(0, 4.5rem)); grid-auto-rows: 44px; }
+.g-choir button.drum { border-radius: var(--r-s); background: var(--c-paper-2); }
+/* An empty beat shows a little drum skin. */
+.g-choir button.drum:empty::before { content: ''; position: absolute; top: 50%; left: 50%; width: 20px; height: 20px; translate: -50% -50%; border: 3px solid var(--c-ink-soft); border-radius: 50%; }
+.g-choir .drum > .pic { position: absolute; inset: 1px; }
+.g-choir .drum > .beetle-2 { inset: 7px; }
+.g-choir .drum.beat > .pic { animation: g-choir-beat var(--d-mid) var(--ease-out) 1; }
+.g-choir .drum.beat { border-color: var(--k-purple); box-shadow: inset 0 0 0 3px var(--k-purple); }
+@keyframes g-choir-beat { 50% { scale: 1.2; } }
+
+.g-choir .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2); max-width: 100%; }
+.g-choir .controls .btn { min-height: 48px; padding: var(--s-1) var(--s-3); gap: var(--s-1); font-size: var(--t-s); }
+.g-choir .btn .pic { flex: none; width: 24px; height: 24px; }
+.g-choir .controls .done { flex: none; min-width: 52px; }
+.g-choir .done.unseen { visibility: hidden; }
+
+/* Small fingers. */
+.g-choir.baby .singer { min-width: var(--tap); min-height: var(--tap); }
+.g-choir.baby .controls .btn { min-height: var(--tap); }
+/* On the narrowest screen they stand closer, so all four stay in one row. */
+@media (max-width: 359px) {
+  .g-choir.baby .singers.of-4 { gap: 2px; padding: 0; }
+}
+@media (max-width: 359px) and (max-height: 600px) {
+  .g-choir.baby.stones-16, .g-choir.baby.stones-16 .stones { gap: 2px; }
+  .g-choir.baby.stones-16 .stones { padding-block: 2px; }
+}
+
+/* A short screen keeps every row, only closer. */
+@media (max-height: 600px) and (orientation: portrait) {
+  .g-choir { gap: var(--s-1); }
+  .g-choir .stones { grid-auto-rows: 44px; padding-block: 3px; }
+}
+
+/* A narrow one keeps the buttons on one line where they can. */
+@media (max-width: 359px) {
+  .g-choir .controls { gap: var(--s-1); }
+  .g-choir .controls .btn { padding-inline: var(--s-1); }
+}
+
+/* A roomy screen has bigger singers, and lays sixteen stones in two rows. */
+@media (min-width: 700px) and (min-height: 600px) {
+  .g-choir .singers { max-height: 14rem; gap: var(--s-3); }
+  .g-choir .singers.of-3 { grid-template-columns: repeat(3, minmax(0, 13rem)); }
+  .g-choir .singers.of-4 { grid-template-columns: repeat(4, minmax(0, 13rem)); }
+  .g-choir.stones-16 .stones { grid-template-columns: repeat(8, 4.5rem); }
+  .g-choir .stones { grid-auto-rows: 4.5rem; gap: var(--s-2); }
+}
+
+/* On its side: singers and buttons on the left, stones and drums on the right. */
+@media (max-height: 450px) and (orientation: landscape) {
+  .g-choir.with-stones { grid-template-columns: minmax(0, 1fr) minmax(0, 14rem); grid-template-rows: minmax(0, 1fr) auto auto; column-gap: var(--s-2); }
+  .g-choir.with-stones .world { grid-column: 1; grid-row: 1 / 3; }
+  .g-choir.with-stones .controls { grid-column: 1; grid-row: 3; }
+  .g-choir.with-stones .stones { grid-column: 2; grid-row: 1 / 3; align-content: center; grid-template-columns: repeat(4, minmax(0, 3.25rem)); grid-auto-rows: 44px; width: 100%; padding: 3px 2px; gap: 2px; }
+  .g-choir.with-stones .drums { grid-column: 2; grid-row: 3; align-self: center; }
+  .g-choir.with-stones .singers.of-4 { grid-template-columns: repeat(2, minmax(0, 9rem)); grid-template-rows: repeat(2, minmax(0, 1fr)); max-height: 19rem; }
+}
+
+/* Calm and reduced motion: the open mouth and a still ring say a note was sung. */
+.calm .g-choir .sing .ring { animation: none; opacity: 1; }
+.calm .g-choir .sing .tune { animation: none; opacity: 1; }
+.calm .g-choir .singer.sing > .pic svg { scale: none; }
+.calm .g-choir .drum.beat > .pic { animation: none; }
+.calm .g-choir .critter-live * { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .g-choir .sing .ring { animation: none; opacity: 1; }
+  .g-choir .sing .tune { animation: none; opacity: 1; }
+  .g-choir .singer.sing > .pic svg { scale: none; }
+  .g-choir .drum.beat > .pic, .g-choir .critter-live * { animation: none; }
+}

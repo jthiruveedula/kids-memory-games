@@ -20,13 +20,20 @@ textarea { width: 100%; resize: vertical; overflow-wrap: anywhere; }
 :focus-visible { outline: 3px solid var(--c-focus); outline-offset: 3px; box-shadow: 0 0 0 3px var(--c-focus-halo); }
 :disabled { opacity: 0.55; cursor: not-allowed; border-bottom-color: transparent; }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 52px; min-width: 52px; padding: var(--s-2) var(--s-5); border: 0; border-bottom: 4px solid var(--c-action-2); border-radius: var(--r-pill); background: var(--c-action); color: var(--c-on-action); font-size: var(--t-m); font-weight: 700; white-space: nowrap; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 52px; min-width: 52px; padding: var(--s-2) calc(var(--s-5) - 3px); border: 3px solid var(--a-ink); box-shadow: 0 4px 0 var(--a-ink); border-radius: var(--r-pill); background: var(--c-action); color: var(--c-on-action); font-size: var(--t-m); font-weight: 700; white-space: nowrap; }
 a.btn { text-decoration: none; }
-.btn.quiet { background: var(--c-paper); color: var(--c-ink); border: 2px solid var(--c-ink-soft); border-bottom-width: 4px; }
-.icon-btn { flex: none; display: inline-grid; place-items: center; width: 60px; height: 60px; border: 0; border-bottom: 3px solid var(--c-line); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); }
+.btn.quiet { background: var(--c-paper); color: var(--c-ink); }
+.icon-btn { flex: none; display: inline-grid; place-items: center; width: 60px; height: 60px; border: 3px solid var(--a-ink); box-shadow: 0 4px 0 var(--a-ink); border-radius: var(--r-pill); background: var(--c-paper); color: var(--c-ink); }
 .icon-btn.listen { width: 72px; height: 72px; }
 .icon-btn.listen .pic { width: 46px; height: 46px; }
-.icon-btn.cue { box-shadow: 0 0 0 4px var(--k-amber-deep); animation: cue 1s var(--ease-in-out) 3; }
+/* Night and the dark wood soften the lip. :where keeps the focus ring and the cue stronger. */
+:where(.trip-view.night) :is(.btn, .icon-btn) { box-shadow: 0 4px 0 var(--n-soft); }
+:where(.trip-view.dark) :is(.btn, .icon-btn) { box-shadow: 0 4px 0 var(--n-soft); }
+/* Nothing to press yet: flat, with a soft edge. */
+.btn:disabled, .icon-btn:disabled, .btn[aria-disabled="true"] { border-color: var(--c-ink-soft); box-shadow: none; }
+.btn:focus-visible, .icon-btn:focus-visible { box-shadow: 0 0 0 3px var(--c-focus-halo), 0 4px 0 var(--a-ink); }
+.btn[aria-disabled="true"]:focus-visible { box-shadow: 0 0 0 3px var(--c-focus-halo); }
+.icon-btn.cue { box-shadow: 0 0 0 4px var(--k-amber-deep), 0 4px 0 4px var(--a-ink); animation: cue 1s var(--ease-in-out) 3; }
 @keyframes cue { 50% { transform: scale(1.06); } }
 .icon-btn .pic { width: 38px; height: 38px; }
 @media (max-width: 359px) { .icon-btn { width: 52px; height: 52px; } .icon-btn .pic { width: 34px; height: 34px; } }
@@ -54,6 +61,7 @@ a.btn { text-decoration: none; }
   .btn:not(:disabled):hover, .icon-btn:not(:disabled):hover, .tile:not(:disabled):hover { translate: 0 -2px; }
 }
 .btn:not(:disabled):active, .icon-btn:not(:disabled):active { translate: 0 2px; }
+.btn:not(:disabled, [aria-disabled="true"]):active, .icon-btn:not(:disabled):active { box-shadow: 0 2px 0 var(--a-ink); }
 
 .topbar { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); padding-top: max(var(--s-2), env(safe-area-inset-top)); }
 .topbar h1 { flex: 1; font-size: var(--t-l); }
@@ -122,10 +130,20 @@ noscript { display: block; padding: var(--s-5); }
 .calm .hoard.grew * { animation: none; }
 
 .g { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-3); }
-.cheer { position: absolute; left: 50%; bottom: var(--s-2); width: max-content; max-width: 94%; translate: -50% 0; padding: var(--s-3) var(--s-5); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-size: var(--t-m); font-weight: 700; text-align: center; border-bottom: 4px solid var(--c-good); opacity: 0; pointer-events: none; }
-.cheer.show { opacity: 1; animation: rise var(--d-mid) var(--ease-out); }
+.cheer { position: absolute; left: 50%; bottom: var(--s-3); width: max-content; max-width: 94%; translate: -50% 0; display: flex; align-items: center; justify-content: center; gap: var(--s-3); padding: var(--s-3) var(--s-5); border: 3px solid var(--a-ink); box-shadow: 0 5px 0 var(--a-ink); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-size: var(--t-l); font-weight: 700; text-align: center; opacity: 0; pointer-events: none; }
+.cheer.show { opacity: 1; animation: arrive var(--d-mid) var(--ease-out); }
+.cheer > .cheer-art, .cheer-art > svg { width: clamp(88px, 18vmin, 144px); height: clamp(88px, 18vmin, 144px); }
+.cheer > .cheer-art { flex: none; }
+.cheer-art > svg { display: block; }
+.trip-view.baby .cheer-art, .trip-view.baby .cheer-art > svg { width: clamp(104px, 24vmin, 160px); height: clamp(104px, 24vmin, 160px); }
+.cheer-line { min-width: 0; }
 .cheer:empty { display: none; }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* Each new screen arrives by fading in: opacity only, and only the screen itself, never a board inside it. */
+#app > .view { animation: arrive var(--d-mid) var(--ease-out); }
+.calm #app > .view { animation-duration: var(--d-fast); }
+@keyframes arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #app > .view { animation: none; } }
 
 @media (max-height: 460px) and (orientation: landscape) {
   .trip-view { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -180,7 +198,7 @@ html.baby .topbar { flex-wrap: wrap; }
 .ending .btn.night .pic { width: 56px; height: 56px; }
 
 /* Calm: nothing loops on its own. */
-.calm :is(.icon-btn.cue, .cheer, .pip-lid, .sleeper-art svg, .bob, .go-here .perch) { animation: none; }
+.calm :is(.icon-btn.cue, .pip-lid, .sleeper-art svg, .bob, .go-here .perch) { animation: none; }
 /* A loop nobody can see does not run: the page is hidden, or the drawing is off screen. */
 html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 
@@ -192,7 +210,6 @@ html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 /* Small hands: a smeared tap stays a tap. The youngest see pictures where others read. */
 .trip-view.baby .stage.steady { touch-action: none; }
 .trip-view.baby .hoard-total, .trip-view.baby .go-word { display: none; }
-.cheer > .pic svg { display: block; width: 56px; height: 56px; }
 .trip-view.baby .btn.onward, .trip-view.baby .btn.quiet { min-width: var(--tap); min-height: var(--tap); }
 /* The new island piece takes the room that is left, so it never pushes the choices into each other. */
 .new-piece { position: relative; flex: 0 1 clamp(96px, 28vmin, 180px); min-height: 0; width: clamp(96px, 28vmin, 180px); animation: piece-in 900ms var(--ease-out) both; }

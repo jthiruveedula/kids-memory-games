@@ -1,0 +1,150 @@
+/* Little Worlds: a friend book, a home of nine or twelve spots, and a tray of things. */
+.g-habitat {
+  --side: var(--s-2);
+  display: grid; gap: var(--s-2); justify-content: stretch; align-content: stretch; align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "strip exit" "land land" "tray tray";
+}
+.g-habitat.first-home { grid-template-areas: ". exit" "land land" "tray tray"; }
+.g-habitat button { margin: 0; min-width: 0; font: inherit; color: var(--c-ink); cursor: pointer; }
+
+/* Friend book: a face, and what it wants drawn as plots side by side. */
+.g-habitat .strip { grid-area: strip; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-1); min-width: 0; --mini: 32px; }
+.g-habitat .card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 44px; min-height: 44px; padding: 2px; border: 2px solid var(--c-line); border-radius: var(--r-m); background: var(--c-paper); }
+.g-habitat:not(.wishful) .card { min-width: 52px; }
+.g-habitat.wishful .card { min-width: calc(var(--mini) * 2 + 8px); }
+.g-habitat .card.found { border-color: var(--k-leaf); border-bottom-width: 4px; }
+.g-habitat .card .face-of, .g-habitat .card .wants { display: flex; justify-content: center; gap: 2px; min-width: 0; min-height: 0; }
+.g-habitat .card .face-of .pic { width: var(--mini); height: var(--mini); }
+.g-habitat .card .wants .alone { width: var(--mini); height: var(--mini); }
+.g-habitat .card .wants .wish { box-sizing: content-box; width: calc(var(--mini) * 2); height: var(--mini); border: 2px solid transparent; border-radius: var(--r-s); }
+.g-habitat .card .wish.yes { border-color: var(--k-leaf); background: var(--k-leaf); }
+.g-habitat .card .wish.unmet { border: 2px dashed var(--k-amber-deep); }
+.g-habitat .card .starry { position: absolute; top: -5px; right: -4px; width: 20px; height: 20px; opacity: 0; pointer-events: none; }
+.g-habitat .card.met .starry { opacity: 1; }
+/* Two wishes side by side, with the face tucked into the corner. */
+.g-habitat.wide-cards .card { min-height: 46px; padding: 2px 2px 2px 14px; }
+.g-habitat.wide-cards .card.two { min-width: calc(var(--mini) * 4 + 26px); }
+.g-habitat.wide-cards .card .face-of { position: absolute; top: -6px; left: -3px; }
+.g-habitat.wide-cards .card .face-of .pic { width: 22px; height: 22px; }
+/* The tick waits over the corner of the home, so the book has the whole width. */
+.g-habitat.wishful { grid-template-areas: "strip strip" "land land" "tray tray"; }
+.g-habitat.wishful .exit { grid-area: land; align-self: start; justify-self: end; margin: var(--s-1); z-index: 2; }
+.g-habitat.wishful .done { width: 48px; }
+
+/* The home */
+.g-habitat .land {
+  grid-area: land; position: relative; overflow: hidden; container-type: size; min-width: 0; min-height: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: var(--r-l);
+}
+/* The scenery keeps its horizon in view on wide screens and paints past its own box to the edges. */
+.g-habitat .back { position: absolute; top: 0; bottom: 0; left: 50%; width: min(100%, 240cqh); height: 100%; transform: translateX(-50%); }
+.g-habitat .back svg { overflow: visible; }
+.g-habitat .dusk { opacity: 0; transition: opacity var(--d-slow) var(--ease-in-out); }
+.g-habitat .evening .dusk { opacity: 1; }
+.g-habitat .ledge {
+  position: absolute; top: var(--s-1); bottom: var(--s-1); left: var(--s-1); display: flex; flex-direction: column-reverse; align-items: center; gap: 2px;
+  width: clamp(28px, calc((100cqw - var(--cols, 4) * 58px) / 2), 64px);
+}
+.g-habitat .ledge .waiting { flex: 0 1 auto; width: 100%; height: auto; aspect-ratio: 1; min-height: 0; border-bottom: 4px solid var(--a-wood); }
+.g-habitat .guest { position: absolute; top: var(--s-1); right: var(--s-1); width: clamp(36px, 18cqh, 72px); aspect-ratio: 1; opacity: 0; transition: opacity var(--d-mid) var(--ease-out); pointer-events: none; }
+.g-habitat .guest.here { opacity: 1; }
+.g-habitat .plots {
+  --gap: 4px;
+  --cell: clamp(44px, min(calc((100cqw - 64px - (var(--cols) + 1) * var(--gap)) / var(--cols)), calc((100cqh - (var(--rows) + 1) * var(--gap)) / var(--rows))), 128px);
+  position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell);
+  gap: var(--gap); padding: var(--gap); border-radius: var(--r-l); background: color-mix(in oklab, var(--bed, var(--k-leaf)) 78%, transparent);
+}
+/* The plots lie on a bed of the world's own ground, so nothing floats on the sky. */
+.g-habitat .w-desert, .g-habitat .w-burrow, .g-habitat .w-roof { --bed: var(--a-sand); }
+.g-habitat .w-moon { --bed: var(--a-foam); }
+.g-habitat.first-home .plots { --cell: clamp(var(--tap), min(30cqw, 70cqh), 150px); margin-bottom: 14cqh; }
+.g-habitat.little .plots { --cell: clamp(var(--tap), min(calc((100cqw - 64px - (var(--cols) + 1) * var(--gap)) / var(--cols)), calc((100cqh - (var(--rows) + 1) * var(--gap)) / var(--rows))), 150px); }
+.g-habitat .plot { position: relative; width: var(--cell); height: var(--cell); padding: 0; border: 2px dashed color-mix(in oklab, var(--c-ink) 55%, transparent); border-radius: 40%; background: color-mix(in oklab, var(--c-paper) 38%, transparent); }
+.g-habitat .plot.full { border: 2px solid transparent; border-radius: var(--r-l); background: color-mix(in oklab, var(--c-paper) 50%, transparent); }
+.g-habitat .plot.home { border-bottom: 5px solid var(--k-leaf); background: color-mix(in oklab, var(--c-paper) 72%, transparent); }
+.g-habitat .spot { position: absolute; inset: 0; pointer-events: none; }
+.g-habitat .spot > .pic { position: absolute; }
+.g-habitat .item { inset: 2%; width: 96%; height: 96%; }
+.g-habitat .home .item { inset: auto auto -2% -4%; width: 50%; height: 50%; z-index: 1; }
+.g-habitat .pal { right: -8%; bottom: 0; width: 108%; height: 108%; }
+.g-habitat .why { top: -2%; left: -2%; width: 36%; height: 36%; padding: 2px; border: 2px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); z-index: 1; }
+
+/* Tray and the way out */
+.g-habitat .tray { grid-area: tray; display: grid; grid-template-columns: repeat(4, minmax(0, var(--tap))); justify-content: center; gap: var(--s-1) var(--s-2); }
+.g-habitat.first-home .tray { display: flex; }
+.g-habitat.first-home .tray .pick { width: calc(var(--tap) * 1.2); height: calc(var(--tap) * 1.1); }
+.g-habitat .pick { display: grid; place-items: center; height: 56px; padding: var(--s-1); border: 0; border-bottom: 4px solid var(--k-leaf); border-radius: var(--r-l); background: var(--c-paper); }
+.g-habitat.little .pick { height: var(--tap); }
+.g-habitat .pick .pic { min-height: 0; max-height: 100%; }
+.g-habitat .pick[aria-pressed="true"] { outline: 5px solid var(--k-amber-deep); outline-offset: -5px; background: var(--c-paper-2); }
+.g-habitat .pick[aria-disabled="true"] { border-bottom-color: var(--c-line); cursor: default; }
+.g-habitat .pick[aria-disabled="true"] .pic { opacity: 0.25; }
+.g-habitat .exit { grid-area: exit; align-self: center; justify-self: end; }
+.g-habitat .done { width: var(--tap); height: 56px; }
+.g-habitat.little .done { height: var(--tap); }
+.g-habitat .done.unseen { visibility: hidden; }
+
+/* Help and arrivals. Only what is inside a spot moves. */
+.g-habitat .faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
+.g-habitat .glow { outline: 5px solid var(--k-amber-deep); outline-offset: 2px; }
+.g-habitat .point { animation: g-habitat-point 1000ms var(--ease-in-out); }
+.g-habitat .plot.point { animation: none; outline: 5px solid var(--k-amber-deep); }
+.g-habitat .arrive { animation: g-habitat-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+.g-habitat .react .pal, .g-habitat .card.react .face-of { animation: g-habitat-hop 600ms var(--ease-in-out); }
+@keyframes g-habitat-point { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes g-habitat-in { from { opacity: 0; transform: translateY(-30%); } }
+@keyframes g-habitat-hop { 50% { transform: translateY(-8%); } }
+@keyframes g-habitat-fade { from { opacity: 0; } }
+@keyframes g-habitat-blink { 50% { opacity: 0.6; } }
+
+@media (orientation: portrait) and (max-height: 620px) {
+  .g-habitat { gap: var(--s-1); }
+  .g-habitat.wishful:not(.wide-cards) .card .face-of .pic { width: 26px; height: 26px; }
+  .g-habitat:not(.little) .pick, .g-habitat:not(.little) .done { height: 46px; }
+}
+
+@media (min-width: 700px) and (min-height: 700px) {
+  .g-habitat .strip { --mini: 52px; gap: var(--s-2); }
+  .g-habitat.wide-cards .card .face-of { top: -10px; left: -8px; }
+  .g-habitat.wide-cards .card .face-of .pic { width: 34px; height: 34px; }
+  .g-habitat.wishful .done { width: var(--tap); }
+  .g-habitat .tray { grid-template-columns: repeat(4, minmax(0, 88px)); }
+  .g-habitat .pick, .g-habitat.little .pick { height: 80px; }
+}
+
+/* Phones: four cards in one row, each with its two wishes one above the other, so the home keeps its room. */
+@media (orientation: portrait) and (max-width: 600px), (orientation: landscape) and (max-height: 500px) {
+  .g-habitat.wide-cards .strip { gap: var(--s-1); }
+  .g-habitat.wide-cards .card, .g-habitat.wide-cards .card.two { min-width: 0; padding: 12px 0 2px; }
+  .g-habitat.wide-cards .card .wants { flex-direction: column; }
+  .g-habitat.wide-cards .card .wish { border-inline-width: 0; }
+  .g-habitat.wide-cards .card .wish.unmet { border-inline-width: 2px; margin-inline: -2px; }
+}
+
+/* A short wide screen: the home takes the width, the book and tray keep to a narrow side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .g-habitat, .g-habitat.first-home {
+    grid-template-columns: minmax(0, 1fr) 188px; grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "land strip" "land tray" "land exit";
+  }
+  .g-habitat .strip { gap: var(--s-1); }
+  .g-habitat.wishful { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "land strip" "land tray"; }
+  .g-habitat.wishful .tray { align-self: center; }
+  .g-habitat.wishful .exit { grid-area: land; align-self: start; justify-self: end; margin: var(--s-1); }
+  .g-habitat .tray { grid-template-columns: repeat(4, 44px); gap: var(--s-1); }
+  .g-habitat:not(.wishful) .exit { align-self: start; justify-self: center; }
+  .g-habitat.first-home { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "land tray" "land exit"; }
+  .g-habitat.first-home .tray { flex-direction: column; align-self: center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-habitat .dusk, .g-habitat .guest { transition-duration: 150ms; }
+  .g-habitat .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
+  .g-habitat .arrive { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+  .g-habitat .react .pal, .g-habitat .card.react .face-of { animation: g-habitat-blink 150ms linear; }
+}
+.calm .g-habitat .dusk, .calm .g-habitat .guest { transition-duration: 150ms; }
+.calm .g-habitat .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
+.calm .g-habitat .arrive { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+.calm .g-habitat .react .pal, .calm .g-habitat .card.react .face-of { animation: g-habitat-blink 150ms linear; }

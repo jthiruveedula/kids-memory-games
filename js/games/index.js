@@ -29,6 +29,10 @@ import bikes from './bikes.js';
 import parade from './parade.js';
 import garage from './garage.js';
 import fix from './fix.js';
+import seek from './seek.js';
+import choir from './choir.js';
+import habitat from './habitat.js';
+import lanterns from './lanterns.js';
 
 export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, moth];
 
@@ -36,4 +40,5 @@ export const GAMES = [shells, frogs, fireflies, magpie, bridge, crab, bottles, m
 export const PLAYS = [
   jam, road, drive, race, bikes, parade, park, wash, wheels, flag, garage, paint, fix, basket, picnic, same, roll, steps,
   drop, ramp, pond, seesaw, push,
+  seek, choir, habitat, lanterns,
 ];

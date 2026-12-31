@@ -25,13 +25,15 @@ function page(t) {
     classList = { add: c => { this.className += ` ${c}`; }, remove() {}, contains: c => this.className.split(' ').includes(c), replace() {} };
     constructor(tag) { this.tag = tag; }
     setAttribute(k, v) { this.attrs[k] = String(v); }
-    append(...kids) { this.kids.push(...kids); }
+    append(...kids) { for (const k of kids) if (k instanceof El) k.parent = this; this.kids.push(...kids); }
     replaceChildren(...kids) { this.kids = kids; }
     addEventListener(type, fn) { (this.on[type] ??= []).push(fn); }
     removeEventListener(type, fn) { this.on[type] = (this.on[type] ?? []).filter(f => f !== fn); }
     fire(type, e = {}) { for (const fn of [...this.on[type] ?? []]) fn({ preventDefault() {}, ...e }); }
     focus() {}
-    querySelector() { return null; }
+    // Only the two lookups the first visit makes: its question, and the heading of the card that replaces it.
+    querySelector(sel) { return this.all().find(e => (sel === '.how-old' && e.className.split(' ').includes('how-old')) || (sel === 'h2' && e.tag === 'h2')) ?? null; }
+    replaceWith(el) { el.parent = this.parent; this.parent.kids[this.parent.kids.indexOf(this)] = el; }
     all() { return [this, ...this.kids.flatMap(k => (k instanceof El ? k.all() : []))]; }
     named(name) { return this.all().find(e => e.attrs['aria-label'] === name || (e.tag === 'button' && e.text === name)); }
     get text() { return this.textContent + this.kids.map(k => (k instanceof El ? k.text : k)).join(''); }
@@ -74,6 +76,14 @@ test('the first visit saves nobody until an age is tapped, and one tap is enough
     t.mock.timers.tick(1300);
     assert.equal(store.profiles.length, 1);
     assert.equal(store.state.size, size);
+    if (size === 'two' || size === 'three') { // one question for the grown-up, about sound, before home
+      assert.deepEqual(a.went, []);
+      view.named('Not now').fire('click');
+      assert.deepEqual(a.went, [], 'a second tap meant for the age does not answer it');
+      t.mock.timers.tick(500);
+      view.named('Not now').fire('click');
+      assert.equal(store.settings.sound, false);
+    } else assert.ok(!view.named('Not now'), 'no sound card from four');
     assert.deepEqual(a.went, ['#/']);
     t.mock.timers.reset();
   }

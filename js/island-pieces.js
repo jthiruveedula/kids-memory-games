@@ -14,8 +14,8 @@ const wheel = (x, y, r) => C('ink', x, y, r) + C('stone', x, y, r * 0.4);
 
 // Columns and rows on the island's back (the rows are 68 apart, the columns 78); the last two sit right of the back row, clear of the speech bubble.
 const row = (y, x, n) => Array.from({ length: n }, (_, i) => [x + i * 78, y]);
-export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230]];
-const SKY_LEFT = SPOTS.length - 2, SKY_RIGHT = SPOTS.length - 1;
+export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230], [352, 216], [278, 288], [313, 420], [392, 420]];
+const SKY_LEFT = 29, SKY_RIGHT = 30; // fixed, so spots added later never move the moth or the fireflies
 
 // id: [spot, picture]
 const PIECES = {
@@ -88,6 +88,14 @@ const PIECES = {
   // a tunnel through a little hill
   drive: [1, () => P('moss', 'M-36-2C-34-70 34-70 36-2Z') + P('stone', 'M-20-2V-24Q-20-42 0-42T20-24V-2Z') +
     P('ink', 'M-13-2V-23Q-13-34 0-34T13-23V-2Z') + L('sun', 'M0-6v-4M0-17v-3', 3)],
+  // a bush with someone looking out
+  seek: [31, () => C('moss', 0, -22, 22) + C('leaf', -18, -13, 13) + C('leaf', 18, -13, 13) + many([-7, 7], x => C('foam', x, -26, 6) + C('ink', x, -25, 3))],
+  // two singers and a note
+  choir: [32, () => E('plum', -14, -16, 15, 16) + E('sun', 16, -12, 13, 12) + C('ink', -14, -16, 5) + C('ink', 16, -12, 4) + C('navy', 8, -44, 6) + R('navy', 12, -64, 3, 20)],
+  // a glowing beetle
+  lanterns: [33, () => C('sun', 0, -24, 24) + E('navy', 0, -22, 14, 18) + C('ink', 0, -44, 8) + R('foam', -1, -38, 2, 34)],
+  // a little house
+  habitat: [34, () => R('sand', -14, -30, 28, 30, 6) + P('red', 'M-32-28Q0-78 32-28Z') + C('foam', -11, -40, 5) + C('foam', 10, -46, 4) + R('wood', -6, -18, 12, 18, 5)],
 };
 
 const EXTRA = () => plot() + R('wood', -3, -44, 6, 42, 2) + P('red', 'M3-44L26-36L3-28Z');

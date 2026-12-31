@@ -1,0 +1,17 @@
+/* The one question for the grown-up after a first pick of 2 or 3: a big speaker, or not now. */
+.sound-ask { align-content: start; gap: var(--s-5); }
+.sound-ask h2 { padding: var(--s-2) var(--s-5); text-align: center; }
+.sound-ask h2:focus-visible { outline: none; box-shadow: none; }
+.sound-ask .sound-yes { width: calc(var(--tap) * 2); height: calc(var(--tap) * 2); padding: 0; border-radius: var(--r-l); }
+.sound-ask .sound-yes > .pic { width: 96px; height: 96px; }
+.sound-ask .sound-no { min-height: var(--tap); min-width: calc(var(--tap) * 2); }
+@media (max-height: 520px) {
+  .sound-ask { grid-template-columns: auto auto; justify-content: center; align-items: center; }
+  .sound-ask h2 { grid-column: 1 / -1; }
+  .sound-ask .sound-yes { width: calc(var(--tap) * 1.5); height: calc(var(--tap) * 1.5); }
+  .sound-ask .sound-yes > .pic { width: 72px; height: 72px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm) .sound-ask { animation: sound-ask-in var(--d-slow) var(--ease-out); }
+}
+@keyframes sound-ask-in { from { opacity: 0; } }
