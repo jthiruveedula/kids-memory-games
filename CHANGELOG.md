@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.18.0...v2.19.0) (2026-12-31)
+
+
+### Features
+
+* livelier number, word and creature games ([#148](https://github.com/jthiruveedula/kids-memory-games/issues/148)) ([7bf0c59](https://github.com/jthiruveedula/kids-memory-games/commit/7bf0c590dec98d5e76dda8127d531e19e8536c2f))
+
 ## [2.18.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.17.0...v2.18.0) (2026-12-31)
 
 
