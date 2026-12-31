@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.19.0...v2.20.0) (2026-12-31)
+
+
+### Features
+
+* clearer, livelier building site, workshop, parking and race ([#150](https://github.com/jthiruveedula/kids-memory-games/issues/150)) ([5f76d8a](https://github.com/jthiruveedula/kids-memory-games/commit/5f76d8ac30e8b37649b51028e4264ed68fa380c8))
+
 ## [2.19.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.18.0...v2.19.0) (2026-12-31)
 
 
