@@ -75,7 +75,7 @@ A pool is an array of strings; item key = `prefix + ':' + entry` (`read:` for re
   Bubble text at most about 60 characters.
 - `slip(el)`: child tried something that did not fit: counts it, soft sound, `.try-again` look on el (a dip in opacity and a dashed edge, no movement). Never call it for exploring or for asking for help.
 - `good(el)`: small success sound and sparkle. `mark(itemKey, ok)`: record a learnt item for spaced repetition.
-- `win(el)`: round solved. The runner celebrates and moves on, so finish your own animation first.
+- `win(el, friend?)`: round solved. The runner celebrates and moves on, so finish your own animation first. `friend` is a creature to cheer in place of the child's own.
 - `first`: true when the child has never completed a trip here: be extra explicit in `tell`.
 Shared classes available in games: `.btn` (primary pill), `.btn.quiet`, `.tile` (soft square button with `--cell` size),
 `.row` (centred wrapping flex). Icon-only buttons: `.icon-btn`.

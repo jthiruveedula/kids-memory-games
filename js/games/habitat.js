@@ -200,28 +200,28 @@ const wishList = ({ near, near2, away }) => [[near, false], [near2, false], [awa
 const unknownSvg = () => frame('<path class="f-stone s-ink" d="M24 36L20 8L42 22Q50 20 58 22L80 8L76 36Q84 46 84 60C84 82 70 92 50 92S16 82 16 60Q16 46 24 36Z" stroke-width="4" stroke-linejoin="round"/>'
   + '<path class="s-foam" d="M40 50q2-11 12-10t8 11q-1 6-10 10v6M50 78h.1" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>', 100, 100);
 
-const HILLS = '<path class="f-moss" d="M-200 130Q-40 70 90 120T330 100T600 120V300H-200Z" opacity=".55"/>';
+const HILLS = '<path class="f-moss" d="M-1200 130H-200Q-40 70 90 120T330 100T600 120H1600V300H-1200Z" opacity=".55"/>';
 const tree = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-5" y="0" width="10" height="34" class="f-wood"/><path class="f-moss" d="M0-52L30 6H-30Z"/></g>`;
 const DAY = {
-  forest: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/>' + HILLS + tree(36, 92, 1) + tree(84, 100, 0.7) + tree(352, 90, 1.1)
-    + '<path class="f-leaf" d="M-200 140Q80 118 220 138T600 132V500H-200Z" opacity=".75"/>',
-  desert: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/><circle cx="330" cy="48" r="26" class="f-sun"/>'
-    + '<path class="f-sand" d="M-200 82Q-20 58 130 84Q260 62 600 86V500H-200Z"/>'
+  forest: '<rect x="-1200" y="-200" width="2800" height="1200" class="f-sky"/>' + HILLS + tree(36, 92, 1) + tree(84, 100, 0.7) + tree(352, 90, 1.1)
+    + '<path class="f-leaf" d="M-1200 140H-200Q80 118 220 138T600 132H1600V1000H-1200Z" opacity=".75"/>',
+  desert: '<rect x="-1200" y="-200" width="2800" height="1200" class="f-sky"/><circle cx="330" cy="48" r="26" class="f-sun"/>'
+    + '<path class="f-sand" d="M-1200 82H-200Q-20 58 130 84Q260 62 600 86H1600V1000H-1200Z"/>'
     + '<g transform="translate(70 -2) scale(.6)"><path class="s-moss" d="M52 140V70M52 112H34V90M52 100H70V82" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>',
   // Lunar day: a pale sky and bright ground, so evening is a real change.
-  moon: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/><circle cx="328" cy="52" r="24" class="f-sea"/><path class="f-leaf" d="M312 42q14-10 22 4t-12 12z"/>'
+  moon: '<rect x="-1200" y="-200" width="2800" height="1200" class="f-sky"/><circle cx="328" cy="52" r="24" class="f-sea"/><path class="f-leaf" d="M312 42q14-10 22 4t-12 12z"/>'
     + '<circle cx="62" cy="46" r="20" class="f-sun"/>'
-    + '<path class="f-stone" d="M-200 134Q100 108 220 132T600 124V500H-200Z"/><ellipse cx="60" cy="150" rx="28" ry="7" class="f-foam" opacity=".6"/><ellipse cx="330" cy="156" rx="36" ry="8" class="f-foam" opacity=".6"/>',
-  burrow: '<rect x="-200" y="-200" width="800" height="700" class="f-wood"/><path class="f-sky" d="M-200 -200H600V42Q300 70 200 48T-200 60Z"/>'
-    + '<path class="f-leaf" d="M-200 60Q0 34 200 48T600 42V64Q380 84 200 68T-200 80Z"/>'
-    + '<path class="f-sand" d="M-200 130Q80 100 200 126T600 116V500H-200Z" opacity=".8"/>'
+    + '<path class="f-stone" d="M-1200 134H-200Q100 108 220 132T600 124H1600V1000H-1200Z"/><ellipse cx="60" cy="150" rx="28" ry="7" class="f-foam" opacity=".6"/><ellipse cx="330" cy="156" rx="36" ry="8" class="f-foam" opacity=".6"/>',
+  burrow: '<rect x="-1200" y="-200" width="2800" height="1200" class="f-wood"/><path class="f-sky" d="M-1200 -200H1600V42H600Q300 70 200 48T-200 60H-1200Z"/>'
+    + '<path class="f-leaf" d="M-1200 60H-200Q0 34 200 48T600 42H1600V64H600Q380 84 200 68T-200 80H-1200Z"/>'
+    + '<path class="f-sand" d="M-1200 130H-200Q80 100 200 126T600 116H1600V1000H-1200Z" opacity=".8"/>'
     + '<path class="s-sand" d="M70 76q-6 22 8 34t2 28M330 72q10 20-4 30t0 22" fill="none" stroke-width="5" stroke-linecap="round"/>',
-  roof: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/><ellipse cx="90" cy="50" rx="34" ry="13" class="f-foam"/>'
+  roof: '<rect x="-1200" y="-200" width="2800" height="1200" class="f-sky"/><ellipse cx="90" cy="50" rx="34" ry="13" class="f-foam"/>'
     + '<path class="f-stone" d="M8 130V84H66V130ZM300 130V70H352V130Z"/><path class="f-wood" d="M4 84L37 58L70 84ZM318 70V42H336V70Z"/>'
-    + '<path class="f-sand" d="M-200 128H600V500H-200Z"/><path class="s-wood" d="M-200 128H600" fill="none" stroke-width="10"/>'
-    + '<path class="s-wood" d="M-200 170H600M-200 214H600M-200 258H600" fill="none" stroke-width="3" opacity=".45"/>',
+    + '<path class="f-sand" d="M-1200 128H1600V1000H-1200Z"/><path class="s-wood" d="M-1200 128H1600" fill="none" stroke-width="10"/>'
+    + '<path class="s-wood" d="M-1200 170H1600M-1200 214H1600M-1200 258H1600" fill="none" stroke-width="3" opacity=".45"/>',
 };
-const NIGHT = '<rect x="-200" y="-200" width="800" height="326" class="f-navy"/><rect x="-200" y="120" width="800" height="400" class="f-navy"/><path class="f-sea" d="M-200 134Q60 104 200 128T600 120V500H-200Z" opacity=".45"/>'
+const NIGHT = '<rect x="-1200" y="-200" width="2800" height="326" class="f-navy"/><rect x="-1200" y="120" width="2800" height="880" class="f-navy"/><path class="f-sea" d="M-1200 134H-200Q60 104 200 128T600 120H1600V1000H-1200Z" opacity=".45"/>'
   + '<path class="f-sun" d="M66 20a26 26 0 1 0 22 40a21 21 0 0 1-22-40Z"/>'
   + '<path class="s-foam" d="M136 30h.1M190 62h.1M236 24h.1M284 70h.1M344 34h.1M28 92h.1M376 88h.1M160 98h.1" fill="none" stroke-width="5" stroke-linecap="round"/>';
 const backdrop = (inner, cls) => `<svg class="art ${cls}" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
@@ -363,7 +363,7 @@ export default {
     const shelf = level ? h('div', { class: 'ledge', role: 'img' }) : null;
     const guest = ctx.creature && level ? h('div', { class: 'guest', 'aria-hidden': 'true' }, draw(creatureSvg(ctx.creature, { mood: 'surprised' }))) : null;
     const grid = h('div', { class: 'plots', role: 'group', 'aria-label': 'Home', style: { '--cols': cols, '--rows': rows } }, spots);
-    const land = h('div', { class: `land w-${world}`, style: { '--cols': cols } }, draw(backdrop(DAY[world], 'day'), 'back'), draw(backdrop(NIGHT, 'night'), 'back dusk'),
+    const land = h('div', { class: `land w-${world}${rows > 2 ? ' deep' : ''}`, style: { '--cols': cols } }, draw(backdrop(DAY[world], 'day'), 'back'), draw(backdrop(NIGHT, 'night'), 'back dusk'),
       shelf, grid, guest);
     const root = h('div', { class: `g g-habitat${level ? '' : ' first-home'}${ctx.baby ? ' little' : ''}${level >= 4 ? ' wishful' : ''}${loose ? ' wide-cards' : ''}` },
       level ? h('div', { class: 'strip' }, cards) : null, land,

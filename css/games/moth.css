@@ -56,6 +56,7 @@
 .g-moth .mo-glint { fill: var(--c-paper); }
 .g-moth .mo-cheek { fill: var(--k-berry); opacity: 0.45; }
 .g-moth .mo-dot { fill: var(--k-berry); }
+.g-moth .is-tb .mo-rings { display: none; }
 .g-moth .is-tb .mo-body { width: auto; height: var(--body, 12px); }
 .g-moth .is-tb .mo-belly-box { left: calc(50% - var(--body, 12px) / 2 - 5px); scale: 1 1; top: calc(50% - (var(--span) * var(--cell)) / 2 - var(--pad)); bottom: auto; height: calc(var(--span) * var(--cell) * 0.8); margin-top: calc(var(--span) * var(--cell) * 0.1); transform: rotate(90deg); }
 .g-moth .is-tb .mo-head-box { left: -34px; top: 50%; transform: translate(0, -50%) rotate(-90deg) scale(1.6); margin-left: calc(var(--span) * var(--cell) * 0.1 - 22px); }

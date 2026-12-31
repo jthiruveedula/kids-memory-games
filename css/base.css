@@ -155,7 +155,7 @@ noscript { display: block; padding: var(--s-5); }
 .stage-wrap > .cheer > .cheer-shell { position: absolute; right: -4%; bottom: -4%; width: 44%; height: 44%; filter: drop-shadow(0 0 2px var(--c-paper)) drop-shadow(0 3px 0 var(--c-shade)); }
 .stage-wrap > .cheer.show { animation: cheer-rise 400ms var(--ease-out); }
 .calm .stage-wrap > .cheer.show { animation: arrive 150ms var(--ease-out); }
-@keyframes cheer-rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes cheer-rise { from { opacity: 0; transform: scale(0.8); } }
 
 /* A new board comes in as one solid thing, never faded, so there is no empty moment between rounds, and its choices a beat later. */
 .stage.enter { animation: stage-in 350ms var(--ease-out); }

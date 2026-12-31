@@ -20,3 +20,6 @@
 }
 /* The youngest get a big Watch again button on short screens too. */
 .g-flag.fl-little .pip-host { min-height: 72px; }
+/* Flags hang from the top of their row, so a long row stays shallow and the street shows round it. */
+.g-flag .yard { background: var(--p-physics); }
+.g-flag:not(.mode-rule, .mode-mend) .yard:has(.peg:nth-child(4)):not(:has(.line ~ .line)) { max-height: min(24cqw, 11rem); }

@@ -54,19 +54,22 @@
 .g-town .town-key.asked { background: var(--a-sun); border-style: double; border-width: 6px; }
 
 .g-town.flat .town-canvas { display: none; }
-.g-town.flat .town-map { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94%, 560px); max-height: 84%; }
+/* The map fills the space under the signs, and stops above the controls when they sit over the street. */
+.g-town.flat .town-map { --under: 6px; box-sizing: border-box; left: 6px; top: 60px; transform: none; width: calc(100% - 12px); height: calc(100% - 60px - var(--under)); max-height: none; }
 
 /* A screen on its side: the controls sit over the road, under each thumb. */
 @media (orientation: landscape) {
   .g-town .town-keys { position: absolute; left: 0; bottom: 0; padding: var(--s-2); pointer-events: none; }
   .g-town .town-pad { pointer-events: auto; }
   .g-town.mode-auto .town-keys { justify-content: flex-end; }
+  .g-town.flat .town-map { --under: 128px; }
 }
 @media (max-height: 500px) {
   .g-town .town-key { --key: clamp(52px, 9vw, 72px); }
   .g-town .town-key.small { --key: 48px; }
   .g-town .town-map { width: min(24%, 150px); top: 56px; max-height: 40%; }
   .g-town.mode-auto .town-key.go { height: 76px; }
+  .g-town.flat .town-map { --under: 98px; }
 }
 /* A phone on its side: the words take less width, so the street takes more. */
 @media (max-height: 460px) and (orientation: landscape) {

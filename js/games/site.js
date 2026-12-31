@@ -352,8 +352,7 @@ function mount(ctx, puzzle) {
     view = createSiteFlat(sim);
     scene.prepend(view.el);
     Object.assign(root, { view });
-    // Said together, so the notice never takes the place of what to do.
-    ctx.tell(`We will work from the drawing. ${SAY[kind][tier]}`);
+    ctx.tell(SAY[kind][tier]);
   };
   enter();
   try {

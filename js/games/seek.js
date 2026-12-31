@@ -348,7 +348,7 @@ export default {
       el.classList.add('sk-found');
       ctx.tell(`Hello! You found me, ${creatureName(wanted)}.`);
       ctx.good(el);
-      heard(scope, 900).then(() => ctx.win(el));
+      heard(scope, 900).then(() => ctx.win(el, wanted));
     }
   },
 };
