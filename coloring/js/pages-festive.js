@@ -52,17 +52,19 @@ const confetti = (g, spots) => spots.forEach(([x, y], i) => flat([red, sun, teal
 function santa(g, rng, big, fine) {
   ground(pale, g, 790, 14);
   const x = big ? 500 : 560;
+  layer(g, 'body');
   // the sack stands behind
   blob(brown, g, [[900, 430], [1060, 500], [1140, 660], [1100, 820], [900, 850], [750, 780], [760, 600], [850, 490]]);
   form(brown, g, p => { p.moveTo(870, 448); p.lineTo(830, 330); p.quadraticCurveTo(905, 370, 990, 330); p.lineTo(940, 448); });
   flat(sun, g, 845, 420, 130, 42, 20);
   if (!big) { flat(teal, g, 990, 610, 100, 100, 16); star(sun, g, 930, 770, 46); }
-  layer(g, 'body');
   for (const d of [-1, 1]) { limb(deep, g, [[x + d * 85, 700], [x + d * 90, 790]], 110); blob(coal, g, [[x + d * 35, 772], [x + d * 145, 772], [x + d * 205, 830], [x + d * 180, 862, 1], [x + d * 35, 862, 1]]); }
   // one arm waves, the other holds the sack
+  layer(g, 'part', [x - 150, 500, -0.14, 0]);
   limb(red, g, [[x - 140, 500], [x - 270, 470], [x - 325, 350]], 112);
   fill(green, g, x - 335, 285, 62, 70, -0.3); fill(green, g, x - 278, 300, 24, 40, 0.7);
   limb(snow, g, [[x - 368, 358], [x - 285, 372]], 62);
+  layer(g);
   blob(red, g, [[x - 130, 420], [x + 130, 420], [x + 225, 590], [x + 210, 740], [x, 765], [x - 210, 740], [x - 225, 590]]);
   blob(snow, g, [[x - 38, 440], [x + 38, 440], [x + 34, 745], [x - 34, 745]]);
   blob(snow, g, [[x - 222, 690], [x, 718], [x + 222, 690], [x + 215, 750], [x, 778], [x - 215, 750]]);

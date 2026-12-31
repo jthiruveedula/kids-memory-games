@@ -171,10 +171,13 @@ function riderSvg(bike, helmet) {
 }
 const riderArt = (ride, helmet = ride.colour === 2 ? 'f-plum' : 'f-sun') => frame(`<g transform="translate(6 26)">${riderSvg(ride, helmet)}</g>`, 110, 88);
 const PUFFS = frame('<circle cx="18" cy="70" r="12" class="f-foam s-ink" stroke-width="2.5"/><circle cx="34" cy="78" r="9" class="f-foam s-ink" stroke-width="2.5"/><circle cx="92" cy="72" r="11" class="f-foam s-ink" stroke-width="2.5"/>', 110, 88);
-const BANNER = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M10 70V14M90 70V14', 's-ink', 5)
+const ARCH = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M10 70V14M90 70V14', 's-ink', 5)
   + '<rect x="10" y="10" width="80" height="22" class="f-foam s-ink" stroke-width="3"/>'
-  + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${10 + i * 10}" y="${i % 2 ? 21 : 10}" width="10" height="11" class="f-ink"/>`).join('')
-  + `<g transform="translate(14 38) scale(.55)">${riderSvg(cleanRide({ kind: 'bike', colour: 1 }), 'f-sun')}</g><g transform="translate(52 40) scale(.52)">${riderSvg(cleanRide({ kind: 'bike', colour: 4 }), 'f-sun')}</g>`;
+  + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${10 + i * 10}" y="${i % 2 ? 21 : 10}" width="10" height="11" class="f-ink"/>`).join('');
+const friend = (colour, at) => `<g transform="${at}">${riderSvg(cleanRide({ kind: 'bike', colour }), 'f-sun')}</g>`;
+const BANNER = ARCH + friend(1, 'translate(14 38) scale(.55)') + friend(4, 'translate(52 40) scale(.52)');
+// On the track the banner keeps its left side clear, so the child can pull up beside a friend and hide nobody.
+const FINISH = ARCH + friend(4, 'translate(50 42) scale(.48)');
 const START = '<rect width="100" height="90" class="f-sky"/>' + GROUND + stroke('M88 70V30', 's-ink', 4) + solid('M88 30L62 38 88 46Z', 'f-leaf');
 const ICON = {
   hop: GROUND + solid('M40 56h20a7 8 0 0 1 0 16H40Z', 'f-wood') + stroke('M16 62Q50 2 84 58M84 58l-13-6M84 58l1-15', 's-ink', 6),
@@ -259,25 +262,57 @@ export default {
     const act = (cls, label, pictureId, fn, word = label) => button(scope, { class: `act ${cls}`, 'aria-label': label }, fn,
       draw(pictureId === 'ride' ? riderArt(bike) : icon(pictureId)), ctx.level ? h('span', { class: 'word' }, word) : null);
 
-    // Where the rider is drawn now, moved to a new holder, then eased across.
+    // Take the rider to a new holder. It only ever glides forwards along one row. Onto the next row it
+    // rides off to the right, then rides in from the left; going back, it fades out and in where it stands.
+    let trip = 0, leaving = null;
     const travel = (holder, how) => {
+      const run = ++trip;
+      leaving?.cancel?.();
+      leaving = null;
       const from = rider.getBoundingClientRect?.();
-      holder.append(rider);
-      const to = rider.getBoundingClientRect?.();
-      const ms = calm() ? 300 : 450;
-      if (calm()) rider.animate?.([{ opacity: 0.2 }, { opacity: 1 }], { duration: ms });
-      else if (from && to) {
-        const x = from.left - to.left, y = from.top - to.top, up = how === 'hop' ? -(to.height ?? 40) * 0.6 : 0;
+      const to = holder.getBoundingClientRect?.();
+      const here = rider.parentNode?.getBoundingClientRect?.();
+      const roll = ms => {
         rider.classList.add('riding');
-        rider.animate?.([
-          { transform: `translate(${x}px, ${y}px)` },
-          { transform: `translate(${x / 2}px, ${y / 2 + up}px)` },
-          { transform: 'translate(0px, 0px)' },
-        ], { duration: ms, easing: 'ease-in-out' });
-        scope.after(ms, () => rider.classList.remove('riding'));
-      }
+        scope.after(ms, () => { if (run === trip) rider.classList.remove('riding'); });
+      };
       audio.tap?.();
-      return ms;
+      if (calm() || !from || !to || !here || !rider.animate) {
+        holder.append(rider);
+        rider.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+        return calm() ? 300 : 450;
+      }
+      const lift = how === 'hop' ? -(from.height ?? 40) * 0.6 : 0;
+      const forward = to.left > here.left;
+      if (forward && Math.abs(to.top - here.top) < (to.height ?? 0) / 2) {
+        holder.append(rider);
+        const now = rider.getBoundingClientRect();
+        const x = from.left - now.left, y = from.top - now.top;
+        roll(450);
+        rider.animate([
+          { transform: `translate(${x}px, ${y}px)` },
+          { transform: `translate(${x / 2}px, ${y / 2 + lift}px)` },
+          { transform: 'translate(0px, 0px)' },
+        ], { duration: 450, easing: 'ease-in-out' });
+        return 450;
+      }
+      const onward = to.top > here.top + (to.height ?? 0) / 2 || forward;
+      const off = onward ? 'translate(30%, 0%)' : 'translate(0%, 0%)';
+      roll(700);
+      leaving = rider.animate([{ transform: 'translate(0%, 0%)', opacity: 1 }, { transform: off, opacity: 0 }],
+        { duration: 300, easing: 'ease-in', fill: 'forwards' });
+      scope.after(300, () => {
+        if (run !== trip) return;
+        holder.append(rider);
+        leaving?.cancel?.();
+        leaving = null;
+        rider.animate([
+          { transform: onward ? 'translate(-30%, 0%)' : 'translate(0%, 0%)', opacity: 0 },
+          { transform: onward && how === 'hop' ? 'translate(-15%, -50%)' : onward ? 'translate(-15%, 0%)' : 'translate(0%, 0%)', opacity: 1 },
+          { transform: 'translate(0%, 0%)', opacity: 1 },
+        ], { duration: 400, easing: 'ease-out' });
+      });
+      return 700;
     };
     // A missed move: a little dust round the wheels, and the bike stays upright.
     const bump = () => {
@@ -302,10 +337,7 @@ export default {
       tiles.forEach(t => t.classList.remove('next'));
       ctx.tell('You all reached the banner. What a ride!');
       audio.horn?.();
-      later(ms, () => {
-        course.classList.add('leave');
-        later(800, () => ctx.win(course));
-      });
+      later(ms + 800, () => ctx.win(course));
     }
 
     /* ---- the track of stretches ---- */
@@ -313,21 +345,25 @@ export default {
       const count = n + 2;
       const narrow = count <= 4 ? count : count <= 6 ? 3 : 4;
       const wide = count <= 7 ? count : Math.ceil(count / 2);
-      course = h('div', { class: 'course', style: { '--cn': narrow, '--rn': Math.ceil(count / narrow), '--cw': wide, '--rw': Math.ceil(count / wide), '--rl': Math.ceil(count / 3) } });
+      const low = count <= 5 ? count : Math.ceil(count / 2); // a short landscape screen: never more than two rows
+      course = h('div', { class: 'course', style: { '--cn': narrow, '--rn': Math.ceil(count / narrow), '--cw': wide, '--rw': Math.ceil(count / wide), '--cl': low, '--rl': Math.ceil(count / low) } });
       startTile = h('div', { class: 'tile', role: 'img', 'aria-label': 'Start' }, draw(frame(START, 100, 90)));
       p.track.forEach((k, i) => {
         tiles[i] = h('div', { class: 'tile', role: 'img', 'aria-label': `Stretch ${i + 1}: ${KINDS[k].name}` }, draw(tileArt(k)));
         tiles[i].setAttribute('data-ground', k); // the other rider stands on this tile's own ground
         if (planning) tiles[i].append(marks[i] = h('span', { class: 'mark', 'aria-hidden': 'true' }));
       });
-      finishTile = h('div', { class: 'tile finish', role: 'img', 'aria-label': 'Finish banner, with your friends' }, draw(frame(BANNER, 100, 90)));
+      finishTile = h('div', { class: 'tile finish', role: 'img', 'aria-label': 'Finish banner, with your friend' }, draw(frame(FINISH, 100, 90)));
       course.append(startTile, ...tiles, finishTile);
       startTile.append(rider);
       root.append(h('div', { class: 'view' }, course));
     }
     // The tile of stretch i, or the start when nothing is behind yet.
     const at = i => (i ? tiles[i - 1] : startTile);
-    const rival = () => (tiles[pos] ?? finishTile).append(pal);
+    const rival = () => {
+      (tiles[pos] ?? finishTile).append(pal);
+      if (!calm()) pal.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    };
     const ahead = () => tiles.forEach((t, i) => t.classList[i === pos && phase === 'play' ? 'add' : 'remove']('next'));
 
     function advance(how) {
@@ -517,7 +553,7 @@ export default {
     }
     if (forked) {
       startTile = h('span', { class: 'start', role: 'img', 'aria-label': 'Start' });
-      finishTile = h('span', { class: 'end', role: 'img', 'aria-label': 'Finish banner' }, draw(frame(BANNER, 100, 90)));
+      finishTile = h('span', { class: 'end', role: 'img', 'aria-label': 'Finish banner' }, draw(frame(FINISH, 100, 90)));
       battery = h('div', { class: 'battery', role: 'img' });
       startTile.append(rider);
       meter(p.cap);

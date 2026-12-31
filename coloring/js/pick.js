@@ -186,7 +186,7 @@ export function pick(app, scope, only) {
   const el = h('main', { class: 'screen pick' },
     h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Pick a page')),
     going,
-    tabs, build, days, nowBox, madeBox, keptBox,
+    tabs, build, nowBox, days, madeBox, keptBox,
     h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'My own pages'), remove), photos, photoNote));
   return {
     el, title: 'Pick a page',

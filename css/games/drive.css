@@ -35,6 +35,12 @@
   animation: drive-ring 600ms var(--ease-out) 3;
 }
 .g-drive .car.back { animation: drive-back 400ms var(--ease-out); }
+.g-drive .car.rolling .tread { animation: drive-tread 300ms linear infinite; }
+@keyframes drive-tread { to { transform: translateY(5px); } }
+/* Home: the car is in the doorway, and the door rolls down in front of it. */
+.g-drive .door { transform-box: fill-box; transform-origin: top; animation: drive-door 600ms var(--ease-in-out) 600ms both; }
+@keyframes drive-door { from { transform: scaleY(0); } }
+.g-drive .friend { animation: drive-back 500ms var(--ease-out) both; }
 .g-drive .board.home { box-shadow: inset 0 0 0 6px var(--c-correct); }
 @keyframes drive-ring { 50% { opacity: 0.25; } }
 @keyframes drive-back { from { opacity: 0; } }
@@ -42,5 +48,10 @@
   .g-drive .want { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .g-drive .spot.hint::after { animation: none; }
+  .g-drive .spot.hint::after, .g-drive .car .tread { animation: none; }
+  .g-drive .door { animation: drive-back 150ms linear both; }
+  .g-drive .friend { animation-duration: 150ms; }
 }
+.calm .g-drive .car .tread { animation: none; }
+.calm .g-drive .door { animation: drive-back 150ms linear both; }
+.calm .g-drive .friend { animation-duration: 150ms; }

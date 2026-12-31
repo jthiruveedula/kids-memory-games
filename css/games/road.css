@@ -28,18 +28,24 @@
 .g-road .stop { inset: 2% 2% auto auto !important; width: 44%; height: 44%; }
 .g-road .called .stop { outline: 3px solid var(--k-leaf); border-radius: 50%; }
 
-.g-road .home, .g-road .car { display: grid; align-items: center; height: var(--cell); width: calc(var(--cell) * var(--g)); min-width: 0; }
-.g-road .home .pic, .g-road .car .pic { display: block; width: 100%; aspect-ratio: 1; }
-.g-road .car { position: relative; z-index: 3; pointer-events: none; }
-/* The house steps up as the car pulls in, so home stays in view. */
-.g-road .home { position: relative; z-index: 4; pointer-events: none; transition: transform 400ms ease-out; }
-.g-road.won .home { transform: translateY(-80%); }
-.g-road .car .pic { width: 138%; filter: drop-shadow(0 2px 0 var(--a-foam)); }
-.g-road .car.west { transform: scaleX(-1); }
+.g-road .lane { height: var(--cell); min-width: 0; pointer-events: none; }
+.g-road .lane svg { display: block; width: 100%; height: 100%; }
+.g-road .lane.back { transform: scaleX(-1); }
+.g-road .home { position: relative; z-index: 2; display: grid; align-items: center; height: var(--cell); min-width: 0; pointer-events: none; }
+.g-road .home .pic { display: block; width: 100%; aspect-ratio: 1; }
+/* A warm light in the doorway once the car is at the door. */
+.g-road .home .lamp { opacity: 0; transition: opacity 400ms ease-out; }
+.g-road.arrived .home .lamp { opacity: 1; }
+/* One cell square, so the drive's steps are in cells and the car turns about its own middle. */
+.g-road .car { position: absolute; z-index: 3; left: calc(var(--cell) * var(--x)); top: calc(var(--cell) * var(--y)); width: var(--cell); height: var(--cell); pointer-events: none; }
+.g-road .car .pic { display: block; width: 100%; height: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-road .turner, .g-road .home { transition: none; }
+  .g-road .turner { transition: none; }
+  .g-road .home .lamp { transition-duration: 150ms; }
 }
+.calm .g-road .turner { transition: none; }
+.calm .g-road .home .lamp { transition-duration: 150ms; }
 
 .g-road .mud svg { width: 100%; height: 100%; display: block; }
 /* the order a stop is visited in */

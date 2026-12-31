@@ -23,7 +23,13 @@ import { pacer } from './undo.js';
 import { WHOLE, closer, farther, shift } from './view.js';
 import { FrameAsk, LINES, Noticer } from './voice.js';
 
+// A stretch of sea for the whale to swim into: sky behind it, and a wave in front of its belly.
+const SKY = '<svg viewBox="0 0 400 144" preserveAspectRatio="xMidYMid slice"><path class="f-sky" d="M0 0h400v144H0z"/><circle class="f-sun" cx="92" cy="34" r="18"/><path class="f-foam" d="M262 40a15 15 0 0 1 24-12 20 20 0 0 1 34 2 13 13 0 0 1 4 26h-50a10 10 0 0 1-12-16z"/><path class="f-sea" d="M0 98q50-12 100 0t100 0 100 0 100 0v46H0z"/></svg>';
+const WAVE = '<svg viewBox="0 0 400 144" preserveAspectRatio="xMidYMax slice"><path class="f-sea" d="M0 120q40-14 80 0t80 0 80 0 80 0 80 0v24H0z"/><path class="f-foam" d="M58 130h44a4 4 0 0 1 0 8H58a4 4 0 0 1 0-8zM286 126h52a4 4 0 0 1 0 8h-52a4 4 0 0 1 0-8z"/></svg>';
+const bay = () => h('div', { class: 'bay' }, draw(SKY), h('div', { class: 'swim' }, pic('whale')), draw(WAVE));
+
 const CALM = 6000;        // quiet sea before the next choice appears
+const ENTRANCE = 2400;    // a vehicle or creature of their own coming on, which is all there is to wait for
 const HUES = 10;
 const HOLD = 600;         // a press this long keeps a colour close
 const WHITE = paint('white', '#ffffff');
@@ -581,24 +587,28 @@ export function painting(app, scope, page) {
     const calm = !studio && kept && !turns;
     if (!studio && kept) audio.win();
     say(kept ? LINES.framed : LINES.unkept);
-    const next = h('div', { class: 'after', hidden: calm });
+    const next = h('div', { class: 'after' });
     sheet(scope, el, kept ? 'Your picture is in a frame' : LINES.unkept, (sc, close) => {
       next.append(
         button(sc, { class: 'card' }, () => { audio.tap(); close(); stir(); }, icon('crayon', 'thumb'), h('span', { class: 'card-name' }, 'Keep painting')),
         button(sc, { class: 'card' }, () => { audio.tap(); close(); app.go(kept ? 'gallery' : 'pick'); }, icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
-      // Save and Share hold their place while the whale swims, so that nothing jumps.
-      const keep = h('div', { class: `keep${calm ? ' waiting' : ''}` });
+      // A car or bike drives off, or a creature comes to life, instead of the whale coming by.
+      const road = kept && drives(page.id) && driveCard(page.id, shot, sc);
+      // A still page has no entrance to wait for.
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
+      const wait = calm && !(road && still) ? (road ? ENTRANCE : CALM) : 0;
+      next.hidden = !!wait;
+      // Save and Share hold their place until then, so that nothing jumps.
+      const keep = h('div', { class: `keep${wait ? ' waiting' : ''}` });
       shot.toBlob(png => {
         if (!png || !keep.isConnected) return;
         keep.append(...keepButtons(sc, { png, title: page.title, save: () => download({ title: page.title, png }), tap: () => audio.tap(), say: app.say }));
       }, 'image/png');
       const note = !kept && h('p', { class: 'unkept' }, LINES.unkept);
       const side = (...kids) => [h('div', { class: 'framed' }, shot), h('div', { class: 'side' }, note, road, h('div', { class: 'foot' }, ...kids), keep)];
-      // A car or bike drives off instead of the whale coming by.
-      const road = kept && drives(page.id) && driveCard(page.id, shot, sc);
-      if (!calm) return side(next);
-      const whale = road ? null : h('div', { class: 'swim' }, pic('whale'));
-      sc.after(CALM, () => { whale?.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
+      if (!wait) return side(next);
+      const whale = road ? null : bay();
+      sc.after(wait, () => { whale?.remove(); next.hidden = false; next.classList.add('arrive'); keep.classList.add('arrive'); keep.classList.remove('waiting'); if (!road) say(LINES.calm); });
       return side(whale, next);
     }, { cls: turns ? 'finale kaleido' : 'finale', leave: stir });
   }

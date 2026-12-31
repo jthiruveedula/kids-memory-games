@@ -58,6 +58,12 @@ test('a waking page opens its body layer and closes it again', () => {
       get: (t, name) => (name === 'layer' ? (n) => layers.push(n ?? null) : t[name] ?? (() => ({ addColorStop() {} }))),
     });
     sketch(g, drawnId(id, 1, big));
-    assert.deepEqual(layers, ['body', null], id);
+    // The body opens first and closes last; loose parts, such as a waving arm, open and close inside it.
+    assert.equal(layers[0], 'body', id);
+    let open = 0;
+    layers.forEach((n, i) => {
+      open += n ? 1 : -1;
+      assert.equal(open === 0, i === layers.length - 1, id);
+    });
   }
 });

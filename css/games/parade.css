@@ -1,6 +1,6 @@
 /* Hallmark · component: parade game · theme: the app's own tokens
  * states: default · hover · focus (base.css) · active · empty · current · hint · won */
-.g-parade { gap: var(--s-2); }
+.g-parade { gap: var(--s-2); position: relative; }
 .g-parade .street { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; border-radius: var(--r-l); background: var(--c-paper-2); overflow: hidden; }
 .g-parade .bunting { flex: none; width: 100%; height: clamp(14px, 6cqh, 34px); }
 .g-parade .bunting svg { width: 100%; height: 100%; }
@@ -38,12 +38,27 @@
 .g-parade.finding .choice { border-style: dashed; }
 .g-parade .faded { opacity: 0.4; }
 
-.g-parade.won .row { animation: parade-off 900ms var(--ease-in) 350ms both; }
-.g-parade.won .row.homeward { animation-name: parade-off-home; }
-@keyframes parade-off { to { opacity: 0; transform: translateX(60%); } }
-@keyframes parade-off-home { to { opacity: 0; transform: translateX(-60%); } }
+/* The send-off: roads and bunting stay put while the vehicles drive out, a row at a time. */
+.g-parade.won .street { overflow: visible; }
+.g-parade.won .row .spot svg { position: relative; z-index: 1; animation: parade-off 900ms var(--ease-in-out) var(--wait) both; }
+.g-parade.won .row .spot svg .pip-wheel { animation: parade-wheel 450ms linear var(--wait) 2; }
+.g-parade.won .row.homeward .spot svg .pip-wheel { animation-direction: reverse; }
+.g-parade.won.over .street { opacity: 0; transition: opacity 400ms var(--ease-in-out); }
+.g-parade.won .tray { opacity: 0; pointer-events: none; transition: opacity 400ms var(--ease-in-out); }
+.g-parade .finale { position: absolute; z-index: 2; display: block; width: auto; height: auto; inset: 0 0 clamp(132px, 30cqh, 210px); pointer-events: none; animation: parade-fade 500ms var(--ease-in-out) both; }
+.g-parade .finale svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.g-parade .finale .send-car { animation: parade-arrive-in 1200ms var(--ease-out) both; }
+.g-parade .finale .send-car .pip-wheel { animation: parade-wheel 600ms linear 2; }
+@keyframes parade-off { to { translate: var(--off) 0; } }
+@keyframes parade-wheel { to { transform: rotate(360deg); } }
+@keyframes parade-arrive-in { from { transform: translateX(-900px); } }
+@keyframes parade-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .g-parade .spot.arrived svg { animation: none; }
-  .g-parade.won .row, .g-parade.won .row.homeward { animation: parade-fade 900ms linear 350ms both; }
+  .g-parade.won .row .spot svg, .g-parade.won .row .spot svg .pip-wheel, .g-parade .finale .send-car, .g-parade .finale .send-car .pip-wheel { animation: none; }
+  .g-parade .finale { animation-duration: 150ms; }
+  .g-parade.won .tray, .g-parade.won.over .street { transition-duration: 150ms; }
 }
-@keyframes parade-fade { to { opacity: 0.2; } }
+.calm .g-parade.won .row .spot svg, .calm .g-parade.won .row .spot svg .pip-wheel, .calm .g-parade .finale .send-car, .calm .g-parade .finale .send-car .pip-wheel { animation: none; }
+.calm .g-parade .finale { animation-duration: 150ms; }
+.calm .g-parade.won .tray, .calm .g-parade.won.over .street { transition-duration: 150ms; }
