@@ -107,6 +107,91 @@ function ghostPaw(scope, [from, to]) {
   return gone;
 }
 
+// The ground a finished set is celebrated on: sea, a little beach and a grass top.
+const GROUND = '<svg xmlns="http://www.w3.org/2000/svg" class="art" viewBox="0 0 320 200" focusable="false">'
+  + '<ellipse class="f-sea" cx="160" cy="170" rx="160" ry="30"/>'
+  + '<path class="s-foam" d="M24 185q14-7 28 0t28 0M236 190q14-7 28 0t28 0" fill="none" stroke-width="4" stroke-linecap="round"/>'
+  + '<ellipse class="f-sand" cx="160" cy="161" rx="146" ry="29"/>'
+  + '<ellipse class="f-moss" cx="160" cy="151" rx="128" ry="22"/>'
+  + '<ellipse class="f-leaf" cx="160" cy="146" rx="128" ry="20"/>'
+  + '<path class="s-moss" d="M40 146l3-8 3 8M262 152l3-8 3 8M150 162l3-7 3 7" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+  + '<circle class="f-foam" cx="56" cy="153" r="4"/><circle class="f-sun" cx="56" cy="153" r="1.8"/>'
+  + '<circle class="f-pink" cx="275" cy="142" r="4"/><circle class="f-sun" cx="275" cy="142" r="1.8"/></svg>';
+
+// Something a child can see: a picture, a control, words, or a box with a face of its own.
+function paints(el) {
+  if (/^(button|input|canvas|img|svg)$/i.test(el.tagName)) return true;
+  if ([...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return true;
+  const s = getComputedStyle(el);
+  return s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0;
+}
+
+// The spot for a w by h picture that covers the least of what is on the board, the answer above all;
+// among equally clear spots, the one nearest `near`, or else a bottom corner. Boxes are { x, y, w, h, weight }.
+export function clearSpot(room, size, boxes, edge = 6, near = null) {
+  let best = null;
+  for (let i = 0; i <= 24; i++) {
+    for (let j = 0; j <= 24; j++) {
+      const x = edge + Math.max(0, room.w - size.w - 2 * edge) * i / 24;
+      const y = edge + Math.max(0, room.h - size.h - 2 * edge) * j / 24;
+      let cost = 0;
+      for (const b of boxes) {
+        cost += b.weight * Math.max(0, Math.min(x + size.w, b.x + b.w) - Math.max(x, b.x))
+          * Math.max(0, Math.min(y + size.h, b.y + b.h) - Math.max(y, b.y));
+      }
+      const far = near ? Math.hypot(x + size.w / 2 - near.x, y + size.h / 2 - near.y)
+        : room.h - size.h - y + 0.6 * Math.min(x, room.w - size.w - x);
+      if (!best || cost < best.cost || (cost === best.cost && far < best.far)) best = { x, y, cost, far };
+    }
+  }
+  return best;
+}
+
+// The cheer sits where the board is empty, so nothing is ever half covered.
+function perch(cheer, wrap, stage, answer) {
+  const room = wrap.getBoundingClientRect();
+  if (!room.width) return;
+  const box = (el, weight) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - room.left, y: r.top - room.top, w: r.width, h: r.height, weight };
+  };
+  const boxes = [];
+  for (const el of stage.querySelectorAll('*')) {
+    if (el.ownerSVGElement) continue;
+    const b = box(el, el.closest('button') ? 4 : 1);
+    // A scene that fills the board is its background.
+    if (b.w && b.h && b.w * b.h < room.width * room.height / 2 && paints(el)) boxes.push(b);
+  }
+  // The friend comes to the answer it is cheering, as large as there is room for.
+  let near = null;
+  if (answer?.getBoundingClientRect && answer !== stage) {
+    const b = box(answer, 20);
+    boxes.push(b);
+    near = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  }
+  const spot = () => clearSpot({ w: room.width, h: room.height }, { w: cheer.offsetWidth, h: cheer.offsetHeight }, boxes, 6, near);
+  cheer.classList.remove('mid', 'small', 'beside');
+  let at = spot();
+  for (const size of ['mid', 'small']) {
+    if (!at.cost) break;
+    cheer.classList.remove('mid');
+    cheer.classList.add(size);
+    at = spot();
+  }
+  // A full board has no room at all: the cheer stands in Oona's place beside the praise instead.
+  const oona = at.cost && wrap.parentElement?.querySelector('.bubble > .pim')?.getBoundingClientRect();
+  if (oona && oona.width) {
+    cheer.classList.add('beside');
+    at = {
+      x: oona.left + (oona.width - cheer.offsetWidth) / 2 - room.left,
+      // A bigger friend hangs downwards, clear of the words above.
+      y: oona.top + Math.max(-8, (oona.height - cheer.offsetHeight) / 2) - room.top,
+    };
+  }
+  cheer.style.setProperty('left', `${at.x}px`);
+  cheer.style.setProperty('top', `${at.y}px`);
+}
+
 // stop: the place in today's adventure, or null in free play.
 export function trip(view, scope, app, game, stop = null) {
   const { store, audio } = app;
@@ -245,8 +330,18 @@ export function trip(view, scope, app, game, stop = null) {
       : next && next.id !== id && button(roundScope, { class: 'go-place', 'aria-label': `Go to ${nameOf(next)}` }, () => app.go(`#/play/${next.id}`),
         painted(next), h('span', { class: 'go-word' }, h('span', {}, nameOf(next))));
     const piece = built(store.state).includes(id) && newPiece();
-    stage.replaceChildren(h('div', { class: 'g between' }, piece, h('div', { class: 'between-on' }, more, easier), elsewhere));
+    // One tableau: the new piece comes to rest on the island while the child's friend, or Oona, looks on.
+    const mine = store.profile.nest?.[0];
+    let friend = null;
+    try {
+      if (mine) friend = draw(creatureSvg(mine, { mood: 'proud', stage: stageFor(count()) }), 'ending-friend');
+    } catch (e) { console.warn(e); } // a drawing never stops play
+    const scene = h('div', { class: 'ending-scene' }, draw(GROUND, 'ending-ground'), piece,
+      friend ?? pic('whale', 'ending-friend oona'),
+      h('span', { class: 'ending-shells', 'aria-hidden': 'true' }, Array.from({ length: ROUNDS }, () => pic('shell'))));
+    stage.replaceChildren(h('div', { class: 'g between' }, h('div', { class: 'ending-room' }, scene), h('div', { class: 'between-on' }, more, easier, elsewhere)));
     if (piece) frame(piece.querySelector('svg'));
+    if (mine) frameCreature(friend, 'xMidYMax');
     tell(stop ? 'Shall we keep going, or walk on?' : OONA_ONWARD);
     more.focus({ preventScroll: true });
   }
@@ -259,7 +354,9 @@ export function trip(view, scope, app, game, stop = null) {
   // A piece is drawn around its own spot, so the view is fitted to what was drawn.
   function frame(art) {
     const { x, y, width, height } = art.getBBox?.() ?? {};
-    if (width && height) art.setAttribute('viewBox', `${x - 4} ${y - 4} ${width + 8} ${height + 8}`);
+    if (!width || !height) return;
+    art.setAttribute('viewBox', `${x - 4} ${y - 4} ${width + 8} ${height + 8}`);
+    art.setAttribute('preserveAspectRatio', 'xMidYMax meet'); // it stands on the ground
   }
   function round(n) {
     roundScope?.dispose();
@@ -409,14 +506,16 @@ export function trip(view, scope, app, game, stop = null) {
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;
         const memory = now > before && story ? story.lines[(now - 1) % story.lines.length] : null;
-        // The child's creature, proud, or a star. The youngest see only the picture; the words are still there to be heard.
+        // The child's creature, proud, or a star, holding the new shell. The words are heard, and the game's own
+        // line is already in Oona's bubble, so no card of words lies over the board.
         const mine = store.profile.nest?.[0];
         let art = null;
         try {
           if (mine) art = draw(creatureSvg(mine, { mood: 'proud', stage: stageFor(count()), live: !isCalm(store.settings, store.state.size) }), 'cheer-art');
         } catch (e) { console.warn(e); } // a drawing never stops play
-        cheer.replaceChildren(art ?? pic('star', 'cheer-art'), h('span', { class: baby ? 'sr-only' : 'cheer-line' }, line));
+        cheer.replaceChildren(art ?? pic('star', 'cheer-art'), pic('shell', 'cheer-shell'), h('span', { class: 'sr-only' }, line));
         frameCreature(art);
+        perch(cheer, wrap, stage, el);
         cheer.classList.add('show');
         if (memory) bubble.textContent = memory;
         audio.say([line, `You have ${shellWords(count())}!`, memory].filter(Boolean).join(' '));
@@ -440,6 +539,8 @@ export function trip(view, scope, app, game, stop = null) {
     };
     game.mount(ctx, puzzle);
     brief = said;
+    // The new board comes in whole, so a child sees that a new puzzle has arrived.
+    nudge(sc, stage, 'enter', 600);
     // A slid finger must not become a scroll, unless the board needs scrolling.
     if (baby) stage.classList.toggle('steady', !scrolls(stage));
     if (hadFocus) focusFirst(sc);

@@ -17,7 +17,7 @@
 .nest-spot .nest-bowl, .nest-spot .nest-rim { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .nest-spot .nest-rim { z-index: 1; }
 .nest-pet { position: absolute; inset: 0; width: 100%; padding: 0; border: 0; border-radius: var(--r-l); background: none; cursor: pointer; }
-.nest-spot .nest-critter, .nest-spot .nest-first .pic, .nest-spot .nest-ghost { position: absolute; left: 8%; bottom: 9%; width: 84%; height: 84%; pointer-events: none; }
+.nest-spot .nest-critter, .nest-spot .nest-old, .nest-spot .nest-first .pic, .nest-spot .nest-ghost { position: absolute; left: 8%; bottom: 9%; width: 84%; height: 84%; pointer-events: none; }
 .nest-again {
   flex: none; width: var(--tap); height: var(--tap); padding: var(--s-1); cursor: pointer;
   background: var(--c-paper); border: 3px solid var(--c-ink); border-radius: var(--r-l);
@@ -30,7 +30,8 @@
 .nest-stage .nest-sun { position: absolute; top: var(--s-2); right: var(--s-2); width: clamp(34px, 14cqh, 72px); height: clamp(34px, 14cqh, 72px); }
 .nest-sun > svg { display: block; width: 100%; height: 100%; }
 
-.nest-bench { --tab: 44px; --body: 172px; grid-area: bench; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.nest-shop { --tab: 44px; --body: 172px; }
+.nest-bench { grid-area: bench; display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .nest-toggles { display: flex; gap: var(--s-2); }
 .nest-toggle, .nest-tab, .nest-choice, .nest-friend {
   padding: 0; cursor: pointer; font: inherit; color: var(--c-ink); background: var(--c-paper);
@@ -56,31 +57,80 @@
 .nest-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1) var(--s-2); margin: 0; padding: 0; list-style: none; }
 .nest-facts li:first-child { grid-column: 1 / -1; }
 
-.nest-pet.hatched .nest-critter { animation: nest-rise var(--d-mid) var(--ease-out) backwards; }
-.nest-spot .nest-ghost { animation: nest-fade var(--d-mid) var(--ease-out) forwards; }
-@keyframes nest-rise { from { opacity: 0; transform: translateY(8px); } }
-@keyframes nest-fade { to { opacity: 0; } }
+/* Before the first friend, the egg sits in the middle; the bench and the second egg wait out of sight,
+   so the meadow never changes size. */
+.nest-row, .nest-stage { transition: transform var(--d-slow) var(--ease-in-out); }
+.nest-waiting :is(.nest-bench, .nest-again) { visibility: hidden; }
+.nest-waiting:not(.nest-simple) .nest-stage { transform: translateY(calc((var(--body) + 44px + var(--s-2) * 2) / 2)); }
+.nest-waiting .nest-row { transform: translateX(calc((var(--tap) + var(--s-2)) / 2)); }
+.nest-arrived :is(.nest-bench, .nest-again) { animation: nest-appear var(--d-mid) var(--ease-out) 420ms backwards; }
+
+/* Hatching, one step after another: crack, lid up, friend out, blink, shell down into the nest.
+   The shell and the friend stay solid. What sinks is cut off under the rim, so it goes into the nest.
+   The lid is set behind the friend and the cup in front, so the friend comes up from inside the egg. */
+.nest-spot { --wait: 0ms; }
+.nest-spot.nest-follows { --wait: 600ms; }
+/* The egg sits low enough that its foot meets the rim, so nothing shows under it. */
+.nest-spot .nest-first .pic, .nest-spot .nest-ghost { bottom: 5%; }
+.nest-spot .nest-ghost { clip-path: inset(-100% -100% 0 -100%); }
+.nest-hatching .nest-pet { clip-path: inset(-100% -100% 9% -100%); }
+.nest-spot .nest-ghost .pic { position: absolute; inset: 0; width: 100%; height: 100%; }
+.nest-crack { opacity: 0; }
+.nest-hatching .nest-crack { animation: nest-appear 300ms var(--ease-out) calc(var(--wait) + 100ms) forwards; }
+.nest-follows .nest-old { animation: nest-vanish var(--d-mid) var(--ease-out) forwards; }
+.nest-hatching .nest-lid {
+  animation: nest-lift 600ms var(--ease-in-out) calc(var(--wait) + 500ms) forwards,
+    nest-lid-down 670ms var(--ease-in-out) calc(var(--wait) + 1830ms) forwards;
+}
+.nest-hatching .nest-cup { animation: nest-cup-down 670ms var(--ease-in-out) calc(var(--wait) + 1830ms) forwards; }
+.nest-follows.nest-hatching .nest-cup {
+  animation: nest-rise 450ms var(--ease-out) 200ms backwards, nest-cup-down 670ms var(--ease-in-out) calc(var(--wait) + 1830ms) forwards;
+}
+.nest-follows.nest-hatching .nest-lid {
+  animation: nest-rise 450ms var(--ease-out) 200ms backwards, nest-lift 600ms var(--ease-in-out) calc(var(--wait) + 500ms) forwards,
+    nest-lid-down 670ms var(--ease-in-out) calc(var(--wait) + 1830ms) forwards;
+}
+.nest-hatching .nest-critter {
+  animation: nest-unseen calc(var(--wait) + 900ms), nest-climb 1600ms var(--ease-in-out) calc(var(--wait) + 900ms) backwards;
+}
+.nest-hatching .critter-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: nest-blink 280ms var(--ease-in-out) calc(var(--wait) + 1530ms); }
+@keyframes nest-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nest-vanish { to { opacity: 0; } }
+/* A new egg comes up out of the nest: the reverse of the way a shell goes down. */
+@keyframes nest-rise { from { transform: translateY(96%); } }
+@keyframes nest-lift { to { transform: translate(16%, -24%); } }
+@keyframes nest-lid-down { from { transform: translate(16%, -24%); } to { transform: translate(16%, 102%); } }
+@keyframes nest-cup-down { to { transform: translateY(54%); } }
+@keyframes nest-unseen { from, to { opacity: 0; } }
+@keyframes nest-climb { from { transform: translateY(46%); } 40%, 58% { transform: translateY(-24%); } }
+@keyframes nest-blink { 50% { transform: scaleY(0.1); } }
 
 /* Narrow and upright: six choices go in two rows of three, big enough to tell apart. */
 @media (max-width: 480px) and (orientation: portrait) {
-  .nest-bench { --body: 224px; }
+  .nest-shop { --body: 224px; }
   .nest-choices[data-part$=':6'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nest-choices[data-part$=':4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .nest-choices[data-part$=':5'] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .nest-choices[data-part$=':3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 640px) and (min-height: 700px) {
-  .nest-bench { --tab: 56px; --body: 224px; }
+  .nest-shop { --tab: 56px; --body: 224px; }
   .nest-choice { height: 88px; }
 }
 @media (orientation: landscape) and (max-height: 600px), (orientation: landscape) and (min-width: 900px) {
   .nest-shop { grid-template-areas: 'top top' 'stage bench'; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); max-width: 1100px; }
-  .nest-simple, .nest-shop:has(.nest-bench[hidden]) { grid-template-areas: 'top top' 'stage stage'; }
+  .nest-simple { grid-template-areas: 'top top' 'stage stage'; }
   .nest-bench { align-self: center; }
+  .nest-waiting:not(.nest-simple) .nest-stage { transform: translateX(calc(50% + var(--s-2) / 2)); }
 }
-html.calm .nest-pet.hatched .nest-critter { animation: nest-fade var(--d-fast) reverse backwards; }
-html.calm .nest-spot .nest-ghost { animation-duration: var(--d-fast); }
+html.calm :is(.nest-row, .nest-stage) { transition: none; }
+html.calm .nest-arrived :is(.nest-bench, .nest-again) { animation-duration: var(--d-fast); }
+html.calm .nest-hatching .nest-pet { clip-path: none; }
+html.calm .nest-hatching .nest-critter { animation: nest-appear var(--d-fast) var(--ease-out); }
+html.calm .nest-hatching .nest-ghost { animation: nest-vanish var(--d-fast) var(--ease-out) forwards; }
 @media (prefers-reduced-motion: reduce) {
-  .nest-pet.hatched .nest-critter { animation: nest-fade var(--d-fast) reverse backwards; }
-  .nest-spot .nest-ghost { animation-duration: var(--d-fast); }
+  .nest-row, .nest-stage { transition: none; }
+  .nest-arrived :is(.nest-bench, .nest-again) { animation: none; }
+  .nest-hatching .nest-critter { animation: nest-appear var(--d-fast) var(--ease-out); }
+  .nest-hatching .nest-ghost { animation: nest-vanish var(--d-fast) var(--ease-out) forwards; }
 }

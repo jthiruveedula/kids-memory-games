@@ -1,16 +1,23 @@
 /* Goodnight: deep blue, one sleeping whale, nothing that moves fast. */
 .rest-view { display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: var(--s-4); min-height: 100vh; min-height: 100dvh; padding: var(--s-4) max(var(--s-4), env(safe-area-inset-right)) max(var(--s-4), env(safe-area-inset-bottom)) max(var(--s-4), env(safe-area-inset-left)); background: var(--c-night); color: var(--c-on-sea); text-align: center; }
-.sleeper-tap { width: min(100%, 34rem, 66vh); padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+.sleeper-tap { width: min(100%, 44rem, 76vh); padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 .wake-gate { width: min(100%, 26rem); color: var(--c-ink); }
 .wake-gate:not(:empty) { padding: var(--s-4); border-radius: var(--r-l); background: var(--c-paper); }
 .sleeper-art, .sleeper-art svg { display: block; width: 100%; height: auto; }
-/* A loop kept on purpose, like the blink in pals.css: still in calm mode, reduced motion and off screen. */
-.sleeper-art svg { animation: breathe 5s var(--ease-in-out) infinite; transform-origin: 50% 80%; }
+/* A loop kept on purpose, like the blink in pals.css: Oona breathes, with her island and friends. */
+.rest-breathe { animation: breathe 5s var(--ease-in-out) infinite; transform-box: view-box; transform-origin: 50% 84%; }
+.calm .rest-breathe { animation: none; }
+@media (prefers-reduced-motion: reduce) { .rest-breathe { animation: none; } }
 @keyframes breathe { 50% { transform: scale(1.02); } }
-.friends { display: flex; justify-content: center; gap: var(--s-3); list-style: none; }
-.friends li { width: min(22vw, 6rem); aspect-ratio: 1; padding: var(--s-1); border-radius: var(--r-pill); background: var(--c-paper); opacity: 0.7; }
-.friend-art, .friend-art svg { display: block; width: 100%; height: 100%; }
+/* Moonlight round her edge, so she stands out from the night. */
+.rest-oona .f-navy { stroke: var(--a-sky); stroke-width: 1.4; }
+.rest-zed { stroke: var(--n-moon); }
 .rest-line { font-size: var(--t-m); font-weight: 700; }
 .wake { margin-top: var(--s-3); gap: var(--s-2); }
 .wake .pic { width: 24px; height: 24px; }
-@media (max-height: 460px) { .rest-view { gap: var(--s-2); } .sleeper-tap { width: min(100%, 45vh * 1.5); } .friends li { width: 3rem; } }
+/* With the grown-up question open, the hold button and the line have done their job: they make way, so it all fits. */
+.rest-view:has(.wake-gate:not(:empty)) > :is(.wake, .rest-line) { display: none; }
+@media (max-height: 460px) { .rest-view { gap: var(--s-2); } .sleeper-tap { width: min(100%, 72vh); } .wake { margin-top: 0; } }
+@media (max-height: 460px) {
+  .rest-view:has(.wake-gate:not(:empty)) .sleeper-tap { width: min(100%, 44vh); }
+}

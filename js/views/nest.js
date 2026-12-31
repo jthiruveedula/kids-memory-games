@@ -15,6 +15,18 @@ export const eggSvg = () => art('0 0 100 100',
   '<path class="f-foam s-ink" d="M50 10C68 10 82 42 82 62C82 82 68 94 50 94C32 94 18 82 18 62C18 42 32 10 50 10Z" stroke-width="3.5"/>'
   + '<circle class="f-sun" cx="40" cy="40" r="7"/><circle class="f-pink" cx="65" cy="55" r="9"/><circle class="f-sea" cx="36" cy="72" r="8"/><circle class="f-leaf" cx="60" cy="80" r="5"/>', 'nest-egg-art');
 
+// The egg in the nest is drawn large, so a friend can climb out of it. It parts along the zigzag.
+const ZIG = 'L20 64 31 52 42 65 53 51 64 64 75 52 83 62 90.5 56.5';
+const LID = 'M9.5 56.5C12.5 33.5 28.4 6 50 6C71.6 6 87.5 33.5 90.5 56.5';
+const CUP = 'C90.8 59 91 61.6 91 64C91 84 74 95 50 95C26 95 9 84 9 64C9 61.6 9.2 59 9.5 56.5';
+const dot = (c, x, y, r) => `<circle class="f-${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+const LID_SPOTS = dot('sun', 37, 32, 7) + dot('pink', 65, 40, 8.5);
+const CUP_SPOTS = dot('sea', 31, 76, 8) + dot('leaf', 61, 82, 5.5) + dot('sun', 77, 71, 4);
+const line = (d, cls = '') => `<path class="s-ink${cls}" d="${d}" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+const wholeEgg = () => art('0 0 100 100', `<path class="f-foam" d="${LID}${CUP}Z"/>${LID_SPOTS}${CUP_SPOTS}${line(`${LID}${CUP}Z`)}`);
+const eggLid = () => art('0 0 100 100', `<path class="f-foam" d="${LID}L83 62 75 52 64 64 53 51 42 65 31 52 20 64Z"/>${LID_SPOTS}${line(LID)}${line(`M9.5 56.5${ZIG}`, ' nest-crack')}`);
+const eggCup = () => art('0 0 100 100', `<path class="f-foam" d="M9.5 56.5${ZIG}${CUP}Z"/>${CUP_SPOTS}${line(`M90.5 56.5${CUP}`)}${line(`M9.5 56.5${ZIG}`, ' nest-crack')}`);
+
 const MEADOW = art('0 0 200 150',
   '<rect x="-100" y="-100" width="400" height="300" class="f-sky"/>'
   + [[60, 46, 1], [132, 70, 0.7], [-20, 40, 0.8], [220, 56, 0.9]].map(([x, y, k]) => `<path class="f-foam" transform="translate(${x} ${y}) scale(${k})" d="M-18 8a8 8 0 0 1 3-15a11 11 0 0 1 20-4a9 9 0 0 1 12 9a6 6 0 0 1-2 10Z"/>`).join('')
@@ -74,6 +86,7 @@ export function nest(view, scope, app) {
   let open = offered[0];
   let shown = 'parts';
   let hatching = false;
+  let waiting = !friends.length; // no friend seen yet: the bench keeps its room, out of sight
 
   view.classList.add('nest-view');
   app.title('My Creature');
@@ -83,7 +96,7 @@ export function nest(view, scope, app) {
   const hint = h('p', { class: baby ? 'sr-only' : 'nest-hint' });
 
   const pet = button(scope, { class: 'nest-pet' }, () => cheer());
-  const first = button(scope, { class: 'nest-pet nest-first', 'aria-label': 'Hatch an egg' }, () => hatch(), draw(eggSvg()));
+  const first = button(scope, { class: 'nest-pet nest-first', 'aria-label': 'Hatch an egg' }, () => hatch(), draw(wholeEgg()));
   // Press and hold at every age: the nest holds eight for good, so a passing tap must not fill it.
   const again = hold(scope, { class: 'nest-again', 'aria-label': 'Hatch again: press and hold' }, 800, () => hatch(), draw(eggSvg()));
   const spot = h('div', { class: 'nest-spot' }, draw(BOWL, 'nest-bowl'), pet, first, draw(RIM, 'nest-rim'));
@@ -112,13 +125,14 @@ export function nest(view, scope, app) {
     app.iconButton(scope, 'back', 'Home', () => app.go('#/')),
     h('h1', { class: baby ? 'sr-only' : 'nest-title', tabindex: '-1' }, 'My Creature'),
     app.soundButton(scope));
-  view.append(h('div', { class: `nest-shop${bench ? '' : ' nest-simple'}` }, header, field, bench), status);
+  const shop = h('div', { class: `nest-shop${bench ? '' : ' nest-simple'}${waiting ? ' nest-waiting' : ''}` }, header, field, bench);
+  view.append(shop, status);
 
   function paintPet() {
     const [c] = friends;
     pet.hidden = !c;
     first.hidden = Boolean(c);
-    again.hidden = !c || friends.length >= ROOM;
+    again.hidden = friends.length >= ROOM;
     hint.textContent = !c ? 'Tap the egg' : friends.length >= ROOM ? 'Your nest is full.' : '';
     if (!c) return;
     pet.replaceChildren(draw(creatureSvg(c, { mood, stage }), 'nest-critter'));
@@ -186,11 +200,10 @@ export function nest(view, scope, app) {
 
   function paintBench() {
     if (!bench) return;
-    bench.hidden = !friends.length;
-    if (!friends.length) return;
     parts.hidden = shown !== 'parts';
     flock.hidden = shown !== 'friends';
     notes.hidden = shown !== 'notes';
+    if (!friends.length) return;
     for (const [which, b] of toggles) b.setAttribute('aria-pressed', String(shown === which));
     if (shown === 'parts') paintParts();
     else if (shown === 'friends') paintFriends();
@@ -202,6 +215,8 @@ export function nest(view, scope, app) {
     store.setNest(friends);
   }
 
+  // Hatching in steps, timed in nest.css: the egg cracks, its lid lifts, the friend climbs out and blinks.
+  // Calm and reduced motion only cross-fade from the whole egg to the whole friend.
   function hatch() {
     if (hatching || friends.length >= ROOM) return;
     hatching = true;
@@ -211,20 +226,43 @@ export function nest(view, scope, app) {
     mood = MOODS[0];
     // Read before repainting: hiding the focused egg drops focus.
     const held = document.activeElement;
+    const quick = document.documentElement.classList.contains('calm')
+      || Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+    // A friend already in the nest makes way before the new egg is set down.
+    const before = friends.length && !quick ? pet.firstElementChild : null;
     keep([c, ...friends]);
     paintPet();
     paintBench();
-    const shell = draw(eggSvg(), 'nest-ghost');
+    const shell = quick
+      ? draw(wholeEgg(), 'nest-ghost')
+      : h('span', { class: 'nest-ghost', 'aria-hidden': 'true' }, draw(eggCup(), 'nest-cup'));
+    // The lid goes behind the friend, so it never covers its face.
+    const lid = quick ? null : h('span', { class: 'nest-ghost', 'aria-hidden': 'true' }, draw(eggLid(), 'nest-lid'));
+    if (lid) spot.insertBefore(lid, pet);
+    if (before) { before.className = 'pic nest-old'; spot.append(before); }
     spot.append(shell);
-    pet.classList.add('hatched');
-    scope.after(600, () => { shell.remove?.(); pet.classList.remove('hatched'); hatching = false; });
+    spot.classList.toggle('nest-follows', Boolean(before));
+    spot.classList.add('nest-hatching');
     if (held === first || (again.hidden && held === again)) pet.focus();
     audio.good();
-    audio.say(creatureName(c));
     announce(`${creatureName(c)} hatched${friends.length >= ROOM ? '. Your nest is full.' : ''}`);
+    const length = quick ? 200 : (before ? 3100 : 2500);
+    scope.after(quick ? 0 : length - 900, () => audio.say(creatureName(c)));
+    scope.after(length, () => {
+      shell.remove?.();
+      lid?.remove?.();
+      before?.remove?.();
+      spot.classList.remove('nest-hatching', 'nest-follows');
+      hatching = false;
+      if (!waiting) return;
+      waiting = false;
+      shop.classList.remove('nest-waiting');
+      shop.classList.add('nest-arrived');
+    });
   }
 
   function cheer() {
+    if (hatching) return;
     mood = MOODS[(MOODS.indexOf(mood) + 1) % MOODS.length];
     paintPet();
     const name = creatureName(friends[0]);
@@ -234,6 +272,7 @@ export function nest(view, scope, app) {
   }
 
   function pick(key, v) {
+    if (hatching) return;
     const [c, ...others] = friends;
     const unseen = key === 'accent' && !wearsAccent(c);
     if (c[key] === v && !unseen) return audio.say(wordFor(key, v), { asked: true });
@@ -251,6 +290,7 @@ export function nest(view, scope, app) {
   }
 
   function swap(i) {
+    if (hatching) return;
     const name = creatureName(friends[i]);
     if (i) {
       const list = [...friends];

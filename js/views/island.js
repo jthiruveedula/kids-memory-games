@@ -10,7 +10,7 @@ import { PLAYS } from '../games/index.js';
 import { agesOf } from '../ages.js';
 import { shellWords } from '../hoard.js';
 import { svg } from '../art.js';
-import { built } from '../island-pieces.js';
+import { PERCH, built } from '../island-pieces.js';
 import { rideSvg } from '../vehicle.js';
 import { colourArt, crabArt, fishArt, homeScene, rainbowArt, shoreArt, skyOf, spotArt } from '../scenes.js';
 import { INTRO, OONA_MORE, OONA_NEXT, OONA_SAYS } from '../story.js';
@@ -176,7 +176,7 @@ export function island(view, scope, app, now = new Date()) {
     audio.note?.(4);
     audio.say(creatureName(friend), { asked: true });
     scope.after(350, () => app.go('#/nest'));
-  }, h('span', { class: 'nest-door-spot', 'aria-hidden': 'true' }, draw(BOWL, 'nest-door-bowl'), pal, draw(RIM, 'nest-door-rim')),
+  }, draw(PERCH, 'nest-door-perch'), h('span', { class: 'nest-door-spot', 'aria-hidden': 'true' }, draw(BOWL, 'nest-door-bowl'), pal, draw(RIM, 'nest-door-rim')),
   baby ? null : h('span', { class: 'nest-door-name' }, 'My Creature'));
 
   view.append(...topbar(scope, app), oona, hero, doors, lineup, more, finds, nestDoor, draw(shoreArt(sky.season), 'shore'));
