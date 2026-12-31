@@ -41,7 +41,7 @@ test('every import, stylesheet and script exists, with relative paths', () => {
     assert.ok(!url.startsWith('/'), url);
     assert.ok(files.includes(url.replace(/^\.\//, '')), url);
   }
-  const pictures = [...['bottles', 'bridge', 'crab', 'fireflies', 'frogs', 'magpie', 'moth', 'shells'], 'colouring'].map(id => `images/home/game-${id}.webp`);
+  const pictures = [...['bottles', 'bridge', 'crab', 'fireflies', 'frogs', 'magpie', 'moth', 'shells'], 'colouring', 'real-world'].map(id => `images/home/game-${id}.webp`);
   assert.match(read('js/views/island.js'), /images\/home\/game-\$\{g\.id\}\.webp/);
   assert.ok(html.includes(`property="og:image" content="${SITE + SHARE}"`));
   assert.deepEqual([...new Set(pictures), SHARE].sort(), files.filter(isPicture), 'place pictures: none missing, none unused');
@@ -150,6 +150,7 @@ test('a colouring page is kept once opened, and colouring opens without a networ
   assert.equal(await get('https://x.test/app/coloring/', 'navigate'), 'stored');
   assert.equal(await get('https://x.test/app/coloring/pages/lion/mask.png?v=1'), 'stored');
   assert.ok(read('js/views/places.js').includes("'coloring/'"), 'the places screen has a way in');
+  assert.ok(read('js/views/places.js').includes("'../real-world-games/'"), 'and one to the driving games published beside it');
 });
 
 test('the island is the only landing screen, and the old front page is gone', () => {
