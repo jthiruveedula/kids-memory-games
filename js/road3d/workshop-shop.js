@@ -36,24 +36,35 @@ export const room = () => made(m => {
   for (const [x, z] of [[-3.3, -4.4], [-2.3, -4.6]]) for (let i = 0; i < 3; i++) m.tube(x, z, i * 0.26, i * 0.26 + 0.24, 0.4, 0.4, COL.tyre, 18, 0.15);
 });
 
-// The two posts stay put; the carriage with its arms rides up and down.
-export const posts = () => made(m => {
-  for (const x of [-1.55, 1.55]) {
-    m.box(x, 1.5, -0.15, 0.2, 3.0, 0.24, PAINT.sea, 0.6);
-    m.box(x, 0.02, -0.15, 0.55, 0.04, 0.6, COL.dark, 0.3);
+// A scissor lift: floor plates that stay put, a deck under each sill, and crossed legs that open
+// between them, so the raised car is always standing on something.
+export const LEG = 1.5;          // length of one scissor leg
+export const LIFT_X = 0.68;      // how far each side of the lift sits from the middle of the car
+export const liftBase = () => made(m => {
+  for (const x of [-LIFT_X, LIFT_X]) {
+    m.box(x, 0.025, 0, 0.3, 0.05, 1.7, COL.dark, 0.3);
+    m.box(x, 0.052, 0.9, 0.3, 0.02, 0.1, COL.lineY, 0.4);
+    m.box(x, 0.052, -0.9, 0.3, 0.02, 0.1, COL.lineY, 0.4);
   }
-  m.box(0, 3.05, -0.15, 3.3, 0.12, 0.14, PAINT.sea, 0.6);
 });
-export const arms = () => made(m => {
-  for (const x of [-1.55, 1.55]) {
-    const s = Math.sign(x);
-    m.box(x - s * 0.01, 0.34, -0.15, 0.3, 0.3, 0.34, COL.lineY, 0.5);
-    for (const z of [-0.65, 0.55]) {
-      m.box(s * 1.05, 0.28, (z - 0.15) / 2 - 0.02, 0.9, 0.07, 0.12, COL.chrome, 0.8);
-      m.box(s * 0.62, 0.28, z, 0.12, 0.07, Math.abs(z + 0.15) * 0.4 + 0.1, COL.chrome, 0.8);
-      m.tube(s * 0.62, z, 0.3, 0.37, 0.09, 0.09, COL.dark, 12, 0.2);
-    }
+// Drawn at the lift's height: the deck and the rubber blocks the sills rest on.
+export const liftDeck = () => made(m => {
+  for (const x of [-LIFT_X, LIFT_X]) {
+    m.box(x, 0.29, 0, 0.3, 0.09, 1.7, COL.lineY, 0.5);
+    for (const z of [-0.6, 0.6]) m.box(x, 0.355, z, 0.26, 0.05, 0.24, COL.tyre, 0.15);
   }
+});
+export const liftLeg = () => made(m => {
+  m.box(0, 0, 0, 0.07, 0.09, LEG, PAINT.sea, 0.6);
+  for (const z of [-LEG / 2, 0, LEG / 2]) m.put(move(0, 0, z), n => axle(n, -0.05, 0.05, 0.05, COL.chrome, 1, 10));
+});
+// A parts tray on a stand: nuts and bolts wait in it. The stem is one metre, scaled to fit.
+export const tray = () => made(m => {
+  m.box(0, -0.02, 0, 0.2, 0.03, 0.74, COL.stone, 0.5);
+  for (const x of [-0.1, 0.1]) m.box(x, 0.005, 0, 0.02, 0.04, 0.74, PAINT.red, 0.5);
+});
+export const stem = () => made(m => {
+  m.tube(0, 0, 0, 1, 0.03, 0.03, COL.chrome, 10, 0.9);
 });
 
 export const chock = () => made(m => {

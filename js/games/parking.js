@@ -1,6 +1,6 @@
 // Parking School: creep the car into a bay. The lines on the ground show where its wheels will go.
 import { h, draw, button } from '../engine/dom.js';
-import { art as frame, sceneArt, point, unpoint } from '../pals.js';
+import { art as frame, palArt, sceneArt, point, unpoint } from '../pals.js';
 import { makeRound, checkRound, createDrive, createCoach, parked, startsBehind } from '../road3d/parking-lot.js';
 import { createParkingView } from '../road3d/parking-view.js';
 import { createMap } from '../road3d/parking-map.js';
@@ -226,7 +226,9 @@ function mount(ctx, round) {
     ctx.good?.(scene);
     audio.horn?.();
     ctx.tell('Parked! Neat and tidy.');
-    scope.after(1100, () => ctx.win(scene));
+    // A driver appears by the parked car, and there is time to see the lights come on.
+    scene.append(h('div', { class: 'park-driver', 'aria-hidden': 'true' }, draw(frame(`<g transform="translate(4 4)">${palArt('lion')}</g>`, 108, 128))));
+    scope.after(calm ? 1500 : 2200, () => ctx.win(scene));
   };
 
   const update = dt => {
@@ -276,7 +278,7 @@ function mount(ctx, round) {
     }
     // The front wheels swing over to where they were put.
     wheels += (drive.car.steer - wheels) * Math.min(1, dt * (calm ? 4 : 10));
-    const state = { done: done || parked(drive.car, round), showWay, lines: !auto && !done, showLines: !auto && !done, wheels };
+    const state = { done: done || parked(drive.car, round), won: done, showWay, lines: !auto && !done, showLines: !auto && !done, wheels };
     map.update({ ...state, follow: view?.mode === 'behind' });
     view?.pace(ms);
     view?.draw(dt, state);

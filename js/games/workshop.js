@@ -347,10 +347,9 @@ function mount(ctx, job) {
     card.hidden = true;
     gauge.hidden = true;
     view.show(state, 'car', () => {
-      view.lurch();
       audio.horn();
       status.textContent = 'The car is fixed.';
-      scope.after(700, () => ctx.win(sceneBox));
+      scope.after(view.leave(), () => ctx.win(sceneBox));
     });
   }
 
@@ -382,9 +381,9 @@ export default {
   paper: 'cars',
   close: 'The car is ready to drive home.',
   ask: 'Which part of a real car can we find together?',
-  // A car up on a two-post lift, one wheel off and waiting on the floor.
+  // A car up on a scissor lift, one wheel off and waiting on the floor.
   art: () => frame('<rect width="160" height="112" class="f-sky"/><rect y="90" width="160" height="22" class="f-stone"/>'
-    + '<path d="M18 14h10v80H18zM132 14h10v80h-10zM18 14h124v8H18z" class="f-navy"/><rect x="24" y="66" width="112" height="6" rx="3" class="f-sun"/>'
+    + '<path d="M50 90h6l48-22h-6zM104 90h-6L50 68h6z" class="f-navy"/><path d="M46 89h68v5H46zM42 65h76v6H42z" class="f-sun"/>'
     + '<path d="M50 46c4-22 52-22 60 0z" class="f-red"/><rect x="32" y="42" width="96" height="24" rx="11" class="f-red"/><path d="M60 43c3-12 16-13 18-12v12zm24-12c8 0 16 4 18 12H84z" class="f-foam"/>'
     + '<circle cx="54" cy="66" r="11" class="f-ink"/><circle cx="54" cy="66" r="5" class="f-foam"/><circle cx="106" cy="66" r="6" class="f-stone"/>'
     + '<circle cx="108" cy="96" r="12" class="f-ink"/><circle cx="108" cy="96" r="5" class="f-foam"/>', 160, 112),

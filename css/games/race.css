@@ -59,10 +59,12 @@
 .g-race.go .grid .pic { transform: translateY(-500%); opacity: 0; }
 .g-race .finish { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .g-race .finish .chequer { width: 100%; height: 50%; }
-.g-race .cheer { order: -1; font-size: 18px; font-weight: 700; line-height: 1; padding: 0 var(--s-2); border-radius: 6px; background: var(--a-foam); color: var(--c-ink); }
+.g-race .crowd { position: absolute; left: 4px; right: 4px; bottom: calc(100% + var(--row) * 1.25); height: var(--row);
+  display: flex; justify-content: center; align-items: flex-end; gap: 4%; opacity: 0; pointer-events: none; transition: opacity 600ms ease-out; }
+.g-race .crowd .art { display: block; height: 100%; width: auto; min-width: 0; flex: 0 1 auto; }
+.g-race.map .crowd { bottom: auto; top: 100%; height: var(--row); z-index: 1; }
+.g-race.won .crowd { opacity: 1; }
 .g-race .chequer { display: block; background: conic-gradient(var(--c-ink) 25%, var(--a-foam) 0 50%, var(--c-ink) 0 75%, var(--a-foam) 0) 0 0 / 22px 22px; }
-.g-race.won .cheer { animation: race-cheer 600ms ease-out; }
-@keyframes race-cheer { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
 .g-race .me { position: absolute; z-index: 2; left: 12px; bottom: 4px; width: calc((100% - 24px) / var(--lanes)); height: var(--row);
   display: grid; place-items: center; pointer-events: none;
@@ -98,7 +100,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-race .belt, .g-race .me, .g-race .kerb::before, .g-race .grid .pic { transition: none; }
-  .g-race.won .cheer { animation: race-fresh 150ms ease-out; }
+  .g-race .crowd { transition: none; }
 }
 
 .g-race .me .react { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: g-race-react 800ms var(--ease-out) both; }
@@ -119,3 +121,8 @@
 .calm .g-race .me .react { animation-name: g-race-fade; }
 .calm .g-race .road.leave .me > .pic { transform: none; }
 @keyframes g-race-fade { from, to { opacity: 0; } 30%, 70% { opacity: 1; } }
+
+/* Each new round, or game, arrives by fading in. */
+.g.g-race { animation: race-arrive 300ms ease-out; }
+@keyframes race-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .g.g-race { animation: none; } }

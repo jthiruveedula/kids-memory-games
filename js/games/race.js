@@ -4,7 +4,7 @@
 // Ramp: tap to go -> puddles -> three lanes -> stars -> numbered flags -> shape gates -> exact fuel -> few lane moves.
 import { h, draw, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
-import { art as frame, at2, point, unpoint, fresh, sceneArt } from '../pals.js';
+import { art as frame, at2, palArt, point, unpoint, fresh, sceneArt } from '../pals.js';
 import { COLOURS as PAINTS, rideSvg } from '../vehicle.js';
 
 const LANES = [3, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4];
@@ -208,6 +208,11 @@ const PUDDLE = '<path d="M10 34C2 16 26 8 36 16 52 6 66 22 54 34 66 48 42 60 30 
   + '<path d="M18 30q8-7 16 0t14 0M20 44q7-6 14 0" class="s-foam" fill="none" stroke-width="3" stroke-linecap="round"/>';
 const CONE = '<rect x="8" y="46" width="44" height="10" rx="3" class="f-ink"/><path d="M30 6 47 47H13Z" class="f-amber s-ink" stroke-width="3" stroke-linejoin="round"/>'
   + '<path d="M23 24H37M19 35H41" class="s-foam" fill="none" stroke-width="5"/>';
+// Friends waiting past the line, between two chequered flags, for the end of the race.
+const CHEQUER = '<path d="M8 4V92" class="s-ink" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M10 6H58V42H10Z" class="f-foam s-ink" stroke-width="3"/>'
+  + [0, 1, 2].flatMap(y => [0, 1, 2, 3].filter(x => (x + y) % 2 === 0).map(x => `<rect x="${10 + x * 12}" y="${6 + y * 12}" width="12" height="12" class="f-ink"/>`)).join('');
+const crowd = () => h('div', { class: 'crowd', 'aria-hidden': 'true' }, draw(frame(CHEQUER, 64, 96)),
+  ...['lion', 'turtle', 'owl'].map(name => draw(frame(`<g transform="translate(4 4)">${palArt(name)}</g>`, 108, 128))), draw(frame(CHEQUER, 64, 96)));
 const flagArt = '<path d="M10 6V56" class="s-ink" fill="none" stroke-width="4" stroke-linecap="round"/><path d="M10 8H54L46 24 54 40H10Z" class="f-foam s-ink" stroke-width="3"/>';
 // Nobody else on the road is painted like the child's own ride.
 const rivalColour = (mine, i) => COLOURS.filter(c => c !== mine)[i % 4];
@@ -334,7 +339,7 @@ export default {
     })));
     const others = [...Array(p.lanes).keys()].filter(l => l !== p.lane);
     const rivals = row(-1, 'grid', ...[...Array(p.lanes).keys()].map(l => h('span', { class: 'cell' }, l !== p.lane && draw(car(rivalColour(paint, others.indexOf(l)), false)))));
-    const finishLine = row(len, 'finish', h('span', { class: 'chequer' }), h('span', { class: 'cheer' }, 'Finish'));
+    const finishLine = row(len, 'finish', crowd(), h('span', { class: 'chequer' }));
     const belt = h('div', { class: 'belt' }, ...rows, rivals, finishLine);
     const me = h('div', { class: 'me', role: 'img', 'aria-label': `Your ${vehicle}` }, draw(rideSvg(ride, { view: 'top' })));
     const lamps = h('div', { class: 'lamps', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
@@ -559,7 +564,8 @@ export default {
         audio.horn?.();
         ctx.tell(p.goal === 'fuel' ? `Exactly ${p.target}! Over the line!` : 'Hooray! Over the finish line!');
         road.classList.add('leave');
-        later(800, () => ctx.win(road));
+        // Long enough to see who is waiting.
+        later(1600, () => ctx.win(road));
       });
     }
 

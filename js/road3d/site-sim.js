@@ -10,6 +10,10 @@ export const BED = { x: 4.6, r: 1.7, top: 1.2 }; // the tipper's bed sits BED.x 
 export const BLOCK = 1, CLEAR = 3.6, HIGH = 5;
 export const HEAVY_REACH = 4.2;
 export const SHAPES = ['cube', 'drum', 'beam', 'roof'];
+// Blocks are drawn SIZE times wider than these half sizes (across and along the jib; the drum is round).
+export const SIZE = 1.2;
+const FOOT = { cube: [0.475, 0.475], drum: [0.55], beam: [0.65, 0.375], roof: [0.65, 0.5] };
+export const RING = 0.69; // the outer edge of the ring drawn under the hook
 export const LIMITS = { a: [-0.1, 1.1], b: [-2.2, -0.6], q: [0, 1], r: [2.5, 5.5], y: [0.2, HIGH] };
 const RATE = { swing: 1, a: 0.55, b: 0.7, q: 1.3, trolley: 1.5, hoist: 1.8, drive: 3 };
 const FIXED_STICK = -1.35;
@@ -126,6 +130,15 @@ export const apart = (p, q) => {
   const a = flat(p.t, p.r), b = flat(q.t, q.r);
   return Math.hypot(a[0] - b[0], a[1] - b[1]);
 };
+
+// Whether the ring under the hook lies over any part of a block, as the two are drawn.
+export function underRing(hook, b) {
+  const a = flat(hook.t, hook.r), at = flat(b.t, b.r), dx = a[0] - at[0], dz = a[1] - at[1];
+  const [w, d] = FOOT[b.shape].map(v => v * SIZE);
+  if (b.shape === 'drum') return Math.hypot(dx, dz) <= w + RING;
+  const x = dx * Math.cos(b.t) - dz * Math.sin(b.t), z = dx * Math.sin(b.t) + dz * Math.cos(b.t);
+  return Math.hypot(Math.max(0, Math.abs(x) - w), Math.max(0, Math.abs(z) - d)) <= RING;
+}
 
 /* ---- the game state ---- */
 export function createSite(puzzle, { baby = false, calm = false } = {}) {
@@ -310,19 +323,33 @@ export function createSite(puzzle, { baby = false, calm = false } = {}) {
 
   /* ---- crane ---- */
   const top = (p, skip) => s.blocks.reduce((y, b, i) => (i !== skip && i !== s.crane.held && apart(p, b) < 0.9 ? Math.max(y, b.y + BLOCK) : y), 0);
-  s.canGrab = () => {
+  // The block under the ring: the highest, then the nearest.
+  s.reached = () => {
     const c = s.crane;
     let found = -1;
     s.blocks.forEach((b, i) => {
-      if (!b.placed && apart(c, b) < 0.7 && c.y - (b.y + BLOCK) < 0.45 && (found < 0 || b.y > s.blocks[found].y)) found = i;
+      if (b.placed || !underRing(c, b)) return;
+      const was = s.blocks[found];
+      if (!was || b.y > was.y || (b.y === was.y && apart(c, b) < apart(c, was))) found = i;
     });
     return found;
+  };
+  s.canGrab = () => {
+    const i = s.reached();
+    return i >= 0 && s.crane.y - (s.blocks[i].y + BLOCK) < 0.45 ? i : -1;
+  };
+  // How far down the hook goes to take, or to set down.
+  const lowest = () => {
+    const c = s.crane;
+    if (c.held >= 0) return top(c, c.held) + BLOCK;
+    const i = s.reached();
+    return Math.max(top(c, -1), i < 0 ? 0 : s.blocks[i].y + BLOCK) || LIMITS.y[0];
   };
   function grab() {
     const c = s.crane;
     if (c.held < 0) {
       const i = s.canGrab();
-      if (i < 0) { emit('nothing'); return; }
+      if (i < 0) { emit('nothing', { over: s.reached() >= 0 }); return; }
       if (s.blocks[i].heavy && c.r > HEAVY_REACH + 0.01) { emit('heavy'); return; }
       c.held = i;
       c.y = s.blocks[i].y + BLOCK;
@@ -400,7 +427,7 @@ export function createSite(puzzle, { baby = false, calm = false } = {}) {
       if (c.y < CLEAR - 0.05) return { hoist: 1 };
       return { swing: to(c.t, goal.t, RATE.swing), trolley: tier === 'full' ? to(c.r, goal.r, RATE.trolley) : 0 };
     }
-    const low = c.held >= 0 ? top(c, c.held) + BLOCK : top(c, -1) || LIMITS.y[0];
+    const low = lowest();
     if (c.y > low + 0.05) return { hoist: -1 };
     return { grab: true };
   }
@@ -463,8 +490,7 @@ export function createSite(puzzle, { baby = false, calm = false } = {}) {
       if (turn) return side;
       return dr > 0 ? 'out' : 'in';
     }
-    const low = c.held >= 0 ? top(c, c.held) + BLOCK : top(c, -1) || LIMITS.y[0];
-    return c.y > low + 0.05 ? 'down' : 'grab';
+    return c.y > lowest() + 0.05 ? 'down' : 'grab';
   }
   // The name of the lever a child should try next.
   s.next = () => {
@@ -512,7 +538,7 @@ export function createSite(puzzle, { baby = false, calm = false } = {}) {
         if (s.blocks.filter(b => !b.placed).length < left) s.run = null;
       } else if (s.run.stage === 0) {
         // Down, take or set, and up again.
-        const low = s.crane.held >= 0 ? top(s.crane, s.crane.held) + BLOCK : top(s.crane, -1) || LIMITS.y[0];
+        const low = lowest();
         if (s.crane.y > low + 0.05) moveCrane({ hoist: -1 }, dt);
         else { const run = s.run; run.stage = 1; moveCrane({ grab: true }, dt); }
       } else if (s.crane.y < CLEAR - 0.05) moveCrane({ hoist: 1 }, dt);

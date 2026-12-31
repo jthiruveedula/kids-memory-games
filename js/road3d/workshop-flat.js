@@ -13,7 +13,7 @@ const STUD_R = 76; // wide enough apart for a ring on each, on the smallest scre
 const nutDraw = ([x, y]) => circle(x, y, 13, 'f-ink') + circle(x, y, 9, 'f-foam') + circle(x, y, 3, 'f-ink');
 
 export function createFlat(box, job) {
-  let state = null, view = '';
+  let state = null, view = '', gone = false;
   const wheelY = () => 165;
   const tray = i => [330, 66 + i * 36];
   const boltAt = i => [262, wheelY() + (i ? 44 : -44)];
@@ -21,16 +21,21 @@ export function createFlat(box, job) {
   const carY = () => 214 - lift();
 
   function car() {
-    const y = carY(), front = job.wheel === 0, wx = front ? 292 : 108, other = front ? 108 : 292;
+    const y = carY(), front = job.wheel === 0, wx = front ? 292 : 108, other = front ? 108 : 292, out = front ? -1 : 1;
     const wheel = (x, c) => (state.wheel === 'off' && x === wx ? circle(x, y + 8, 13, 'f-stone')
       : state.wheel === 'flat' && x === wx ? `<ellipse cx="${x}" cy="${y + 16}" rx="34" ry="24" class="${c}"/>` + circle(x, y + 16, 13, 'f-foam')
         : circle(x, y + 8, 30, c) + circle(x, y + 8, 13, 'f-foam'));
-    return rect(0, 252, 400, 48, 'f-stone', 0) + rect(36, 70, 14, 182, 'f-sea') + rect(350, 70, 14, 182, 'f-sea')
-      + rect(40, y - 14, 320, 8, 'f-sun', 2)
+    // The scissor lift: crossed legs from the floor to a deck under the car.
+    const top = gone ? 244 : y; // folded flat once the car has left it
+    const leg = (a, b) => `<path d="M${a} 252h12L${b + 12} ${top}h-12z" class="f-sea"/>`;
+    return rect(0, 252, 400, 48, 'f-stone', 0) + leg(130, 258) + leg(258, 130)
+      + rect(122, 250, 156, 8, 'f-ink', 2) + rect(112, top - 8, 176, 10, 'f-sun', 2)
+      + (gone ? '<g class="ws-leave">' : '')
       + rect(58, y - 52, 284, 46, PAINT[job.paint], 18) + rect(110, y - 96, 165, 52, PAINT[job.paint], 22)
       + rect(124, y - 86, 62, 30, 'f-sky') + rect(198, y - 86, 62, 30, 'f-sky')
       + wheel(wx, 'f-ink') + wheel(other, 'f-ink')
-      + (state.chock ? `<path d="M${other + 30} 252h30l-30-24z" class="f-amber"/>` : `<path d="M180 270h34v-24z" class="f-amber"/>`)
+      + (gone ? '</g>' : '')
+      + (state.chock && !gone ? `<path d="M${other + out * 46} 252H${other + out * 14}L${other + out * 22} 232z" class="f-amber"/>` : `<path d="M180 270h34v-24z" class="f-amber"/>`)
       + (state.wheel === 'off' ? circle(200, 270, 26, 'f-ink') + circle(200, 270, 11, 'f-foam') : '');
   }
 
@@ -48,6 +53,11 @@ export function createFlat(box, job) {
       state.nuts.forEach((s, i) => {
         out += s === 'off' ? circle(...nutAt(180, cy, i, n, STUD_R), 6, 'f-foam') : nutDraw(nutAt(180, cy, i, n, s === 'tight' ? STUD_R : STUD_R + 4));
       });
+    }
+    // Nuts wait in a tray on a stand.
+    if (state.nuts.includes('off')) {
+      const last = tray(state.nuts.length - 1)[1];
+      out += rect(326, last, 8, 300 - last, 'f-stone', 2) + rect(311, 46, 38, last - 26, 'f-foam', 8);
     }
     state.nuts.forEach((s, i) => { if (s === 'off') out += nutDraw(tray(i)); });
     if (job.faults.includes('brakes') && state.wheel === 'off') {
@@ -92,7 +102,7 @@ export function createFlat(box, job) {
     const nut = () => nutAt(180, cy, i, state.nuts.length, STUD_R);
     const caliper = () => [263, state.caliper === 'off' ? 88 : cy];
     const map = {
-      chock: () => (state.chock ? [job.wheel === 0 ? 148 : 332, 240] : [198, 258]),
+      chock: () => (state.chock ? [job.wheel === 0 ? 78 : 322, 240] : [198, 258]),
       up: () => [200, carY() - 40], down: () => [200, carY() - 40], touch: () => [200, carY() - 40],
       loosen: nut, off: nut, on: nut, tight: nut,
       'wheel-off': () => [180, cy], 'wheel-on': () => [180, cy],
@@ -120,7 +130,15 @@ export function createFlat(box, job) {
     onResize: null,
     show(next, v, settled) { state = next; view = v; paint(); settled?.(); },
     pouring() {},
-    lurch() {},
+    // The ending: the fixed car drives off to the side. Says how long it takes, in milliseconds.
+    leave() {
+      gone = true;
+      paint();
+      const calm = document.documentElement.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (calm) return 900;
+      box.querySelector('.ws-leave')?.animate?.([{ transform: 'translateX(0)' }, { transform: 'translateX(420px)' }], { duration: 2000, easing: 'ease-in', fill: 'forwards' });
+      return 2400;
+    },
     spot(id) {
       const p = state && where(id);
       if (!p) return null;

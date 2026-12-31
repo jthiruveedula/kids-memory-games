@@ -39,7 +39,7 @@
 .g-parking .park-key[aria-disabled="true"] { border-style: dashed; opacity: 0.6; }
 
 /* The flat plan: small in a corner when the camera is behind the car, everything when there is no 3D. */
-.g-parking .park-map { display: none; position: absolute; left: 6px; bottom: 6px; width: min(38%, 180px); height: min(34%, 150px);
+.g-parking .park-map { display: none; position: absolute; left: 6px; bottom: 6px; width: min(28%, 130px); height: min(26%, 110px);
   padding: 3px; background: var(--c-paper); border: 2px solid var(--c-ink); border-radius: var(--r-m); pointer-events: none; }
 .g-parking.behind .park-map { display: block; }
 .g-parking.flat .park-map { display: block; inset: 62px 60px 6px 6px; width: auto; height: auto; }
@@ -82,3 +82,15 @@
 @media (max-height: 460px) and (orientation: landscape) {
   .trip-view:has(.g-parking) { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); }
 }
+
+/* Each new round arrives by fading in. */
+.g.g-parking { animation: park-arrive 300ms ease-out; }
+@keyframes park-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .g.g-parking { animation: none; } }
+
+/* Parked: the map steps aside and the driver fades in beside the car. */
+.park-driver { position: absolute; left: 8px; bottom: 6px; width: min(26%, 130px); pointer-events: none; animation: park-arrive 600ms var(--ease-out) 500ms both; }
+.park-driver svg { display: block; width: 100%; height: auto; }
+.g-parking.behind.parked .park-map { opacity: 0; transition: opacity 300ms; }
+@media (prefers-reduced-motion: reduce) { .park-driver { animation: none; } .g-parking.behind.parked .park-map { transition: none; } }
+.g-parking.flat.parked .pm-mine .pm-lamp { fill: var(--k-amber); }

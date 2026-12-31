@@ -2,8 +2,8 @@
 import { createStage } from './stage.js';
 import { Mesh, GLOW } from './geom.js';
 import { carMesh, wheelMesh, AXLE, TRACK, WHEEL_R, BODY_NAMES } from './car-model.js';
-import { bodyFrame, chaseCamera, topCamera } from './cameras.js';
-import { chain, move, rotX, rotY } from './math.js';
+import { bodyFrame, chaseCamera, orbitCamera, topCamera } from './cameras.js';
+import { chain, move, rotX, rotY, wrap } from './math.js';
 import { COL, PAINT } from './palette.js';
 import { footprint } from './physics.js';
 import { wheelTracks, wayIn, paints, BODY } from './parking-lot.js';
@@ -22,6 +22,45 @@ function ribbon(m, points, width, y, colour, gap = false) {
     const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]) > 0;
     m.quad(...(up ? [a, b, c, d] : [d, c, b, a]), colour, 0, GLOW.on);
   }
+}
+
+// Where each body carries its headlamps: how high, and how far forward.
+const LAMPS = { racer: [0.665, 1.91], pickup: [0.615, 2.13], van: [0.595, 2.12], beetle: [0.655, 1.92] };
+
+// Headlamps switched on, with their light lying on the ground ahead.
+function beams(body) {
+  const [y, z] = LAMPS[body], m = new Mesh();
+  for (const x of [-0.39, 0.39]) {
+    m.box(x, y, z + 0.015, 0.32, 0.13, 0.04, COL.lamp, 0, GLOW.on);
+    const out = x * 1.9;
+    const a = [x - 0.12, 0.07, z + 0.25], b = [x + 0.12, 0.07, z + 0.25], c = [out + 0.34, 0.07, z + 1.7], d = [out - 0.34, 0.07, z + 1.7];
+    m.quad(a, d, c, b, COL.lamp, 0, GLOW.on);
+  }
+  return m;
+}
+
+const smooth = k => k * k * (3 - 2 * k);
+const blend = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+
+// As the car nears its bay the camera climbs and tips down, so the corners of the bay
+// stay in sight round the car while the child judges where to stop.
+function overBay(from, car, bay, k) {
+  const dx = from.target[0] - from.eye[0], dz = from.target[2] - from.eye[2], len = Math.hypot(dx, dz) || 1;
+  const x = (car.x + bay.x) / 2, z = (car.z + bay.z) / 2;
+  return { ...from, eye: blend(from.eye, [x - dx / len * 7, 13, z - dz / len * 7], k), target: blend(from.target, [x, 0, z], k) };
+}
+
+// Round the parked car at a steady distance, never over the top of it, to a view from its side.
+function besideCar(from, car, k, aspect) {
+  const [x, y, z] = from.eye.map((v, i) => v - from.target[i]);
+  const yaw = Math.atan2(x, z), flat = Math.hypot(x, z);
+  const side = [car.h + 1.7, car.h - 1.7].map(to => wrap(to - yaw)).sort((a, b) => Math.abs(a) - Math.abs(b))[0];
+  const mix = (a, b) => a + (b - a) * k;
+  const look = orbitCamera({
+    target: blend(from.target, [car.x, 0.6, car.z], k), yaw: yaw + side * k,
+    pitch: mix(Math.atan2(y, flat), 0.55), dist: mix(Math.hypot(flat, y), aspect < 1 ? 9.5 : 7.5), fov: from.fov,
+  });
+  return { ...from, eye: look.eye, target: look.target };
 }
 
 // The painted bay: its ground, its lines and an arrow for the way the car should face.
@@ -93,6 +132,7 @@ export function createParkingView(canvas, scope, { round, drive, colour, body = 
   const bodies = Object.fromEntries(BODY_NAMES.map(n => [n, stage.mesh(carMesh(n))]));
   const wheel = stage.mesh(wheelMesh());
   const own = bodies[body] ? body : 'beetle';
+  const lights = stage.mesh(beams(own));
   // Nobody else in the car park wears your colour.
   const hues = paints(colour);
   const paint = PAINT[hues.mine];
@@ -131,7 +171,7 @@ export function createParkingView(canvas, scope, { round, drive, colour, body = 
     seen = seen ? seen.map((v, i) => v + (to[i] - v) * Math.min(1, dt * ease)) : to;
     return seen;
   };
-  let mode = 'top';
+  let mode = 'top', climb = null, parkedFor = 0;
 
   const car = (draws, at, mesh, hue, pose, steer, spin, lean) => {
     draws.push({ mesh, model: lean ? bodyFrame(pose) : chain(move(pose.x, 0, pose.z), rotY(pose.h)), paint: hue, at });
@@ -144,9 +184,9 @@ export function createParkingView(canvas, scope, { round, drive, colour, body = 
   return {
     stage,
     get mode() { return mode; },
-    setMode(next) { mode = next; chase.reset(); return mode; },
+    setMode(next) { mode = next; chase.reset(); climb = null; return mode; },
     pace: ms => stage.pace(ms),
-    draw(dt, { done, showWay, lines, wheels }) {
+    draw(dt, { done, won, showWay, lines, wheels }) {
       if (stage.lost) return;
       stage.resize();
       const aspect = canvas.width / canvas.height;
@@ -158,7 +198,16 @@ export function createParkingView(canvas, scope, { round, drive, colour, body = 
         const [right, top] = inset(), w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
         const each = Math.max((x1 - x0) / Math.max(1, w - right), (z1 - z0) / Math.max(1, h - top)); // metres a pixel
         camera = topCamera({ x: (x0 + x1 + right * each) / 2, z: (z0 + z1 - top * each) / 2, span: each * h, aspect: 1 });
-      } else camera = chase.at(me, dt, aspect, calm);
+      } else {
+        const bay = round.bay, to = smooth(Math.max(0, Math.min(1, (10 - Math.hypot(me.x - bay.x, me.z - bay.z)) / 6)));
+        climb = climb === null ? to : climb + (to - climb) * Math.min(1, dt * (calm ? 1 : 1.6));
+        camera = overBay(chase.at(me, dt, aspect, calm), me, bay, climb);
+        // Parked: ease round beside the car, to see it settled with its lights on.
+        if (won && !calm) {
+          parkedFor += dt;
+          camera = besideCar(camera, me, smooth(Math.min(1, parkedFor / 2)), aspect);
+        }
+      }
       const draws = [{ mesh: done ? bayDone : bayPlain }];
       if (showWay) draws.push({ mesh: wayMesh });
       if (lines) {
@@ -172,6 +221,7 @@ export function createParkingView(canvas, scope, { round, drive, colour, body = 
         blobs.push({ x: t.x, z: t.z, h: t.h, w: 1.1, l: 2.2, dark: 0.4 });
       }
       car(draws, [me.x, 1, me.z], bodies[own], paint, me, wheels, me.spin, false);
+      if (won) draws.push({ mesh: lights, model: chain(move(me.x, 0, me.z), rotY(me.h)) });
       blobs.push({ x: me.x, z: me.z, h: me.h, w: 1.1, l: 2.2, dark: 0.45 });
       stage.render({ camera, draws, blobs });
     },
