@@ -73,7 +73,24 @@
 .g-bridge .br-walker {
   position: absolute; left: var(--s-1); bottom: calc(var(--deck) + var(--lift)); width: calc(var(--deck) * 1.15); height: calc(var(--deck) * 1.15); z-index: 2;
 }
-.g-bridge .br-walker.br-go { transform: translateX(var(--walk)); transition: transform 1100ms var(--ease-in-out); }
+.g-bridge .br-walker.br-go { transform: translateX(var(--walk)); animation: br-cross 2000ms; }
+.g-bridge .br-gait, .g-bridge .br-gait .pic { display: block; width: 100%; height: 100%; }
+.g-bridge .br-b { opacity: 0; }
+.g-bridge .br-go .br-gait { animation: br-step 500ms ease-in-out 4; }
+.g-bridge .br-go.is-frog .br-gait { animation-name: br-leap; }
+.g-bridge .br-go .br-a { animation: br-pose 500ms step-end 4; }
+.g-bridge .br-go .br-b { animation: br-pose 500ms step-end 250ms 4; }
+/* Four unhurried steps, each one setting off gently and landing gently. */
+@keyframes br-cross {
+  0% { transform: translateX(0); animation-timing-function: ease-in-out; }
+  25% { transform: translateX(calc(var(--walk) * 0.25)); animation-timing-function: ease-in-out; }
+  50% { transform: translateX(calc(var(--walk) * 0.5)); animation-timing-function: ease-in-out; }
+  75% { transform: translateX(calc(var(--walk) * 0.75)); animation-timing-function: ease-in-out; }
+  100% { transform: translateX(var(--walk)); }
+}
+@keyframes br-step { 50% { transform: translateY(-8%); } }
+@keyframes br-leap { 50% { transform: translateY(-34%); } }
+@keyframes br-pose { 0% { opacity: 1; } 50% { opacity: 0; } }
 
 .g-bridge .br-tray {
   display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2) var(--s-3); align-self: stretch;
@@ -125,7 +142,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-bridge .br-glide { animation: br-fade 250ms; }
-  .g-bridge .br-walker.br-go { transition: none; animation: br-fade 250ms; }
+  .g-bridge .br-walker.br-go { animation: br-fade 150ms; }
+  .g-bridge .br-go .br-gait, .g-bridge .br-go .br-a, .g-bridge .br-go .br-b { animation: none; }
   .g-bridge .br-full .br-marks, .g-bridge .br-hint .br-wood, .g-bridge .br-point .br-wood,
   .g-bridge .br-lift.br-hint, .g-bridge .br-lift.br-want { animation: none; }
   .g-bridge .br-plank:active .br-wood { transform: none; }
@@ -142,6 +160,9 @@
   .g-bridge { --deck: 52px; --lift: 8px; }
   .g-bridge .br-scene { min-height: 124px; }
 }
+/* Where the planks leave only a sliver of water, the fish would be half covered, so it stays away. */
+@media (max-height: 700px) { .g-bridge .br-fish { display: none; } }
+
 /* The youngest get big planks and a big lift button on every screen. */
 .g-bridge.br-little { --deck: clamp(72px, 10dvh, 96px); }
 .g-bridge.br-little .br-tray .br-plank, .g-bridge.br-little .br-lift { min-width: 72px; min-height: 72px; }

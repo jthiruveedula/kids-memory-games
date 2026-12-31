@@ -4,7 +4,7 @@
 // Feedback: each apple in the meadow lights and rings as it is counted.
 // Ramp: level 0 just rolls, up to three; level 1 up to four, picks of two pictures; level 2 up to five, of three.
 // 3 to 9 roll crates and sums: add, take away, equal groups, parts, below zero, and a missing sack at 9.
-import { h, pic, button } from '../engine/dom.js';
+import { h, draw, pic, button } from '../engine/dom.js';
 import { int, one, shuffle } from '../engine/random.js';
 import { place } from '../art.js';
 import { art as frame } from '../pals.js';
@@ -34,6 +34,32 @@ const answerTo = ({ hills, sum }) => !sum ? value(hills[0]) + value(hills[1]) : 
 function bothSacks(rng) {
   const a = int(rng, 4, 7), m = int(rng, 2, a - 2), b = int(rng, 1, 12);
   return { f: 'both', a, b, m, k: (a - m) * int(rng, 3, 12) + b };
+}
+
+// A rounded grassy hill, high on the outside and running down to the middle (the right one is mirrored).
+const HILL = '<svg viewBox="-60 0 160 100" preserveAspectRatio="none">'
+  + '<path class="f-moss" d="M-60 100C-36 98 -30 30 0 30C30 30 70 90 100 94V100Z"/>'
+  + '<path class="f-leaf" d="M-60 100C-36 98 -30 30 0 30C30 30 70 90 100 94C70 96 34 54 0 52C-18 52 -36 92 -60 100Z"/>'
+  + '<path fill="none" stroke="var(--a-sand)" stroke-width="7" vector-effect="non-scaling-stroke" d="M-60 100C-36 98 -30 31 0 31C30 31 70 91 100 95"/></svg>';
+// The top of that hill, as [across, down] fractions.
+const SLOPE = [[0, 0.3], [0.25, 0.4], [0.5, 0.605], [0.75, 0.83], [1, 0.94]];
+export function surface(p) {
+  const i = Math.max(1, SLOPE.findIndex(([x]) => x >= Math.min(1, p)));
+  const [x0, y0] = SLOPE[i - 1], [x1, y1] = SLOPE[i];
+  return y0 + (y1 - y0) * (Math.min(1, Math.max(0, p)) - x0) / (x1 - x0);
+}
+// hop(), by way of the hillside: down the slope to its foot, then a soft drop into the basket.
+function rollDown(from, to, hill, right) {
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), k = hill.getBoundingClientRect();
+  hop(from, to);
+  const across = (a.left + a.width / 2 - k.left) / k.width;
+  const start = right ? 1 - across : across;
+  [(start + 1) / 2, 1].forEach((p, i) => {
+    const x = right ? k.right - p * k.width : k.left + p * k.width;
+    const y = k.top + surface(p) * k.height - a.height / 2;
+    to.style.setProperty(`--x${i + 1}`, `${x - b.left - b.width / 2}px`);
+    to.style.setProperty(`--y${i + 1}`, `${y - b.top - b.height / 2}px`);
+  });
 }
 
 export default {
@@ -100,7 +126,7 @@ export default {
     const meadow = h('div', { class: 'meadow' }, spots);
     const hills = groups.map((n, i) => button(scope,
       { class: `hill ${i ? 'right' : 'left'}`, 'aria-label': `The ${food}s on the ${i ? 'right' : 'left'} hill` },
-      roll, h('span', { class: 'group' }, rest[i].map(p => { const el = pic(food); el.classList.add(`at-${p}`); return el; }))));
+      roll, draw(HILL, 'slope'), h('span', { class: 'group' }, rest[i].map(p => { const el = pic(food); el.classList.add(`at-${p}`); return el; }))));
     const low = h('div', { class: 'basin' }, meadow);
     const root = h('div', { class: 'g g-roll' }, h('div', { class: 'chutes' }, hills), low);
     ctx.stage.append(root);
@@ -128,17 +154,17 @@ export default {
       used.add(el);
       audio.tap();
       audio.roll(0.8);
-      const from = [...el.firstElementChild.children];
-      for (const old of from) {
+      const group = el.children[1];
+      for (const old of [...group.children]) {
         const spot = spots[next++], thing = pic(food);
         spot.append(thing);
-        hop(old, thing);
+        rollDown(old, thing, el, el === hills[1]);
       }
-      el.firstElementChild.classList.add('gone');
-      scope.after(800, () => thump(ctx, 'bounce'));
+      group.classList.add('gone');
+      scope.after(850, () => thump(ctx, 'bounce'));
       if (++rolled < 2) return ctx.tell('Now tap the other hill.');
       ctx.guide(null);
-      await scope.wait(850);
+      await scope.wait(950);
       // One utterance, ending on how many there are; each apple lights as its word is said.
       const words = NUMBER.slice(1, total + 1).join(', ').toLowerCase();
       ctx.tell(`${words[0].toUpperCase()}${words.slice(1)}!`);
@@ -191,36 +217,44 @@ function crateRoll(ctx, puzzle) {
     : sum ? [{ text: `${sum.a} × ?`, say: `${sum.a} sacks` }, { text: `+ ${sum.b}`, say: `${sum.b} loose ones` }]
     : hills.map((e, i) => e.f === 'n' && e.a < 0 ? { text: `take away ${-e.a}`, say: `take away ${-e.a}` }
       : { text: e.f === 'n' ? '' : `${i ? '+ ' : ''}${text(e)}`, say: say(e), load: e.f === 'n' ? e.a : null });
-  const show = p => p.load != null ? amount(p.load, food) : h('b', {}, p.text);
+  // What is on each hill is a tied sack with its number or sum on the front; the whole sack rolls.
+  const show = p => h('span', { class: 'sack' }, p.load != null ? amount(p.load, food) : h('b', {}, p.text));
   const question = sum ? 'Tap how many are in one sack.' : 'Tap how many there are now.';
-  let rolled = 0, done = false;
+  let rolled = 0, done = false, asked = false;
   const used = new Set();
   const meadow = h('div', { class: 'meadow' }, sum && h('b', { class: 'goal' }, both ? 'both the same' : `makes ${sum.c}`));
   const buttons = parts.map((p, i) => button(scope, { class: `hill ${i ? 'right' : 'left'}`, 'aria-label': p.say }, roll,
-    h('span', { class: 'group' }, show(p))));
+    draw(HILL, 'slope'), h('span', { class: 'group' }, show(p))));
   const picks = choices.map(n => button(scope, { class: 'choice', 'aria-label': signed(n).replace('−', 'minus ') }, el => choose(n, el), h('b', {}, signed(n))));
   const top = h('div', { class: 'chutes' }, buttons);
   const root = h('div', { class: 'g g-roll sums' }, top, h('div', { class: 'basin' }, meadow));
   ctx.stage.append(root);
   ctx.tell(both ? 'Both hills hold the same. Tap each one.'
     : sum ? 'Tap both hills. Then find one sack.' : 'Tap both hills. Then add them up.');
-  hints(ctx, () => done ? { target: null } : rolled < 2
+  hints(ctx, () => done || (rolled === 2 && !asked) ? { target: null } : rolled < 2
     ? { target: buttons[used.has(buttons[0]) ? 1 : 0], say: 'Tap this hill.' }
     : { target: picks[choices.indexOf(total)], gesture: picks[0], answer: true, others: picks.filter((b, i) => choices[i] !== total), say: `It is ${total}. Tap it.` });
 
   function roll(el) {
     if (used.has(el)) return wiggle(ctx, el);
     used.add(el);
+    const p = parts[buttons.indexOf(el)];
     unhint(buttons);
     audio.tap();
     audio.roll(0.8);
-    const p = parts[buttons.indexOf(el)];
     const thing = h('span', { class: 'landed' }, show(p));
     meadow.append(thing);
-    hop(el.firstElementChild, thing);
-    el.firstElementChild.classList.add('gone');
-    scope.after(800, () => thump(ctx, 'thud'));
+    const group = el.children[1];
+    rollDown(group.firstElementChild, thing.firstElementChild, el, el === buttons[1]);
+    group.classList.add('gone');
+    scope.after(850, () => thump(ctx, 'thud'));
     if (++rolled < 2) return ctx.tell(`${p.say}. And the other hill.`);
+    // The answers wait until the last sack has landed, so it never rolls across them.
+    scope.wait(950).then(ask);
+  }
+
+  function ask() {
+    asked = true;
     top.replaceChildren(...picks);
     top.className = 'choices';
     ctx.tell(both ? `${parts[0].say}, the same as ${parts[1].say}. ${question}`

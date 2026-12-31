@@ -1,12 +1,29 @@
-import { h, pic, button, nudge } from '../engine/dom.js';
+import { h, pic, button, nudge, draw } from '../engine/dom.js';
 import { at, int, one, sample, shuffle } from '../engine/random.js';
-import { place } from '../art.js';
+import { place, svg } from '../art.js';
+import { art as frame } from '../pals.js';
 import { scene as goalScene } from '../goal.js';
 
 const GAPS = [4, 5, 6, 7, 8, 10, 10, 12, 14, 16];
 const PARTS = [[2], [2], [2], [2, 3], [3], [2, 3], [3], [3], [3, 4], [3, 4]];
 const DECOYS = [2, 2, 2, 2, 2, 2, 3, 3, 3, 4];
 const WALKERS = ['cat', 'duck', 'frog'];
+
+// The friends who cross are drawn whole and facing the far bank, with two poses for their feet.
+const feet = (cls, xs, y, fill, rx) => `<g class="${cls}">${xs.map(x => `<ellipse class="${fill}" cx="${x}" cy="${y}" rx="${rx}" ry="5"/>`).join('')}</g>`;
+const legs = (cls, lines) => `<g class="${cls}"><path class="s-wood" fill="none" stroke-width="7" stroke-linecap="round" d="${lines}"/></g>`;
+const inner = name => svg(name).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+const WALK = {
+  cat: () => '<path class="s-wood" fill="none" stroke-width="9" stroke-linecap="round" d="M20 72Q4 66 10 40"/>'
+    + legs('br-a', 'M24 78L18 91M42 80L46 91M58 80L52 91M70 78L78 91') + feet('br-a', [19, 47, 53, 79], 92, 'f-wood', 7)
+    + legs('br-b', 'M26 78L30 91M40 80L36 91M60 80L66 91M70 78L68 91') + feet('br-b', [31, 37, 67, 69], 92, 'f-wood', 7)
+    + '<ellipse class="f-amber" cx="44" cy="72" rx="30" ry="17"/>' + place('cat', 66, 42, 0.66),
+  duck: () => legs('br-a', 'M42 84L34 93M60 84L68 93') + feet('br-a', [37, 71], 93, 'f-amber', 9)
+    + legs('br-b', 'M46 84L48 93M56 84L54 93') + feet('br-b', [52, 58], 93, 'f-amber', 9)
+    // the sea it swims on elsewhere is left behind here
+    + inner('duck').replace(/<path class="s-sea"[^>]*?(\/>|><\/path>)/, ''),
+  frog: () => `<g transform="translate(0 4)">${inner('frog')}</g>`,
+};
 
 // Indices of planks (from `free`) that add up to exactly `space`, or null.
 export function fill(planks, space, free = planks.map((_, i) => i)) {
@@ -98,7 +115,7 @@ function mount(ctx, puzzle) {
     h('div', { class: 'br-marks', 'aria-hidden': 'true' }, Array.from({ length: gap }, () => h('span'))));
   const row = h('div', { class: 'br-laid' });
   deck.append(row);
-  const walker = pic(friend, 'br-walker');
+  const walker = h('span', { class: `br-walker is-${friend}` }, h('span', { class: 'br-gait' }, draw(frame(WALK[friend](), 100, 100), 'br-friend')));
   const need = h('div', { class: 'br-need', 'aria-hidden': 'true' }, h('span'));
   deck.append(need);
   const scene = h('div', { class: 'br-scene' },
@@ -267,9 +284,9 @@ function mount(ctx, puzzle) {
     scope.after(200, () => {
       walker.style.setProperty('--walk', `${scene.clientWidth - walker.offsetWidth - 2 * walker.offsetLeft}px`);
       walker.classList.add('br-go');
-      [0, 2, 3, 2, 4].forEach((n, k) => scope.after(k * 200, () => audio.note(n, 0.2)));
+      [0, 2, 3, 4].forEach((n, k) => scope.after(k * 500, () => audio.note(n, 0.2)));
     });
-    scope.after(1400, () => {
+    scope.after(2500, () => {
       ctx.win(walker);
       // a thought to take away, spoken only, after the cheer
       if (anotherWay(planks, gap)) scope.after(1200, () => audio.say('Can you make it another way?'));

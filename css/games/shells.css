@@ -63,7 +63,10 @@
 .g-shells .shells-text.is-long { font-size: max(var(--t-s), calc(var(--cell, 64px) * 0.28)); }
 /* One size for every word on a board that has a long one. */
 .g-shells:has(.is-longer) .shells-text { font-size: max(.8rem, calc(var(--cell, 64px) * 0.17)); }
-.g-shells .shells-card.is-miss .shells-front { border-style: dashed; border-color: var(--a-wood); }
+.g-shells .is-miss .shells-front::after { content: ''; position: absolute; inset: 2px; border: 3px dashed var(--a-wood); border-radius: inherit; pointer-events: none; animation: shells-miss var(--d-slow) var(--ease-out) 560ms both; }
+/* The one cue for a mismatch waits until both cards lie open, and nothing fades or doubles. */
+.g-shells .shells-card.try-again { animation: none; outline: none; }
+@keyframes shells-miss { from { opacity: 0; } }
 .g-shells .shells-card.is-found { cursor: default; }
 .g-shells .shells-card.is-found .shells-front { border: 4px solid var(--c-good); }
 .g-shells .shells-check {
@@ -134,3 +137,6 @@
   .g-shells .shells-card.is-seen { animation: none; }
   .g-shells .shells-card:active:not(.is-found) { transform: none; }
 }
+
+@media (prefers-reduced-motion: reduce) { .g-shells .is-miss .shells-front::after { animation: none; } }
+.calm .g-shells .is-miss .shells-front::after { animation: none; }

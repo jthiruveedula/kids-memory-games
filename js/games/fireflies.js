@@ -66,7 +66,7 @@ export default {
       const b = button(scope, { class: 'stone', tabindex: i === path[0] ? 0 : -1 }, () => tap(i),
         h('span', { class: 'pebble', 'aria-hidden': 'true' }),
         pic('firefly', 'fly'),
-        goal ? pic('lantern', 'goal') : null);
+        goal ? pic('lantern', 'ff-lantern') : null);
       if (i === path[0]) b.classList.add('start');
       return b;
     });

@@ -205,7 +205,8 @@ function mount(ctx, { word, tiles }) {
     ctx.tell(`${Word}! Off it sails.`);
     await scope.wait(300);
     bottle.classList.add('is-sailing');
-    await scope.wait(1000);
+    scene.append(h('div', { class: 'bt-keep', 'aria-hidden': 'true' }, NAMES.includes(word) && pic(word), h('span', {}, word)));
+    await scope.wait(1500);
     ctx.win(row);
   }
 
