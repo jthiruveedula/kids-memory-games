@@ -466,7 +466,9 @@ export const introScene = n =>
 // One island behind every game: sky, the sea on the horizon, hills and two trees. The ground says which family it is.
 const GROUND = {
   cars: x => R('stone', 0, 520, 800, 44) + many([0, 1, 2, 3, 4, 5, 6], i => R('foam', 30 + i * 118, 540, 52, 6, 3)) + place('rock', x, 506, 0.6),
-  maths: x => place('rock', x, 566, 0.5) + L('wood', 'M24 520H200M40 500v40M110 500v40M180 500v40', 7),
+  // A meadow with no water, fence or rock: only flowers along the bottom edge.
+  maths: () => many([[40, 562, 'foam'], [150, 584, 'pink'], [252, 588, 'sun'], [546, 586, 'foam'], [656, 566, 'pink'], [768, 586, 'sun']], (fx, fy, c) =>
+    L('moss', `M${fx} ${fy}v14`, 4) + C(c, fx, fy, 7) + C('amber', fx, fy, 3)),
   // The rocks lie to the right, clear of the buttons a game puts along the bottom middle.
   physics: x => P('sand', 'M520 600Q640 500 800 470V600Z') + many([0, 1, 2], i => place('rock', x + 300 + i * 62, 552 + (i % 2) * 10, 0.5)),
   colour: x => many([['red', 0], ['sun', 1], ['pink', 2], ['plum', 3], ['amber', 4]], (c, i) =>
@@ -479,10 +481,22 @@ export function backdrop(family, rng) {
   return `<svg class="art backdrop ${key}" viewBox="0 0 800 600" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${
     '<rect class="sc-sky-top" width="800" height="600"/>' + K('sky-low', wave(240, 22, 400, 0, 800, 600)) +
     C('sun', 90 + nudge(120), 90, 42) + cloud(470 + nudge(180), 80 + nudge(40), 0.9) +
-    R('sea', 0, 350, 800, 250) + L('foam', `M${60 + nudge(80)} 380h70M${540 + nudge(80)} 398h90`, 5) +
+    (key === 'maths' ? meadow(nudge) + GROUND.maths() : island(key, nudge))
+  }</svg>`;
+}
+
+// The maths games play on open grass: far hills on the horizon, and solid ground under everything.
+const meadow = nudge =>
+  P('moss', 'M0 340Q110 250 250 322Q340 268 450 320Q570 244 690 312Q750 282 800 296V600H0Z') +
+  place('tree', 262 + nudge(16), 296, 0.55) + place('tree', 556 + nudge(16), 284, 0.62) +
+  place('tree', 66 + nudge(40), 300, 1.1) + place('tree', 724 + nudge(30), 292, 1) +
+  P('leaf', 'M0 362Q200 316 400 346T800 336V600H0Z') +
+  L('moss', 'M262 420q8-14 16 0M520 404q8-14 16 0M300 540q8-14 16 0M486 512q8-14 16 0M96 450q8-14 16 0M690 452q8-14 16 0', 4);
+
+function island(key, nudge) {
+  return R('sea', 0, 350, 800, 250) + L('foam', `M${60 + nudge(80)} 380h70M${540 + nudge(80)} 398h90`, 5) +
     P('leaf', 'M0 600V430Q120 372 280 458Q340 490 420 600Z') +
     P('moss', 'M430 600Q560 420 700 436Q760 444 800 424V600Z') +
     place('tree', 70 + nudge(40), 424, 1.3) + place('tree', 704 + nudge(40), 418, 1.05) +
-    P('leaf', 'M0 600V494Q200 458 400 492T800 482V600Z') + GROUND[key](230 + nudge(120))
-  }</svg>`;
+    P('leaf', 'M0 600V494Q200 458 400 492T800 482V600Z') + GROUND[key](230 + nudge(120));
 }

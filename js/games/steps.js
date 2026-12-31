@@ -1,6 +1,6 @@
 // Steps to the Treehouse. Skill: biggest and smallest, then three sizes in order.
 // Core loop: the dotted shape shows where the next block goes, tap it, it becomes a step.
-// Machine: a staircase to the treehouse; when every step is in, the owl climbs it.
+// Machine: a staircase to the treehouse; when every step is in, the owl hops up it and into the door.
 // Feedback: the block slides into its shape and rings; a wrong one stays in the tray.
 // Ramp: 0 big or small of two; 1 small, middle, big, with the outlines fading after the first step;
 // 2 the same, starting from either end.
@@ -15,6 +15,37 @@ export const SIZES = ['small', 'middle', 'big'];
 const NAME = { small: 'the small block', middle: 'the middle block', big: 'the big block' };
 const house = '<path class="f-sand" d="M14 112V50H86V112Z"/><path class="f-coral roof" d="M2 56L50 8L98 56Z"/>'
   + '<path class="f-wood" d="M34 112V82Q50 58 66 82V112Z"/>';
+
+// The treehouse at the top of the climb: leaves behind, an open door the owl fits in, and a lamp that lights.
+const DOOR = 'M27 122V73Q27 50 50 50T73 73V122Z';
+const TREEHOUSE = frame('<circle cx="19" cy="42" r="19" class="f-moss"/><circle cx="81" cy="42" r="19" class="f-moss"/><circle cx="50" cy="24" r="24" class="f-leaf"/>'
+  + '<path class="f-sand" d="M11 124V46H89V124Z"/><path class="f-coral roof" d="M2 52L50 8L98 52Z"/>'
+  + `<path class="f-ink" d="${DOOR}"/><circle cx="50" cy="34" r="8" class="f-ink"/>`
+  + `<g class="lit"><path class="f-sun" d="${DOOR}"/><circle cx="50" cy="34" r="8" class="f-sun"/></g>`
+  + `<path class="s-wood" fill="none" stroke-width="5" d="${DOOR}"/><circle cx="50" cy="34" r="8" class="s-wood" fill="none" stroke-width="3"/>`, 100, 124)
+  .replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ');
+
+// The owl with wings folded, and spread for a hop: the two swap by opacity.
+const WING = side => `<g class="s-navy" stroke-width="2.5" stroke-linejoin="round"${side}>`
+  + '<path class="f-purple wing-rest" d="M22 58Q6 78 18 98Q31 86 28 66Z"/>'
+  + '<path class="f-purple wing-up" d="M22 66Q2 62 1 36Q20 40 29 58Z"/></g>';
+const owlArt = () => draw(frame(palArt('owl') + WING('') + WING(' transform="matrix(-1 0 0 1 100 0)"'), 100, 114), 'owl');
+
+// One soft hop for each step, then up into the doorway, where the lamp comes on.
+async function hopUp({ scope, audio }, owl, steps, house, root) {
+  const start = owl.getBoundingClientRect();
+  let i = 0;
+  for (const step of [...steps, house]) {
+    const s = step.getBoundingClientRect();
+    owl.style.setProperty('--x', `${s.left + s.width / 2 - start.left - start.width / 2}px`);
+    owl.style.setProperty('--y', `${(step === house ? s.bottom : s.top) - start.bottom}px`);
+    nudge(scope, owl, 'hopping', 450);
+    count(audio, ++i);
+    await scope.wait(580);
+  }
+  root.classList.add('home');
+  await scope.wait(500);
+}
 
 // Each step is the one before, times `mul`, plus `add`. `den` counts in halves or quarters.
 function line(level, rng) {
@@ -115,8 +146,9 @@ export default {
     // The steps stand small to big, whichever end is built first.
     const sizes = order.length === 1 ? order : SIZES;
     const spots = sizes.map(size => h('span', { class: `spot ${size}` }));
-    const owl = draw(frame(palArt('owl'), 100, 120), 'owl');
-    const home = h('span', { class: 'tree' }, draw(frame(house, 100, 112), 'house'));
+    const owl = owlArt();
+    const nest = draw(TREEHOUSE, 'house');
+    const home = h('span', { class: 'tree' }, nest);
     const single = order.length === 1;
     const yard = h('div', { class: `yard roof-${roof}${flip ? ' flip' : ''}${single ? ` single to-${order[0]}` : ''}` }, owl, spots, home);
     const blocks = tray.map(size => button(scope, { class: 'choice', 'aria-label': NAME[size].slice(4) },
@@ -155,7 +187,10 @@ export default {
       spot.append(stone);
       spot.classList.remove('next');
       spot.classList.add('filled');
+      const a = el.firstElementChild.getBoundingClientRect(), b = stone.getBoundingClientRect();
       hop(el.firstElementChild, stone);
+      // Shrunk to fit inside the block it left, so no tall slab hangs below the board.
+      if (b.width && b.height) stone.style.setProperty('--from', String(Math.min(a.width / b.width, a.height / b.height)));
       el.classList.add('gone');
       count(audio, placed);
       // After the first step the outlines go, so the child judges the sizes.
@@ -167,17 +202,8 @@ export default {
 
     async function climb() {
       ctx.tell('Up goes the owl!');
-      await scope.wait(300);
-      const start = owl.getBoundingClientRect();
-      let i = 0;
-      // Up every step, then across to the door of the house.
-      for (const step of [...spots, home.children[0]]) {
-        const s = step.getBoundingClientRect();
-        owl.style.setProperty('--x', `${s.left + s.width / 2 - start.left - start.width / 2}px`);
-        owl.style.setProperty('--y', `${(step === home.children[0] ? s.bottom : s.top) - start.bottom}px`);
-        count(audio, ++i);
-        await scope.wait(340);
-      }
+      await scope.wait(700);
+      await hopUp(ctx, owl, spots, nest, root);
       ctx.win(owl);
     }
   },
@@ -187,10 +213,11 @@ function numberLine(ctx, { seq, den, grow, gaps, tray, paint }) {
   const { scope, audio } = ctx;
   let placed = 0;
   const word = n => label(n, den).replace('−', 'minus ');
-  const owl = draw(frame(palArt('owl'), 100, 120), 'owl');
+  const owl = owlArt();
+  const nest = draw(TREEHOUSE, 'house');
   const spots = seq.map((n, i) => h('span', { class: `rung r${i}${gaps.includes(i) ? ' gap' : ''}` }, h('b', {}, gaps.includes(i) ? '?' : label(n, den))));
   const blocks = tray.map(n => button(scope, { class: 'choice', 'aria-label': word(n) }, el => choose(n, el), h('b', {}, label(n, den))));
-  const root = h('div', { class: `g g-steps line paint-${paint}` }, h('div', { class: 'stairs' }, owl, spots), h('div', { class: 'tray' }, blocks));
+  const root = h('div', { class: `g g-steps line paint-${paint}` }, h('div', { class: 'stairs' }, owl, spots, nest), h('div', { class: 'tray' }, blocks));
   ctx.stage.append(root);
   const wanted = () => seq[gaps[placed]];
   const ask = () => {
@@ -226,16 +253,8 @@ function numberLine(ctx, { seq, den, grow, gaps, tray, paint }) {
 
   async function climb() {
     ctx.tell('Up goes the owl!');
-    await scope.wait(300);
-    const start = owl.getBoundingClientRect();
-    let i = 0;
-    for (const spot of spots) {
-      const s = spot.getBoundingClientRect();
-      owl.style.setProperty('--x', `${s.left + s.width / 2 - start.left - start.width / 2}px`);
-      owl.style.setProperty('--y', `${s.top - start.bottom}px`);
-      count(audio, ++i);
-      await scope.wait(340);
-    }
+    await scope.wait(700);
+    await hopUp(ctx, owl, spots, nest, root);
     await heard(scope, 200);
     ctx.win(owl);
   }

@@ -1,7 +1,7 @@
 // Same Picnic, Different Picnic. Skill: see same and different, then early kinds.
 // Core loop: one window shows a picture, tap the friend for the empty window.
 // Machine: a matching box; the two windows light and join only for a pair.
-// Feedback: a pair joins and rings; anything else sits there a moment and goes back.
+// Feedback: a pair joins and rings; anything else sits there a moment and glides back to its button.
 // Ramp: 0 identical, two to choose from; 1 also food with food, friend with friend; 2 three to choose from.
 // 3 to 9 match equal amounts: a sum in one window, three numbers or sums to choose from.
 import { h, draw, pic, button } from '../engine/dom.js';
@@ -107,7 +107,8 @@ export default {
       if (done || busy) return wiggle(ctx, el);
       const shown = picture(name);
       socket.replaceChildren(shown);
-      // The picture travels from the button into the empty window.
+      // The picture travels from the button into the empty window, leaving its place behind.
+      el.classList.add('away');
       hop(el.children[0], shown);
       if (buttons.indexOf(el) === right) {
         done = true;
@@ -123,9 +124,9 @@ export default {
       busy = true;
       ctx.slip(el);
       ctx.tell(`Not that one. ${ask}`);
-      // It sits there a moment, then fades before the window is emptied.
-      scope.after(600, () => socket.classList.add('leaving'));
-      scope.after(900, () => { socket.replaceChildren(); socket.classList.remove('leaving'); busy = false; });
+      // It sits there a moment, then goes back the way it came.
+      scope.after(650, () => shown.classList.add('back'));
+      scope.after(1050, () => { socket.replaceChildren(); el.classList.remove('away'); busy = false; });
     }
   },
 };

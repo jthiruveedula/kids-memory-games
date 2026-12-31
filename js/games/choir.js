@@ -52,7 +52,7 @@ const SCENERY = {
     + crystal(356, 186, 36, 110, 'f-plum') + '<path d="M0 182Q200 164 400 182V200H0Z" class="f-navy"/>',
   deck: '<rect width="400" height="200" class="f-navy"/>'
     + '<rect x="40" y="18" width="320" height="118" rx="44" class="f-ink"/>'
-    + '<path d="M0 168H400V200H0Z" class="f-stone"/><path d="M80 168l-20 32M200 168v32M320 168l20 32" class="s-ink" stroke-width="3"/>',
+    + '<path d="M0 168H400V200H0Z" class="f-stone"/><path d="M80 168l-20 32M320 168l20 32" class="s-ink" stroke-width="3"/>',
 };
 const scenery = world => `<svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${SCENERY[world]}</svg>`;
 
@@ -317,7 +317,7 @@ export default {
 
     const board = puzzle.stones ? ` with-stones stones-${puzzle.stones}` : '';
     ctx.stage.append(h('div', { class: `g g-choir${board}${ctx.baby ? ' baby' : ''}` },
-      h('div', { class: 'world' }, draw(scenery(puzzle.world), 'sky'), heavens(puzzle.world), h('div', { class: `singers of-${n}` }, singers)),
+      h('div', { class: `world w-${puzzle.world}` }, draw(scenery(puzzle.world), 'sky'), heavens(puzzle.world), h('div', { class: `singers of-${n}` }, singers)),
       stones.length ? h('div', { class: 'stones' }, stones) : null,
       drums.length ? h('div', { class: 'drums' }, drums) : null,
       h('div', { class: 'controls' }, play, call, speed, done)));

@@ -501,7 +501,7 @@ export function trip(view, scope, app, game, stop = null) {
         // The big shower is for a finished set, so it stays special.
         burst(el ?? stage, last ? 30 : 8);
         paintDots(k + 1);
-        const praise = PRAISE[id] ?? 'You did it!';
+        const praise = el?.dataset?.praise ?? PRAISE[id] ?? 'You did it!';   // a game may name what was just done
         const line = slips && !baby ? `${praise} You kept going.` : praise;
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;

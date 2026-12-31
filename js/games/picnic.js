@@ -94,6 +94,7 @@ export default {
         : sums ? h('span', { class: 'pan sum' }, n.f === 'n' ? amount(n.a, food) : [pic(food), h('b', {}, text(n))])
         : h('span', { class: `pan lay-${lay}${bulky ? (i === big ? ' small' : ' large') : ''}` }, Array.from({ length: n }, () => pic(food)))));
     const root = h('div', { class: `g g-picnic${sums ? ' sums' : ''}` }, h('div', { class: 'scales' },
+      h('span', { class: 'cloth', 'aria-hidden': 'true' }),
       h('span', { class: 'post', 'aria-hidden': 'true' }),
       h('span', { class: 'beam', 'aria-hidden': 'true' }),
       blankets,

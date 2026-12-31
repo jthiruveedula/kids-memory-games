@@ -9,6 +9,10 @@
 .g-seesaw .pick { flex: 0 1 calc(var(--tap) * 1.7); min-width: var(--tap); height: calc(var(--tap) * 1.2); }
 .g-push .pick { width: calc(var(--tap) * 1.4); height: calc(var(--tap) * 1.3); }
 .g-seesaw .pick .art, .g-push .pick .art { min-height: 0; }
+/* The pond is one picture of its own: the island scenery behind the stage would make two. */
+.stage-wrap:has(.g-pond) > .backdrop { display: none; }
+.g-pond .lip:not(.away) { animation: g-pond-lip var(--d-mid) var(--ease-out); }
+@keyframes g-pond-lip { from { opacity: 0; } }
 /* Held back, not hidden: still easy to tell apart, and dashed. */
 .g-seesaw .gone, .g-ramp .faded, .g-seesaw .faded, .g-push .faded, .g-roll button.faded { opacity: 0.55; outline: 3px dashed var(--a-navy); outline-offset: -3px; }
 .g-drop .away, .g-pond .away, .g-seesaw .away { opacity: 0; }
@@ -41,3 +45,20 @@
 .g-seesaw.sums .sum-card { font-size: clamp(1.1rem, 5vmin, 1.75rem); }
 .g-seesaw.sums .pick b { display: grid; place-items: center; width: 56px; height: 52px; color: var(--a-ink); font-size: 1.5rem; border: 3px solid var(--a-navy); background: var(--a-sand); border-radius: var(--r-s); }
 .g-seesaw.sums .pick b.balloon { border-radius: 50%; background: var(--a-sky); }
+@media (prefers-reduced-motion: reduce) { .g-pond .lip:not(.away) { animation-duration: 120ms; } }
+/* Phone on its side: the pond takes the height and the choices stand beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .g-pond.g { display: grid; grid-template: auto 1fr / minmax(0, 1fr) auto auto; gap: var(--s-2); align-items: center; }
+  .g-pond .machine { grid-area: 1 / 1 / -1; height: 100%; }
+  .g-pond .row { grid-area: 1 / 2 / -1; flex-direction: column; flex-wrap: nowrap; width: auto; }
+  .g-pond .row + .row { grid-area: 2 / 3; }
+  .g-pond .done { grid-area: 1 / 3; justify-self: center; }
+}
+/* Short upright phone: the finish button sits in the corner of the sky, so the pond keeps the height. */
+@media (orientation: portrait) and (max-height: 700px) {
+  .g-pond.g { position: relative; }
+  .g-pond .done { position: absolute; top: var(--s-1); right: var(--s-1); z-index: 1; }
+}
+/* A wide desktop: the pond keeps a picture shape instead of a long flat band. */
+@media (min-width: 900px) and (min-height: 600px) { .g-pond .machine { max-width: 46rem; align-self: center; }
+  .g-pond .skybits { transform: translateX(-170px); } }

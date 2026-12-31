@@ -608,7 +608,12 @@ function mount(ctx, puzzle) {
       const lit = [line.children[k], ...(inner < 0 ? [] : [boxLine.children[inner]])];
       lit.forEach(el => el.classList.add('cr-now'));
       show(state);
-      if (state.bump) nudge(scope, crab, 'try-again');
+      if (state.bump) {
+        // Feel for the rock: a short way toward it and back.
+        crab.style.setProperty('--bx', STEP[state.dir][0]);
+        crab.style.setProperty('--by', STEP[state.dir][1]);
+        nudge(scope, crab, 'cr-bump', 600);
+      }
       else audio.note(i % 5, 0.15);
       if (state.shell && !had) { had = true; ctx.good(crab); }
       await pause(360);
@@ -640,6 +645,7 @@ function mount(ctx, puzzle) {
     const focused = document.activeElement;
     if (!focused || focused === document.body) playBtn.focus({ preventScroll: true });
     crab.classList.add('cr-dance');
+    root.classList.add('cr-arrived');
     ctx.good(crab);
     ctx.tell('Hooray! The crab is home.');
     scope.after(900, () => ctx.win(crab));
@@ -658,6 +664,8 @@ function mount(ctx, puzzle) {
     const most = wide ? Math.max(1, Math.floor((H - card - 80) / (card + 4))) : H < 500 ? 1 : H < 640 ? 2 : 3;
     if (!kit && slots > per * most) per = Math.min(per, Math.floor((W - 100) / (card + 4)));
     per = Math.max(2, per);
+    // A short phone on its side: a narrower plan leaves the sand the room.
+    if (tight && !kit && slots <= 12 && H >= 300) per = 3;
     // A boxed plan has no page buttons, so all its cards must show.
     const lines = kit ? Math.ceil(slots / per) : Math.min(most, Math.ceil(slots / per));
     size = per * lines;

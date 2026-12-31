@@ -37,8 +37,8 @@
   grid-area: land; position: relative; overflow: hidden; container-type: size; min-width: 0; min-height: 0;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border-radius: var(--r-l);
 }
-/* The scenery keeps its horizon in view on wide screens and paints past its own box to the edges. */
-.g-habitat .back { position: absolute; top: 0; bottom: 0; left: 50%; width: min(100%, 240cqh); height: 100%; transform: translateX(-50%); }
+/* The scenery keeps its horizon high, so the spots lie on the ground, and paints past its own box to the edges. */
+.g-habitat .back { position: absolute; top: 0; bottom: 0; left: 50%; width: min(100%, 134cqh); height: 100%; transform: translateX(-50%); }
 .g-habitat .back svg { overflow: visible; }
 .g-habitat .dusk { opacity: 0; transition: opacity var(--d-slow) var(--ease-in-out); }
 .g-habitat .evening .dusk { opacity: 1; }
@@ -53,22 +53,22 @@
   --gap: 4px;
   --cell: clamp(44px, min(calc((100cqw - 64px - (var(--cols) + 1) * var(--gap)) / var(--cols)), calc((100cqh - (var(--rows) + 1) * var(--gap)) / var(--rows))), 128px);
   position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell);
-  gap: var(--gap); padding: var(--gap); border-radius: var(--r-l); background: color-mix(in oklab, var(--bed, var(--k-leaf)) 78%, transparent);
+  gap: var(--gap); padding: var(--gap);
 }
-/* The plots lie on a bed of the world's own ground, so nothing floats on the sky. */
-.g-habitat .w-desert, .g-habitat .w-burrow, .g-habitat .w-roof { --bed: var(--a-sand); }
-.g-habitat .w-moon { --bed: var(--a-foam); }
 .g-habitat.first-home .plots { --cell: clamp(var(--tap), min(30cqw, 70cqh), 150px); margin-bottom: 14cqh; }
 .g-habitat.little .plots { --cell: clamp(var(--tap), min(calc((100cqw - 64px - (var(--cols) + 1) * var(--gap)) / var(--cols)), calc((100cqh - (var(--rows) + 1) * var(--gap)) / var(--rows))), 150px); }
-.g-habitat .plot { position: relative; width: var(--cell); height: var(--cell); padding: 0; border: 2px dashed color-mix(in oklab, var(--c-ink) 55%, transparent); border-radius: 40%; background: color-mix(in oklab, var(--c-paper) 38%, transparent); }
-.g-habitat .plot.full { border: 2px solid transparent; border-radius: var(--r-l); background: color-mix(in oklab, var(--c-paper) 50%, transparent); }
-.g-habitat .plot.home { border-bottom: 5px solid var(--k-leaf); background: color-mix(in oklab, var(--c-paper) 72%, transparent); }
+.g-habitat .plot { position: relative; width: var(--cell); height: var(--cell); padding: 0; border: 0; border-radius: var(--r-l); background: none; }
+/* A soft patch of ground marks each spot; it turns leaf green where someone lives. */
+.g-habitat .plot::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: 5%; height: 46%; border-radius: 50%; background: color-mix(in oklab, var(--c-ink) 16%, transparent); }
+.g-habitat .plot.full::before { height: 30%; }
+.g-habitat .plot.home::before { background: var(--k-leaf); box-shadow: inset 0 0 0 3px var(--c-paper); }
 .g-habitat .spot { position: absolute; inset: 0; pointer-events: none; }
 .g-habitat .spot > .pic { position: absolute; }
 .g-habitat .item { inset: 2%; width: 96%; height: 96%; }
-.g-habitat .home .item { inset: auto auto -2% -4%; width: 50%; height: 50%; z-index: 1; }
-.g-habitat .pal { right: -8%; bottom: 0; width: 108%; height: 108%; }
-.g-habitat .why { top: -2%; left: -2%; width: 36%; height: 36%; padding: 2px; border: 2px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); z-index: 1; }
+.g-habitat .home .item { inset: auto auto -4% -8%; width: 46%; height: 46%; z-index: 3; }
+.g-habitat .pal { right: -10%; bottom: 4%; width: 100%; height: 100%; }
+.g-habitat .pal.arrive { z-index: 2; }
+.g-habitat .why { top: -2%; left: -2%; width: 36%; height: 36%; padding: 2px; border: 2px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); z-index: 3; }
 
 /* Tray and the way out */
 .g-habitat .tray { grid-area: tray; display: grid; grid-template-columns: repeat(4, minmax(0, var(--tap))); justify-content: center; gap: var(--s-1) var(--s-2); }
@@ -90,10 +90,11 @@
 .g-habitat .glow { outline: 5px solid var(--k-amber-deep); outline-offset: 2px; }
 .g-habitat .point { animation: g-habitat-point 1000ms var(--ease-in-out); }
 .g-habitat .plot.point { animation: none; outline: 5px solid var(--k-amber-deep); }
-.g-habitat .arrive { animation: g-habitat-in 600ms var(--ease-out) backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+.g-habitat .arrive { animation: g-habitat-in 1100ms var(--ease-out) backwards; animation-delay: calc(var(--n) * 700ms + 300ms); }
+.g-habitat .show { animation: g-habitat-fade var(--d-slow) var(--ease-out) backwards; animation-delay: calc(var(--n) * 700ms + 300ms); }
 .g-habitat .react .pal, .g-habitat .card.react .face-of { animation: g-habitat-hop 600ms var(--ease-in-out); }
 @keyframes g-habitat-point { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
-@keyframes g-habitat-in { from { opacity: 0; transform: translateY(-30%); } }
+@keyframes g-habitat-in { from { opacity: 0; transform: translateX(var(--from, -100%)); } 25% { opacity: 1; } }
 @keyframes g-habitat-hop { 50% { transform: translateY(-8%); } }
 @keyframes g-habitat-fade { from { opacity: 0; } }
 @keyframes g-habitat-blink { 50% { opacity: 0.6; } }
@@ -141,10 +142,10 @@
 @media (prefers-reduced-motion: reduce) {
   .g-habitat .dusk, .g-habitat .guest { transition-duration: 150ms; }
   .g-habitat .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
-  .g-habitat .arrive { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+  .g-habitat .arrive, .g-habitat .show { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 700ms + 300ms); }
   .g-habitat .react .pal, .g-habitat .card.react .face-of { animation: g-habitat-blink 150ms linear; }
 }
 .calm .g-habitat .dusk, .calm .g-habitat .guest { transition-duration: 150ms; }
 .calm .g-habitat .point { animation: none; filter: drop-shadow(0 0 6px var(--k-amber-deep)); }
-.calm .g-habitat .arrive { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 450ms + 300ms); }
+.calm .g-habitat .arrive, .calm .g-habitat .show { animation: g-habitat-fade 150ms linear backwards; animation-delay: calc(var(--n) * 700ms + 300ms); }
 .calm .g-habitat .react .pal, .calm .g-habitat .card.react .face-of { animation: g-habitat-blink 150ms linear; }

@@ -85,7 +85,7 @@ function mount(ctx, puzzle) {
     class: `frogs-pad is-${name}`, 'aria-label': `Frog ${i + 1} of ${frogs.length}`,
   }, () => tap(i),
     h('span', { class: 'frogs-lily' }),
-    h('span', { class: 'frogs-body' }, draw(svg(name), 'frogs-art')),
+    h('span', { class: 'frogs-body' }, draw(svg(name), 'frogs-art'), draw(mouth(name), 'frogs-mouth')),
     draw(NOTE, 'frogs-note'),
     h('span', { class: 'frogs-paw' }, draw(svg('paw')))));
   const root = h('div', { class: `g g-frogs${little ? ' is-little' : ''}${ctx.baby ? ' is-baby' : ''}` },
@@ -235,6 +235,15 @@ function mount(ctx, puzzle) {
   sing(newTrick ? 4000 : backwards || ctx.first ? 2800 : 1800);
   // The app moves focus to the stage between rounds; hand it on to a real control.
   scope.after(0, () => { if (document.activeElement === ctx.stage) pads[0].focus({ preventScroll: true }); });
+}
+
+// An open mouth laid over the smile while a frog sings; each frog's art is scaled, so this is too.
+const SHAPE = { frog1: [1, 1], frog2: [0.74, 0.74], frog3: [0.9, 0.9], frog4: [0.82, 1.1], frog5: [1.04, 0.82], frog6: [0.62, 0.62] };
+function mouth(name) {
+  const [x, y] = SHAPE[name] ?? [1, 1];
+  return '<svg class="art" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'
+    + `<g transform="translate(50 93) scale(${x} ${y}) translate(-50 -93)">`
+    + '<path class="f-ink" d="M34 56q16 4 32 0c-2 13-9 18-16 18s-14-5-16-18Z"/><ellipse class="f-pink" cx="50" cy="69" rx="8" ry="4"/></g></svg>';
 }
 
 export default {
