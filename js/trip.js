@@ -29,6 +29,7 @@ export const PRAISE = {
   jam: 'The way is clear!', road: 'The road is whole!', race: 'What a race!', bikes: 'What a ride!', parade: 'What a parade!',
   garage: 'All parked!', fix: 'Good as new!', drive: 'You got home!',
   seek: 'You found them!', choir: 'What a song!', habitat: 'What a home!', lanterns: 'Every patch glows!',
+  lab: 'Well spotted!', mirrors: 'The stars are all awake!',
   town: 'Lovely driving!', parking: 'Neatly parked!', workshop: 'Car all fixed!', site: 'Job done!',
 };
 // Where a finished set leaves a game: one higher, as far as the game goes.

@@ -1,0 +1,162 @@
+/* Field Lab: a page from a field notebook, with specimen cards taped to it.
+   --u is the side of one creature; each kind of page works it out from the room it has. */
+.g-lab { container-type: size; }
+.g-lab .lab-paper {
+  --u: 64px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2);
+  box-sizing: border-box; width: 100%; max-width: 1000px; height: 100%; max-height: 760px; padding: var(--s-2);
+  border: 3px solid var(--k-leaf); border-radius: var(--r-l); color: var(--c-ink); line-height: 1.15;
+  background: repeating-linear-gradient(to bottom, transparent 0 31px, var(--c-line) 31px 33px), var(--c-paper);
+}
+.g-lab .lab-critter { display: block; width: var(--u); height: var(--u); flex: none; }
+.g-lab .lab-critter .pic, .g-lab .lab-critter svg { display: block; width: 100%; height: 100%; }
+
+.g-lab .lab-card {
+  position: relative; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-1);
+  min-width: 44px; min-height: 44px; margin: 0; padding: var(--s-1);
+  border: 3px solid var(--c-ink-soft); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font: inherit;
+}
+.g-lab button.lab-card { border-bottom-width: 6px; }
+.g-lab button.lab-card:active:not(:disabled) { transform: translateY(3px); }
+.g-lab .lab-right { border-color: var(--c-ink); background: var(--c-paper-2); }
+.g-lab .lab-tick { position: absolute; top: calc(-1 * var(--s-2)); right: calc(-1 * var(--s-1)); width: 34px; height: 34px; animation: lab-arrive var(--d-slow) var(--ease-out) both; }
+.g-lab .lab-tick svg { display: block; width: 100%; height: 100%; }
+
+.g-lab .lab-feature { display: flex; align-items: center; justify-content: center; gap: var(--s-1); font-size: var(--t-s); font-weight: 700; text-align: center; }
+.g-lab .lab-glyph { width: 30px; height: 30px; flex: none; }
+.g-lab .lab-glyph svg { display: block; width: 100%; height: 100%; }
+.g-lab .lab-note { padding: 0 var(--s-2); border-radius: var(--r-s); background: var(--k-yellow); font-size: var(--t-s); font-weight: 700; }
+.g-lab .lab-tab { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border: 3px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); font-size: var(--t-s); font-weight: 800; }
+.g-lab .lab-what { font-size: var(--t-l); font-weight: 800; }
+
+/* A newcomer waits on a taped card. */
+.g-lab .lab-guest { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--s-2); flex: none; padding: var(--s-1) var(--s-3); border: 3px dashed var(--c-ink-soft); border-radius: var(--r-m); background: var(--c-paper); animation: lab-arrive var(--d-slow) var(--ease-out) both; }
+.g-lab .lab-guest.lab-gone { animation: none; opacity: 0.25; }
+.g-lab .lab-seat .lab-critter { animation: lab-arrive var(--d-slow) var(--ease-out) both; }
+
+/* Groups: a row of members under a lettered tab. */
+.g-lab .lab-groups { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-2); }
+.g-lab .lab-head { display: flex; align-items: center; gap: var(--s-2); min-height: 30px; }
+.g-lab .lab-members { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+.g-lab .lab-seat { display: block; width: var(--u); height: var(--u); }
+.g-lab .lab-members .lab-seat { border-radius: var(--r-m); outline: 2px dashed var(--c-line); outline-offset: -6px; }
+
+.g-lab .lab-place { --u: min(130px, calc((100cqw - 56px) / 3.4), calc((100cqh - 130px) / 3.2)); }
+.g-lab .lab-row { flex-direction: row; }
+.g-lab .lab-place.lab-n3 { --u: min(130px, calc((100cqw - 76px) / 3.4), calc((100cqh - 112px) / 4.1)); }
+/* One line per group: the empty seat is slim, and all four share the line once it is filled. */
+.g-lab .lab-place .lab-groups, .g-lab .lab-place .lab-group { max-width: 100%; min-width: 0; }
+.g-lab .lab-place .lab-members { flex-wrap: nowrap; max-width: 100%; min-width: 0; }
+.g-lab .lab-place .lab-members .lab-critter { flex: 0 1 var(--u); min-width: 0; height: auto; aspect-ratio: 1; }
+.g-lab .lab-place .lab-members .lab-seat { flex: 0 1 calc(var(--u) * 0.4); min-width: 0; }
+.g-lab .lab-place .lab-members .lab-seat:not(:empty) { flex-basis: var(--u); height: auto; aspect-ratio: 1; }
+.g-lab .lab-place .lab-members .lab-seat .lab-critter { width: 100%; }
+
+.g-lab .lab-rule { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-3); border: 3px solid var(--k-amber-deep); border-radius: var(--r-m); background: var(--c-paper); }
+.g-lab .lab-grid { display: grid; grid-template-columns: repeat(2, auto); gap: var(--s-2); }
+.g-lab .lab-breaker { --u: min(170px, calc((100cqw - 72px) / 2), calc((100cqh - 120px) / 2 - 20px)); }
+.g-lab .lab-breaker.lab-n6 { --u: min(140px, calc((100cqw - 72px) / 2), calc((100cqh - 120px) / 3 - 20px)); }
+
+.g-lab .lab-options { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s-2); width: min(100%, 520px); flex: none; }
+.g-lab .lab-option { min-height: 56px; }
+.g-lab .lab-option .lab-feature { flex-direction: column; }
+.g-lab .lab-split { --u: min(130px, calc((100cqw - 56px) / 3), calc((100cqh - 230px) / 2)); }
+.g-lab .lab-split.lab-n4 .lab-options, .g-lab .lab-gap.lab-n4 .lab-options { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.g-lab .lab-split.lab-n4 .lab-option, .g-lab .lab-gap.lab-n4 .lab-option { min-height: 48px; }
+.g-lab .lab-split.lab-n4 .lab-option .lab-feature, .g-lab .lab-gap.lab-n4 .lab-option .lab-feature { flex-direction: row; }
+
+/* The key: a question, then a Yes side and a No side under one rail. */
+.g-lab .lab-fork { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.g-lab .lab-ask { display: flex; align-items: center; justify-content: center; min-width: 56px; min-height: 40px; padding: 0 var(--s-2); border: 3px solid var(--k-teal); border-radius: var(--r-pill); background: var(--c-paper); }
+.g-lab .lab-blank { border-style: dashed; border-color: var(--c-ink); }
+.g-lab .lab-sides { display: flex; align-items: flex-start; justify-content: center; margin-top: var(--s-1); }
+.g-lab .lab-side { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 2px 2px 0; border-top: 4px solid var(--c-ink-soft); }
+.g-lab .lab-yes { border-top-left-radius: var(--r-m); }
+.g-lab .lab-no { border-top-right-radius: var(--r-m); border-top-style: double; border-top-width: 6px; }
+.g-lab .lab-yn { font-size: var(--t-s); font-weight: 800; background: var(--c-paper); padding: 0 var(--s-1); border-radius: var(--r-s); }
+.g-lab .lab-leaf { min-width: calc(var(--u) + 8px); padding: var(--s-1) 0; }
+.g-lab .lab-pair { display: flex; flex-direction: column; }
+.g-lab .lab-key { --u: min(110px, calc((100cqw - 70px) / 4), calc((100cqh - 230px) / 2)); }
+.g-lab .lab-gap { --u: min(100px, calc((100cqw - 70px) / 4), calc((100cqh - 250px) / 2)); }
+.g-lab .lab-gap.lab-n4 { --u: min(100px, calc((100cqw - 70px) / 4), calc(100cqh - 280px)); }
+
+/* The family tree: one trunk, two limbs, and what each step adds. */
+.g-lab .lab-tree { display: flex; flex-direction: column; align-items: center; }
+.g-lab .lab-root { padding: 0 var(--s-3); border: 3px solid var(--k-leaf); border-radius: var(--r-pill); background: var(--c-paper); font-size: var(--t-s); font-weight: 800; }
+.g-lab .lab-limbs { display: flex; align-items: flex-start; justify-content: center; gap: var(--s-3); border-top: 5px solid var(--c-ink-soft); border-radius: var(--r-m); margin-top: var(--s-1); padding-top: var(--s-1); }
+.g-lab .lab-limb { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); min-width: 112px; }
+.g-lab .lab-gain { display: flex; align-items: center; gap: var(--s-1); min-height: 34px; padding: 0 var(--s-1); border-radius: var(--r-s); background: var(--c-paper); }
+.g-lab .lab-plus { font-size: var(--t-m); font-weight: 800; }
+.g-lab .lab-seatbox { display: grid; place-items: center; width: var(--u); height: var(--u); border: 3px dashed var(--c-ink-soft); border-radius: var(--r-m); background: var(--c-paper); }
+.g-lab .lab-next { border-style: solid; border-width: 6px; border-color: var(--k-amber-deep); }
+.g-lab .lab-seatbox .lab-critter { width: 100%; height: 100%; animation: lab-arrive var(--d-slow) var(--ease-out) both; }
+.g-lab .lab-used { visibility: hidden; }
+.g-lab .lab-family .lab-options { display: flex; justify-content: center; width: 100%; }
+.g-lab .lab-family { --u: min(110px, calc((100cqw - 72px) / 4), calc((100cqh - 200px) / 3)); }
+
+.g-lab .faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--c-ink); outline-offset: -3px; }
+.g-lab .glow { outline: 8px solid var(--k-amber-deep); outline-offset: 0; }
+.g-lab .point { animation: lab-point 1000ms var(--ease-in-out); }
+.baby .g-lab button.lab-card { min-width: var(--tap); min-height: var(--tap); }
+
+@keyframes lab-arrive { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes lab-fade { from { opacity: 0; } }
+@keyframes lab-point { 50% { transform: scale(1.06); } }
+
+/* Wide and short: the page turns sideways. */
+/* A nearly square stage (a phone on its side) is short: six friends go three across. */
+@container (min-aspect-ratio: 1 / 1) {
+  .g-lab .lab-breaker.lab-n6 { --u: min(140px, calc((100cqw - 100px) / 3), calc((100cqh - 110px) / 2 - 20px)); }
+  .g-lab .lab-breaker.lab-n6 .lab-grid { grid-template-columns: repeat(3, auto); }
+}
+@container (min-aspect-ratio: 5 / 4) {
+  .g-lab .lab-place { flex-direction: row; gap: var(--s-3); --u: min(170px, calc((100cqw - 210px) / 4), calc((100cqh - 110px) / 2)); }
+  .g-lab .lab-place.lab-n3 { --u: min(150px, calc((100cqw - 220px) / 6), calc((100cqh - 110px) / 2)); }
+  .g-lab .lab-place .lab-guest { flex-direction: column; }
+  .g-lab .lab-place .lab-row { flex-direction: column; }
+  .g-lab .lab-place .lab-groups { flex-direction: row; align-items: stretch; }
+  .g-lab .lab-place .lab-members { width: calc(var(--u) * 2); flex-wrap: wrap; }
+  .g-lab .lab-place .lab-members .lab-critter, .g-lab .lab-place .lab-members .lab-seat { flex: none; width: var(--u); height: var(--u); }
+  .g-lab .lab-place .lab-members .lab-seat .lab-critter { width: 100%; }
+
+  .g-lab .lab-breaker { flex-direction: row; gap: var(--s-4); --u: min(160px, calc((100cqw - 260px) / 2), calc((100cqh - 60px) / 2 - 8px)); }
+  .g-lab .lab-breaker.lab-n6 { --u: min(150px, calc((100cqw - 260px) / 3), calc((100cqh - 60px) / 2 - 8px)); }
+  .g-lab .lab-breaker .lab-rule { flex-direction: column; min-width: 120px; }
+  .g-lab .lab-breaker.lab-n6 .lab-grid { grid-template-columns: repeat(3, auto); }
+
+  .g-lab .lab-split { --u: min(150px, calc((100cqw - 90px) / 6), calc(100cqh - 180px)); }
+  .g-lab .lab-split .lab-groups { flex-direction: row; }
+  .g-lab .lab-split.lab-n4 .lab-options { grid-auto-flow: column; grid-template-columns: none; width: 100%; }
+
+  .g-lab .lab-key { flex-direction: row; gap: var(--s-3); --u: min(150px, calc((100cqw - 250px) / 4), calc(100cqh - 200px)); }
+  .g-lab .lab-key .lab-guest { flex-direction: column; }
+
+  .g-lab .lab-gap { flex-direction: row; gap: var(--s-3); --u: min(100px, calc((100cqw - 330px) / 8), calc(100cqh - 200px)); }
+  .g-lab .lab-gap .lab-options, .g-lab .lab-gap.lab-n4 .lab-options { display: flex; flex-direction: column; width: 140px; }
+  .g-lab .lab-gap .lab-option .lab-feature { flex-direction: row; }
+  .g-lab .lab-gap .lab-pair { flex-direction: row; }
+  .g-lab .lab-gap .lab-leaf { min-width: calc(var(--u) * 2 + 6px); padding: 2px; }
+  /* Four nests hold one creature each, so each can be twice the size. */
+  .g-lab .lab-gap.lab-n4 { --u: min(150px, calc((100cqw - 350px) / 4.4), calc(100cqh - 230px)); }
+  .g-lab .lab-gap.lab-n4 .lab-leaf { min-width: calc(var(--u) + 6px); }
+
+  .g-lab .lab-family { flex-direction: row; gap: var(--s-3); --u: min(160px, calc((100cqw - 500px) / 2), calc((100cqh - 90px) / 2)); }
+  .g-lab .lab-family .lab-limbs { flex-direction: column; border-top: 0; border-left: 5px solid var(--c-ink-soft); padding: var(--s-1) 0 var(--s-1) var(--s-2); gap: var(--s-2); }
+  .g-lab .lab-family .lab-limb { flex-direction: row; justify-content: flex-start; }
+  .g-lab .lab-family .lab-gain { flex-direction: column; min-width: 92px; justify-content: center; gap: 0; }
+  .g-lab .lab-family .lab-options { display: grid; grid-auto-flow: row; grid-template-columns: repeat(2, auto); width: auto; }
+}
+
+/* A laptop has room for bigger labels too. */
+@container (min-width: 800px) and (min-height: 420px) {
+  .g-lab .lab-feature, .g-lab .lab-note, .g-lab .lab-yn, .g-lab .lab-root { font-size: var(--t-m); }
+  .g-lab .lab-glyph { width: 40px; height: 40px; }
+}
+
+.calm .g-lab .lab-critter, .calm .g-lab .lab-guest, .calm .g-lab .lab-tick { animation: lab-fade 150ms linear both; }
+.calm .g-lab .lab-guest.lab-gone, .calm .g-lab .point { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .g-lab .lab-critter, .g-lab .lab-guest, .g-lab .lab-tick { animation: lab-fade 150ms linear both !important; }
+  .g-lab .lab-guest.lab-gone, .g-lab .point { animation: none !important; }
+  .g-lab button.lab-card:active { transform: none; }
+}

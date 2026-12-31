@@ -32,6 +32,7 @@ The little machines sit beside the story, in four groups. A few of them:
 | The Car Parade | Works out which car comes next | Patterns |
 | Tidy Garage | Sorts cars by a rule | Sorting, changing a rule |
 | Fix It With Shapes | Fills a picture with shapes | Geometry |
+| Starlight Mirrors | Turns mirrors so starlight wakes every star | Predicting, angles of light, mixing colours |
 
 Creature friends are a fifth group, with made-up animals:
 
@@ -41,6 +42,7 @@ Creature friends are a fifth group, with made-up animals:
 | Night Choir | Lines up singers to make a tune | Listening, high and low |
 | Little Worlds | Builds a home and sees who moves in | Planning |
 | Glow Beetles | Lights every patch with one beetle each | Logic |
+| Field Lab | Sorts made-up creatures by what they share and builds their family tree | Classifying, yes-or-no keys, reasoning from evidence |
 
 - **My Creature**: hatch a made-up friend, change its parts and watch it grow with your shells.
 
