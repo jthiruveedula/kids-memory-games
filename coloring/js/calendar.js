@@ -12,7 +12,7 @@ export const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 /** The name said and shown for every `when` key. */
 export const NAMES = {
   spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter',
-  newyear: 'New Year', lunar: 'Lunar New Year', valentine: "Valentine's Day", earthday: 'Earth Day',
+  newyear: 'New Year', christmas: 'Christmas', lunar: 'Lunar New Year', valentine: "Valentine's Day", earthday: 'Earth Day',
   mothers: "Mother's Day", fathers: "Father's Day", school: 'Back to school',
   midautumn: 'Mid-Autumn Festival', halloween: 'Halloween', thanksgiving: 'Thanksgiving',
 };
@@ -56,6 +56,7 @@ function nth(y, m, weekday, n) {
 const spell = (days, before, after, length = 1) => days.map((day) => [day, before, after, length]);
 const RULES = {
   newyear: (y) => spell([at(y, 1, 1)], 6, 3),
+  christmas: (y) => spell([at(y, 12, 25)], 24, 1),
   lunar: (y) => spell(moonDays(1, 1, y), 10, 5, 3),
   valentine: (y) => spell([at(y, 2, 14)], 10, 1),
   earthday: (y) => spell([at(y, 4, 22)], 7, 2),

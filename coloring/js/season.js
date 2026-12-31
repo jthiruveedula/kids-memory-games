@@ -520,7 +520,7 @@ export const SEASONS = [
   page('sealife', 'Under the Sea', 'Under the sea!', ['animals', 'nature'], aqua, sea, { when: ['summer'] }),
   page('space', 'Out in Space', 'Blast off!', ['vehicles', 'nature'], night, space),
   page('diwali', 'Diwali Lamps', 'Diwali lamps and rangoli.', ['festivals'], dusk, diwali),
-  page('christmas', 'Christmas Tree', 'A Christmas tree!', ['festivals'], '#cfe0ff', christmas),
+  page('christmas', 'Christmas Tree', 'A Christmas tree!', ['festivals'], '#cfe0ff', christmas, { when: ['christmas'] }),
   page('easter', 'Easter Eggs', 'Easter eggs!', ['festivals'], sky, easter),
   page('eid', 'Eid Lanterns', 'Eid lanterns and the moon.', ['festivals'], dusk, eid),
   page('lunar', 'Lunar New Year', 'Lanterns for Lunar New Year.', ['festivals'], cream, lunar, { when: ['lunar'] }),
