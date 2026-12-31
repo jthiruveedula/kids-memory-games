@@ -7,6 +7,7 @@ const svg = body => `<svg viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;
 
 const ICONS = {
   bucket: `<path d="M12 26h36l-5 28H17z" fill="#fffef8" ${INK}/><path d="M14 36h32l-3 18H17z" fill="currentColor" ${INK}/><path d="M14 26a16 16 0 0 1 32 0" fill="none" ${INK}/><path d="M54 34c5 7 5 12 0 12s-5-5 0-12z" fill="currentColor" ${INK}/>`,
+  tree: `<path d="M27 48h10v10H27z" fill="#b57c4e" ${INK}/><path d="M32 6l15 19h-7l13 17H11l13-17h-7z" fill="#3f9a58" ${INK}/>`,
   star: `<path d="M32 6l8 17 18 2-13 13 3 19-16-9-16 9 3-19L6 25l18-2z" fill="#ffc81a" ${INK}/>`,
   wash: `<path d="M8 40a24 17 0 0 0 48 0z" fill="#8fd3f2" ${INK}/><path d="M6 40h52" fill="none" ${INK}/><circle cx="24" cy="26" r="9" fill="#fffef8" ${INK}/><circle cx="41" cy="22" r="6" fill="#fffef8" ${INK}/><circle cx="30" cy="10" r="4" fill="#fffef8" ${INK}/>`,
   pastel: `<circle cx="32" cy="32" r="12" fill="#ffe08a" ${INK}/><path d="M32 6v7M32 51v7M6 32h7M51 32h7M14 14l5 5M45 45l5 5M50 14l-5 5M19 45l-5 5" fill="none" ${INK}/>`,

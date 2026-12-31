@@ -183,6 +183,7 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Page drawings by theme: `pages-autumn.js`, `pages-winter.js`, `pages-spring.js`, `pages-summer.js`, `pages-wonders.js`,
   `pages-cars.js`, `pages-garage.js` (made-up car badges and things around cars), `pages-bikes.js`, `pages-shapes.js` (pictures built from simple shapes)
   and the animals: `pages-farm.js`, `pages-safari.js`, `pages-woods.js`, `pages-ocean.js` and `pages-birds.js`. Birds have a shelf of their own.
+- Christmas and New Year: `pages-festive.js`. The New Year number page carries its year in its id, so a saved one keeps its number.
 - Build a car or bike (`build.js`, route `build/car` or `build/bike`, offered on the Cars, Bikes and Vehicles shelves):
   a body, a set of wheels and one extra. `pages-rig.js` draws it, and the choices are letters inside the page's id, so a
   built page is kept like any other. It starts from the child's ride when that is the same sort of vehicle.

@@ -41,7 +41,7 @@ function painter(scope) {
 
 // The picture that stands for each time of year.
 const ART = {
-  spring: 'flower', summer: 'sun', autumn: 'leaf', winter: 'moon', newyear: 'star', lunar: 'lantern',
+  spring: 'flower', summer: 'sun', autumn: 'leaf', winter: 'moon', newyear: 'star', christmas: 'tree', lunar: 'lantern',
   valentine: 'flower', earthday: 'leaf', mothers: 'flower', fathers: 'boat', school: 'book',
   midautumn: 'moon', halloween: 'moon', thanksgiving: 'apple',
 };

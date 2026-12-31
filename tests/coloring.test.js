@@ -247,7 +247,7 @@ test('the swap button goes there and back', () => {
     assert.notEqual(other.id, page);
     assert.equal(swapOf(other.id).id, page);
   }
-  assert.equal(swaps, 319);
+  assert.equal(swaps, 329);
 });
 
 test('a family can leave Halloween out', () => {

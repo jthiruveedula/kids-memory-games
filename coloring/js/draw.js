@@ -20,6 +20,7 @@ import { SAFARI } from './pages-safari.js';
 import { WOODS } from './pages-woods.js';
 import { OCEAN } from './pages-ocean.js';
 import { BIRDS } from './pages-birds.js';
+import { FESTIVE, newYear, yearKind, yearPage } from './pages-festive.js';
 import { ACTIVITIES } from './activities.js';
 import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, named, part, placer, round, shape } from './pen.js';
 
@@ -277,14 +278,17 @@ export const KINDS = [
   ...SEASONS, ...WINTER, ...SPRING, ...SUMMER, ...AUTUMN, ...WONDERS, ...rides, ...BIKES, ...badges, ...SHAPES, ...FARM, ...SAFARI, ...WOODS, ...OCEAN, ...BIRDS,
   // Too fiddly for the smallest hands.
   ...ACTIVITIES.map(k => ({ ...k, from: 'B' })),
+  // Added at the end, so the pages before keep their places on the shelves.
+  ...FESTIVE, yearPage(newYear(new Date())),
 ];
 const BY = new Map(KINDS.map(k => [k.id, k]));
 
 // a: few large places, b: more of them, c: a garden plate at its finest.
-export const drawnId = (kind, seed, big, fine = false) => `made-${kind}-${big ? 'a' : fine ? 'c' : 'b'}-${(seed >>> 0).toString(36)}`;
+// A steady page keeps one id all season, whatever seed is asked for.
+export const drawnId = (kind, seed, big, fine = false) => `made-${kind}-${big ? 'a' : fine ? 'c' : 'b'}-${(BY.get(kind)?.steady ? 1 : seed >>> 0).toString(36)}`;
 export function readId(id) {
   const m = /^made-([a-z]+)-([abc])-([0-9a-z]{1,7})$/.exec(id);
-  const kind = m && (BY.get(m[1]) ?? rigged(m[1]) ?? petKind(m[1]));
+  const kind = m && (BY.get(m[1]) ?? rigged(m[1]) ?? petKind(m[1]) ?? yearKind(m[1]));
   if (!kind || (m[2] === 'c' && !kind.plate) || (m[2] === 'a' && kind.from)) return null;
   return { kind, big: m[2] === 'a', fine: m[2] === 'c', seed: parseInt(m[3], 36) >>> 0 };
 }
