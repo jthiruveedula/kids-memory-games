@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.16.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.15.0...v2.16.0) (2026-12-31)
+
+
+### Features
+
+* Christmas and New Year colouring pages ([#134](https://github.com/jthiruveedula/kids-memory-games/issues/134)) ([a8057dc](https://github.com/jthiruveedula/kids-memory-games/commit/a8057dc04ba38f909c450925b877f1b7b51b8ca3))
+
 ## [2.15.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.14.0...v2.15.0) (2026-12-31)
 
 
