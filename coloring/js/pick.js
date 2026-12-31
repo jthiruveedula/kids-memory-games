@@ -11,6 +11,7 @@ import { colourSketch } from './example.js';
 import { icon } from './icons.js';
 import { card, house, sheet, tileWidth } from './parts.js';
 import { photoPanel } from './photo.js';
+import { isOwnId } from './own.js';
 
 // Drawn thumbnails are painted only as they near the screen, one to a slice, so opening never waits.
 function painter(scope) {
@@ -70,7 +71,7 @@ export function pick(app, scope, only) {
   const keptBox = h('section', {}, h('h2', {}, 'Favourite pages'), kept);
   // Pages made from this player's own photos. Making one and taking one away are for grown-ups.
   const photos = h('div', { class: 'shelf' });
-  const remove = button(scope, { class: 'big', 'aria-label': 'Remove photo pages', hidden: true }, () => askRemove(), pic('trash'));
+  const remove = button(scope, { class: 'big', 'aria-label': 'Remove my pages', hidden: true }, () => askRemove(), pic('trash'));
   const make = button(scope, { class: 'card', 'aria-label': 'Make a page from a photo' }, () => {
     app.audio.tap();
     photoPanel(scope, el, { prefs: app.prefs, onUse: keepPhoto });
@@ -84,36 +85,39 @@ export function pick(app, scope, only) {
   }
   async function showPhotos() {
     const kept = await app.gallery.photos(app.who);
-    photos.replaceChildren(make, ...kept.map((p, i) => card(app, scope, meta(p.id), { thumb: p.thumb, words: photoName(i, kept.length) })));
+    photos.replaceChildren(make, ...kept.map((p, i) => card(app, scope, meta(p.id), { thumb: p.thumb, words: photoName(i, kept) })));
     remove.hidden = !kept.length;
   }
   // Photo pages share a title, so each is told apart by a number. The shelf has the newest first; counting from the oldest means a new one does not renumber the rest.
-  const photoName = (i, n) => `My Picture ${n - i}`;
+  const photoName = (i, all) => {
+    const own = p => isOwnId(p.id), mine = all.filter(p => own(p) === own(all[i]));
+    return `${own(all[i]) ? 'My Drawing' : 'My Picture'} ${mine.length - mine.indexOf(all[i])}`;
+  };
   async function showGoing() {
-    const order = (await app.gallery.photos(app.who)).map(p => p.id);
+    const kept = await app.gallery.photos(app.who);
     const mine = (await app.gallery.unfinished(app.who)).map(w => [w, meta(w.pageId)])
       .filter(([, p]) => allowed(p, app.prefs) && (only !== 'numbers' || p.pixels)).slice(0, 6);
     going.replaceChildren(h('h2', {}, 'Keep going'), h('div', { class: 'shelf' },
-      mine.map(([w, p]) => card(app, scope, p, { thumb: w.thumb, words: p.photo ? photoName(order.indexOf(p.id), order.length) : p.title }))));
+      mine.map(([w, p]) => card(app, scope, p, { thumb: w.thumb, words: p.photo || p.own ? photoName(kept.findIndex(k => k.id === p.id), kept) : p.title }))));
     going.hidden = !mine.length;
   }
   function askRemove() {
     app.audio.tap();
-    sheet(scope, el, 'Remove photo pages', (sc, close) => {
+    sheet(scope, el, 'Remove my pages', (sc, close) => {
       const body = h('div', { class: 'grown' });
       // The focus stays in the sheet: redrawing the list takes away the card that had it.
       const list = async (at = 0) => {
         const kept = await app.gallery.photos(app.who);
         if (!kept.length) { close(); make.focus({ preventScroll: true }); return; }
         body.replaceChildren(h('p', {}, 'Tap a page to remove it.'), h('div', { class: 'shelf two' }, kept.map((p, i) =>
-          button(sc, { class: 'card', 'aria-label': `Remove ${photoName(i, kept.length)}` }, async () => {
+          button(sc, { class: 'card', 'aria-label': `Remove ${photoName(i, kept)}` }, async () => {
             try { await app.gallery.dropPhoto(app.who, p.id); } catch (error) { console.warn(error); close(); return; }
             await showPhotos(); await showGoing(); await list(i);
           }, h('img', { class: 'thumb', src: p.thumb, alt: '' }), h('span', { class: 'card-name', 'aria-hidden': 'true' }, 'Remove')))));
         body.querySelectorAll('button')[Math.min(at, kept.length - 1)].focus({ preventScroll: true });
       };
       gate(body, sc, () => list());
-      return [h('h2', {}, 'Remove photo pages'), body, button(sc, { class: 'btn quiet' }, () => close(), 'Done')];
+      return [h('h2', {}, 'Remove my pages'), body, button(sc, { class: 'btn quiet' }, () => close(), 'Done')];
     }, { cls: 'settings' });
   }
   photos.append(make);
@@ -183,7 +187,7 @@ export function pick(app, scope, only) {
     h('header', { class: 'top' }, house('#', 'Back'), h('h1', { tabindex: '-1' }, 'Pick a page')),
     going,
     tabs, build, days, nowBox, madeBox, keptBox,
-    h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'My photo pages'), remove), photos, photoNote));
+    h('section', {}, h('div', { class: 'shelf-head' }, h('h2', {}, 'My own pages'), remove), photos, photoNote));
   return {
     el, title: 'Pick a page',
     async ready() {

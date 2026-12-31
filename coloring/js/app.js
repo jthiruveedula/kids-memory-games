@@ -13,6 +13,8 @@ import { hello } from './hello.js';
 import { pick } from './pick.js';
 import { build } from './build.js';
 import { painting } from './painting.js';
+import { sketch } from './sketch.js';
+import { isOwnId } from './own.js';
 import { gallery } from './wall.js';
 import { numbers } from './numbers.js';
 
@@ -63,7 +65,7 @@ async function change() {
   const scope = new Scope();
   const { name, id, page, refused } = route(where, app.catalog, app.prefs);
   if (refused) history.replaceState(null, '', '#');
-  const view = page ? (page.pixels ? numbers : painting)(app, scope, page) : name === 'pick' ? pick(app, scope, id) : name === 'gallery' ? gallery(app, scope) : name === 'build' ? build(app, scope, id) : hello(app, scope);
+  const view = page ? (page.pixels ? numbers : painting)(app, scope, page) : name === 'sketch' && isOwnId(id) && app.prefs.kit !== 'A' ? sketch(app, scope, id) : name === 'pick' ? pick(app, scope, id) : name === 'gallery' ? gallery(app, scope) : name === 'build' ? build(app, scope, id) : hello(app, scope);
   screen = { scope, close: view.close };
   root.replaceChildren(view.el);
   document.title = `${view.title} · Colouring · The Whale Who Forgot`;

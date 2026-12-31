@@ -1,6 +1,6 @@
 // Sea animals: one big friendly hero to a page.
 import { int } from '../../js/engine/random.js';
-import { H, TAU, W, at, dot, glint, line } from './pen.js';
+import { H, TAU, W, at, dot, glint, layer, line } from './pen.js';
 import { page, fill, sides, form, star, ground, cloud, sunny } from './season.js';
 
 const sun = '#ffd646', amber = '#ffb52e', orange = '#ff9a2e', red = '#ee5a50', deep = '#c93a46';
@@ -96,6 +96,7 @@ function whale(g, rng, big, fine) {
   sunny(g, 1060, 140, big ? 76 : 62);
   if (!big) { cloud(g, 220, 130, 100); if (fine) cloud(g, 800, 290, 66); }
   swell(water, g, 560, big ? 3 : 6, 40);
+  layer(g, 'body');
   // tail flukes, far end
   trace(navy, g, [900, 620], [960, 520, 985, 400], [900, 420, 840, 310, 870, 270], [960, 265, 1010, 320, 1030, 370], [1060, 290, 1110, 260, 1175, 270], [1185, 370, 1120, 420, 1060, 420], [1075, 470, 1095, 520, 1080, 560], [960, 600]);
   // humpback body, head to the left and lifted out of the water
@@ -105,6 +106,7 @@ function whale(g, rng, big, fine) {
   trace(navy, g, [520, 520], [640, 540, 790, 640, 800, 770], [770, 800, 730, 770], [700, 770, 680, 730], [640, 730, 620, 690], [520, 650, 470, 560, 520, 520]);
   eye(g, 330, 430, 44, -0.15, 0.05);
   line(g, p => { p.moveTo(134, 484); p.quadraticCurveTo(260, 530, 390, 500); });
+  layer(g);
   // spout
   for (const d of [-1, 1]) trace(pale, g, [430, 225], [430 + d * 20, 70, 430 + d * 140, 60, 430 + d * 150, 160], [430 + d * 80, 120, 430 + d * 40, 150, 430, 225]);
   if (!big) for (const [x, y, r] of [[625, 110, 20], [690, 205, 17], [430, 65, 17]]) fill(pale, g, x, y, r);
@@ -121,6 +123,7 @@ function orca(g, rng, big, fine) {
   trace(grey, g, [660, 640], [900, 340], [1010, 470], [1080, 420], [1176, 640]);
   if (!big) { sides(snow, g, 363, 389, 420, 300, 512, 440, 455, 420, 420, 450, 390, 405); sides(snow, g, 828, 430, 900, 340, 975, 428, 930, 415, 900, 445, 865, 410); cloud(g, 180, 130, 90); cloud(g, 1010, 140, 80); }
   swell(water, g, 620, big ? 3 : 6, 30);
+  layer(g, 'body');
   at(g, 600, 375, 1, -0.2, () => {
     // nose to the right
     trace(coal, g, [-290, 0], [-370, 0, -420, -40], [-430, -140, -540, -130], [-540, -40, -470, 20], [-540, 70, -530, 170], [-420, 150, -400, 70], [-350, 80, -270, 60]);
@@ -133,6 +136,7 @@ function orca(g, rng, big, fine) {
     trace(coal, g, [90, 80], [150, 150, 110, 270], [20, 280, -10, 200], [-30, 120, 0, 70]);
     if (!big) trace(grey, g, [-105, -108], [-200, -90, -255, -55], [-190, -45, -130, -55], [-80, -75, -105, -108]);
   });
+  layer(g);
   swell(blue, g, 690, big ? 4 : 7, 54);
   swell(navy, g, 800, big ? 3 : 5, 36);
   if (big) return;
@@ -145,6 +149,7 @@ function shark(g, rng, big, fine) {
   ground(sand, g, 790, 26);
   coral(rose, g, 120, 800, big ? 130 : 110);
   weed(green, g, 1080, 810, 260); if (!big) weed(forest, g, 1140, 830, 180, 28, -1);
+  layer(g, 'body');
   // nose to the left
   const skin = slate;
   trace(skin, g, [850, 400], [960, 330, 990, 200, 1100, 130], [1110, 260, 1070, 360, 1010, 430], [1070, 480, 1080, 560, 1060, 600], [970, 560, 940, 480, 850, 455]);
@@ -159,6 +164,7 @@ function shark(g, rng, big, fine) {
   line(g, p => { p.moveTo(190, 310); p.quadraticCurveTo(240, 288, 292, 312); });
   if (!big) for (const k of [0, 1, 2]) line(g, p => { p.moveTo(400 + k * 40, 380); p.quadraticCurveTo(378 + k * 40, 425, 400 + k * 40, 465); });
   trace(skin, g, [500, 470], [560, 560, 690, 650, 760, 660], [720, 570, 680, 500, 620, 450], [560, 440, 500, 470]);
+  layer(g);
   if (big) return;
   for (const [x, y, d] of [[870, 180, -1], [960, 690, -1], [180, 170, 1]]) minnow(g, x, y, 34, MIX[(spin + Math.round(y / 200)) % 6], d);
   bubbles(g, [[90, 300, 22], [130, 245, 16], [95, 200, 13]]);
@@ -166,7 +172,9 @@ function shark(g, rng, big, fine) {
   if (fine) {
     for (const [x, y] of [[850, 260], [940, 250], [100, 640]]) minnow(g, x, y, 24, MIX[(spin + x) % 6 | 0], x < 500 ? 1 : -1);
     coral(violet, g, 930, 830, 70); rock(grey, g, 560, 850, 80, 60); shell(g, 290, 850, 32, sun); weed(lime, g, 230, 800, 130, 22, -1);
+    layer(g, 'body');
     for (const [x, y] of [[520, 330], [590, 345], [660, 370]]) fill(skin, g, x, y, 17);
+    layer(g);
   }
 }
 function octopus(g, rng, big, fine) {
@@ -180,6 +188,7 @@ function octopus(g, rng, big, fine) {
     [[520, 500], [420, 640], [240, 640], [170, 780]], [[570, 520], [590, 720], [360, 700], [400, 830]],
   ];
   const mirror = a => a.map(([x, y]) => [W - x, y]);
+  layer(g, 'body');
   for (const a of arms) for (const arm of [a, mirror(a)]) {
     tube(skin, g, arm, 112, 34);
     if (!big) for (const t of fine ? [0.45, 0.58, 0.71, 0.84] : [0.55, 0.78]) { const [x, y] = along(arm, t); fill(blush, g, x, y, fine ? 24 - t * 16 : 30 - t * 20); }
@@ -188,6 +197,7 @@ function octopus(g, rng, big, fine) {
   for (const d of [-1, 1]) { eye(g, 600 + d * 85, 330, 68, -d * 0.1, 0.1); fill(blush, g, 600 + d * 160, 430, 42, 28); }
   grin(g, 600, 410, 62, 0.45, Math.PI - 0.45);
   if (!big) for (const [x, y, r] of fine ? [[520, 180, 30], [610, 150, 22], [690, 200, 34], [600, 225, 18], [460, 250, 20], [750, 285, 19]] : [[520, 190, 34], [690, 205, 28]]) fill(blush, g, x, y, r);
+  layer(g);
   shell(g, 600, 855, big ? 60 : 46, sun);
   if (big) return;
   bubbles(g, [[330, 130, 24], [280, 80, 16], [890, 140, 20], [930, 90, 14]]);
@@ -225,6 +235,7 @@ function seaturtle(g, rng, big, fine) {
   depths(g, big);
   ground(sand, g, 800, 24);
   coral(rose, g, 1060, 815, big ? 120 : 100);
+  layer(g, 'body');
   at(g, 565, 420, 1, -0.28, () => {
     const skin = '#a6da78';
     // back flippers, then front, head last
@@ -244,6 +255,7 @@ function seaturtle(g, rng, big, fine) {
     if (!big) for (const d of [-1, 1]) for (const x of [-70, 70]) hex(x, d * 108, 50, amber);
     if (fine) { for (const x of [-138, 0, 138]) hex(x, 0, 32, sun); for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU; line(g, p => { p.moveTo(Math.cos(a) * 230, Math.sin(a) * 165); p.lineTo(Math.cos(a) * 275, Math.sin(a) * 205); }); } }
   });
+  layer(g);
   weed(green, g, 110, 810, 250); weed(forest, g, 180, 830, 170, 26, -1);
   if (big) return;
   bubbles(g, [[1070, 130, 26], [1010, 90, 16], [1100, 210, 14], [80, 90, 18]]);
@@ -258,6 +270,7 @@ function seahorse(g, rng, big, fine) {
   // the weed its tail holds
   trace(green, g, [455, 830], [380, 700, 520, 620, 440, 480], [390, 370, 450, 300, 420, 220], [520, 280, 480, 390, 525, 470], [610, 620, 470, 700, 545, 830]);
   coral(rose, g, 130, 820, big ? 140 : 120); coral(violet, g, 1060, 825, big ? 130 : 100);
+  layer(g, 'body');
   // back fin
   trace(amber, g, [690, 400], [800, 330, 870, 390], [830, 420, 885, 460], [830, 480, 850, 540], [780, 540, 700, 520]);
   if (!big) for (const [x, y] of [[850, 400], [862, 466], [830, 525]]) line(g, p => { p.moveTo(710, 460); p.lineTo(x - 15, y); });
@@ -276,9 +289,14 @@ function seahorse(g, rng, big, fine) {
   eye(g, 580, 205, 48, -0.15, 0.05);
   grin(g, 530, 262, 38, 0.5, 2.3);
   fill(blush, g, 645, 265, 28, 19);
+  layer(g);
   if (big) return;
+  layer(g, 'body');
   for (const [x, y, r] of fine ? [[690, 360, 17], [710, 420, 22], [700, 500, 19], [660, 560, 15], [630, 355, 14]] : [[690, 390, 22], [690, 500, 22]]) fill(amber, g, x, y, r);
+  layer(g);
+  layer(g, 'body');
   for (const t of fine ? [0.3, 0.45, 0.6, 0.75] : [0.4, 0.65]) { const a = along(tail, t - 0.02), b = along(tail, t + 0.02), h = Math.atan2(b[1] - a[1], b[0] - a[0]), [x, y] = along(tail, t), w = 70 - 41 * t; line(g, p => { p.moveTo(x - Math.sin(h) * w, y + Math.cos(h) * w); p.lineTo(x + Math.sin(h) * w, y - Math.cos(h) * w); }); }
+  layer(g);
   bubbles(g, [[240, 250, 22], [200, 180, 15], [240, 120, 11], [960, 180, 20]]);
   minnow(g, 190, 420, 42, teal); minnow(g, 990, 320, 42, lime, -1);
   star(orange, g, 790, 845, 46, 5, 0.5, spin); shell(g, 300, 850, 38, lilac);
@@ -377,6 +395,7 @@ function jellyfish(g, rng, big, fine) {
   const spin = int(rng, 0, 2), skin = [pink, lilac, aqua][spin], trim = [lilac, pink, lilac][spin];
   if (!big) depths(g, big);
   const jelly = (x, y, s, colour, edge, main) => grow(g, x, y, s, main ? 0 : 0.2, () => {
+    if (main) layer(g, 'body');
     for (const [dx, sway] of (main ? [[-190, -1], [190, 1], [-105, 1], [105, -1]] : [[-190, -1], [190, 1]])) tube(edge, g, [[dx, 0], [dx + sway * (main ? 110 : 40), 140], [dx - sway * (main ? 100 : 30), 280], [dx + sway * 30, main ? 440 : 420]], main ? 34 : 76, main ? 22 : 62);
     for (const [dx, sway] of [[-45, -1], [45, 1]]) {
       const arm = [[dx, -10], [dx + sway * 140, 110], [dx - sway * 80, 230], [dx + sway * 50, main ? 370 : 240]];
@@ -390,6 +409,7 @@ function jellyfish(g, rng, big, fine) {
     for (const d of [-1, 1]) { eye(g, d * 75, -105, 50, -d * 0.1, 0.1); fill(blush, g, d * 150, -55, 34, 21); }
     grin(g, 0, -62, 38, 0.45, Math.PI - 0.45);
     if (!big) for (const [dx, dy, r] of fine && main ? [[-140, -175, 26], [-60, -215, 20], [30, -200, 30], [125, -180, 23], [190, -100, 17], [-195, -95, 17]] : [[-100, -190, 30], [70, -200, 34]]) fill(main ? edge : orange, g, dx, dy, r);
+    if (main) layer(g);
   });
   if (big) jelly(600, 340, 1.1, skin, trim, true);
   else { jelly(470, 340, 1.05, skin, trim, true); jelly(985, 250, 0.45, sun, sun, false); if (fine) jelly(140, 560, 0.36, aqua, aqua, false); }
@@ -504,6 +524,7 @@ function mantaray(g, rng, big, fine) {
   ground(sand, g, 805, 24);
   coral(rose, g, 150, 815, big ? 130 : 105); coral(violet, g, 1050, 815, big ? 130 : 105);
   // seen from below: wide wings, two head fins, a thin tail
+  layer(g, 'body');
   at(g, 600, 400, 1, (spin - 1) * 0.1, () => {
     tube(coal, g, [[0, 150], [20, 280], [130, 300], [230, 420]], 46, 16);
     trace(coal, g, [-105, -185], [-260, -175, -390, -60, -560, -130], [-500, 40, -330, 80], [-200, 110, -90, 210], [0, 240, 90, 210], [200, 110, 330, 80], [500, 40, 560, -130], [390, -60, 260, -175, 105, -185]);
@@ -515,6 +536,7 @@ function mantaray(g, rng, big, fine) {
     if (!big) for (const d of [-1, 1]) trace(grey, g, [d * 210, -105], [d * 360, -135, d * 470, -85], [d * 350, -55, d * 210, -105]);
     if (fine) for (const d of [-1, 1]) trace(grey, g, [d * 195, -35], [d * 300, -55, d * 385, -10], [d * 280, 25, d * 195, -35]);
   });
+  layer(g);
   if (big) { star(orange, g, 430, 840, 46); shell(g, 620, 852, 46, blush); return; }
   minnow(g, 170, 130, 40, sun); minnow(g, 270, 95, 28, orange); minnow(g, 960, 130, 40, lime, -1);
   minnow(g, 200, 590, 38, teal); minnow(g, 1000, 600, 38, rose, -1);
@@ -531,6 +553,7 @@ function clownfish(g, rng, big, fine) {
   back.forEach(([x, tx, ty], i) => arm(x, 760, tx, ty, big ? 96 : 68, i % 2 ? 70 : -70));
   // the clownfish, nose to the right
   const skin = orange;
+  layer(g, 'body');
   trace(skin, g, [380, 330], [300, 310, 220, 220], [130, 260, 150, 350], [130, 450, 220, 480], [300, 390, 380, 380]);
   trace(skin, g, [480, 220], [520, 100, 650, 130], [670, 140, 660, 170], [740, 120, 800, 200], [790, 240, 770, 250]);
   const body = [[360, 350], [420, 170, 640, 170], [860, 180, 930, 340], [920, 480, 700, 530], [480, 540, 360, 350]];
@@ -546,6 +569,7 @@ function clownfish(g, rng, big, fine) {
   grin(g, 870, 368, 42, 0.4, 2.2);
   trace(skin, g, [600, 390], [500, 380, 470, 470], [530, 560, 650, 450], [650, 400, 600, 390]);
   if (!big) for (const d of [-40, 0, 40]) line(g, p => { p.moveTo(610, 420); p.quadraticCurveTo(560, 425 + d * 0.5, 510, 465 + d * 0.6); });
+  layer(g);
   // shorter arms in front, then the foot
   const front = big ? [[360, 230, 560], [580, 610, 600], [820, 970, 560]] : [[330, 170, 590], [430, 330, 640], [520, 470, 600], [610, 620, 620], [710, 760, 590], [800, 900, 640], [860, 1030, 580]];
   front.forEach(([x, tx, ty], i) => arm(x, 780, tx, ty, big ? 104 : 72, i % 2 ? -55 : 55));
@@ -563,6 +587,7 @@ function pufferfish(g, rng, big, fine) {
   ground(sand, g, 805, 24);
   weed(green, g, 120, 820, big ? 420 : 380, big ? 50 : 40); weed(forest, g, 1090, 830, big ? 380 : 340, big ? 50 : 40, -1);
   const R = 270, cx = 600, cy = 420;
+  layer(g, 'body');
   // tail and side fins
   trace(orange, g, [820, 380], [920, 300, 990, 320], [960, 420, 1000, 530], [920, 540, 820, 460]);
   // spikes all round
@@ -581,6 +606,7 @@ function pufferfish(g, rng, big, fine) {
   }
   fill(rose, g, cx, 465, 58, 44); fill(deep, g, cx, 465, 28, 20);
   if (!big) for (const [x, y, r] of fine ? [[600, 220, 22], [530, 195, 15], [670, 195, 15], [395, 330, 19], [805, 330, 19], [520, 575, 24], [680, 575, 24], [600, 635, 20], [440, 560, 16], [760, 560, 16]] : [[600, 215, 26], [520, 580, 28], [680, 580, 28]]) fill(orange, g, x, y, r);
+  layer(g);
   if (big) return;
   bubbles(g, [[230, 180, 28], [200, 110, 17], [960, 130, 22], [1010, 80, 13]]);
   minnow(g, 190, 320, 40, teal); minnow(g, 1060, 230, 36, violet, -1);
@@ -596,6 +622,7 @@ function narwhal(g, rng, big, fine) {
   trace(grey, g, [24, 560], [150, 370], [240, 450], [330, 330], [500, 560]);
   trace(grey, g, [820, 560], [1000, 360], [1090, 470], [1176, 420], [1176, 560]);
   swell(water, g, 540, big ? 3 : 6, 30);
+  layer(g, 'body');
   // tail up at the left, head and tusk to the right
   trace(coat, g, [250, 580], [210, 480, 180, 400], [80, 420, 50, 330, 60, 280], [130, 270, 190, 310, 210, 350], [220, 280, 280, 230, 340, 240], [350, 320, 300, 390, 250, 395], [290, 450, 370, 500]);
   trace(coat, g, [240, 560], [340, 440, 500, 360, 650, 350], [830, 340, 900, 450, 890, 540], [870, 690, 620, 730, 450, 690], [330, 660, 260, 620, 240, 560]);
@@ -610,6 +637,7 @@ function narwhal(g, rng, big, fine) {
   fill(blush, g, 750, 548, 32, 20);
   trace(coat, g, [560, 600], [620, 660, 600, 760, 500, 780], [460, 740, 470, 670], [480, 620, 560, 600]);
   if (!big) for (const [x, y, rx] of fine ? [[470, 470, 26], [560, 420, 34], [650, 450, 20], [390, 540, 22], [530, 520, 18], [640, 395, 16]] : [[500, 450, 34], [610, 420, 24]]) fill(navy, g, x, y, rx, rx * 0.72, -0.4);
+  layer(g);
   swell(blue, g, 720, big ? 4 : 7, 44);
   swell(teal, g, 820, big ? 3 : 6, 30);
   if (big) return;
@@ -620,22 +648,22 @@ function narwhal(g, rng, big, fine) {
 }
 
 export const OCEAN = [
-  page('whale', 'Humpback Whale', 'A whale blowing a big splash!', ['animals', 'nature'], sky, whale),
-  page('orca', 'Orca', 'The orca leaps high!', ['animals', 'nature'], sky, orca),
-  page('shark', 'Friendly Shark', 'A shark with a great big grin!', ['animals'], water, shark),
-  page('octopus', 'Octopus', 'Eight wiggly arms!', ['animals'], water, octopus),
+  page('whale', 'Humpback Whale', 'A whale blowing a big splash!', ['animals', 'nature'], sky, whale, { moves: 'swim' }),
+  page('orca', 'Orca', 'The orca leaps high!', ['animals', 'nature'], sky, orca, { moves: 'swim' }),
+  page('shark', 'Friendly Shark', 'A shark with a great big grin!', ['animals'], water, shark, { moves: 'swim' }),
+  page('octopus', 'Octopus', 'Eight wiggly arms!', ['animals'], water, octopus, { moves: 'float' }),
   page('squid', 'Squid', 'Whoosh goes the squid!', ['animals'], night, squid),
-  page('seaturtle', 'Sea Turtle', 'The turtle swims along!', ['animals', 'nature'], water, seaturtle),
-  page('seahorse', 'Seahorse', 'A seahorse holding on with its tail!', ['animals'], water, seahorse),
+  page('seaturtle', 'Sea Turtle', 'The turtle swims along!', ['animals', 'nature'], water, seaturtle, { moves: 'swim' }),
+  page('seahorse', 'Seahorse', 'A seahorse holding on with its tail!', ['animals'], water, seahorse, { moves: 'float' }),
   page('crab', 'Crab', 'Snip snap, says the crab!', ['animals'], sky, crabpage),
   page('hermitcrab', 'Hermit Crab', 'A crab with a house on its back!', ['animals', 'nature'], sky, hermitcrab),
   page('lobster', 'Lobster', 'Look at those big claws!', ['animals'], water, lobster),
-  page('jellyfish', 'Jellyfish', 'The jellyfish floats and sways!', ['animals'], night, jellyfish),
+  page('jellyfish', 'Jellyfish', 'The jellyfish floats and sways!', ['animals'], night, jellyfish, { moves: 'float' }),
   page('starfish', 'Starfish', 'A starfish in a rock pool!', ['animals', 'nature'], sand, starfish),
   page('seal', 'Seal', 'A seal resting on a rock!', ['animals', 'nature'], sky, seal),
   page('walrus', 'Walrus', 'A walrus with long tusks!', ['animals', 'nature'], sky, walrus),
-  page('mantaray', 'Manta Ray', 'The manta ray glides by!', ['animals'], water, mantaray),
-  page('clownfish', 'Clownfish', 'Peekaboo in the anemone!', ['animals'], water, clownfish),
-  page('pufferfish', 'Pufferfish', 'Puff! As round as a ball!', ['animals'], water, pufferfish),
-  page('narwhal', 'Narwhal', 'A narwhal with a twisty tusk!', ['animals', 'nature'], night, narwhal),
+  page('mantaray', 'Manta Ray', 'The manta ray glides by!', ['animals'], water, mantaray, { moves: 'swim' }),
+  page('clownfish', 'Clownfish', 'Peekaboo in the anemone!', ['animals'], water, clownfish, { moves: 'swim' }),
+  page('pufferfish', 'Pufferfish', 'Puff! As round as a ball!', ['animals'], water, pufferfish, { moves: 'float' }),
+  page('narwhal', 'Narwhal', 'A narwhal with a twisty tusk!', ['animals', 'nature'], night, narwhal, { moves: 'swim' }),
 ];

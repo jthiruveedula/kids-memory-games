@@ -172,6 +172,8 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   the paint for its blank squares, holes included, so only the outline cannot be coloured. A has the 8 easy ones, B and C all
   19. Pick a numbered pot and fill the matching spaces; there is a hint, zoom, and arrow keys with Enter. Page ids start
   `pixel-`, and the shelf is `numbers`, also a way in from the start screen. Unfinished work is kept as the list of filled cells.
+- Kaleidoscope paper (`kaleido-<4|6|8|12>-<seed>`): blank paper where `Easel.turns` repeats every mark round the
+  centre; reflect and guide lines are never saved. Its styles are in `kaleido.css`, loaded after `notebook.css`.
 - Styles: `coloring.css`, then `now.css` (this time of year), `share.css`, `studio.css`, `numbers.css` and `notebook.css`, the squared
   school-notebook look, which is loaded last and has no motion.
 - Time of year: `calendar.js` works out the season (flipped in the south, guessed from the time zone) and which festivals are close;
@@ -184,8 +186,14 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Build a car or bike (`build.js`, route `build/car` or `build/bike`, offered on the Cars, Bikes and Vehicles shelves):
   a body, a set of wheels and one extra. `pages-rig.js` draws it, and the choices are letters inside the page's id, so a
   built page is kept like any other. It starts from the child's ride when that is the same sort of vehicle.
+- My Creature as a page (`made-pet<looks>-<a|b>-1`, offered on the start screen): `pages-pet.js` reads the drawing from
+  `js/creature.js` and draws it again as closed outlines. The looks are letters in the page's id, so a painted page keeps
+  its shape when the creature changes. `creatureArt`'s `page` option keeps
+  its pieces from lying across each other. It is on no shelf. With no creature the card shows an egg and leads to My Creature.
 - After Finished on a drawn page whose kind has `wheels` (built vehicles, most bike pages, some car pages), `drive.js` cuts the painted vehicle from the picture and drives it along a
   road, using the wheel layers named in the page's lines. Reduced motion gets a still version.
+- Kinds with `moves` (fly, hop, swim, sway, float): `drive.js` cuts the creature by its `body` layer and moves it in one
+  of five backdrops, also in My Pictures. Calm and reduced motion show it standing.
 - Tiles show a page already coloured (`preview` in `parts.js`). Beside the paper a small coloured picture stays to copy from: B and C
   hold it to see the whole page coloured that way, A taps it and taps again. Blank, puzzle and photo pages have none.
 - Drawn pages come from a seed: `pen.js` (the pen and paper size), `cuttings.js` (shared outlines), `food.js`, `plates.js`. Every shape is
@@ -200,10 +208,21 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - `print.js` prints one sheet, and asks the grown-ups' sum first.
 - Colour by sign (`signs.js`): a switch on drawn pages for bands B, C and Studio. Each part gets a sign, and a key pairs each sign
   with a suggested paint from `exampleColours`, near colours merged (8 for B, 12 for C). Signs are a DOM layer over the canvases, so
-  they are never saved or printed. A part too small for its sign stays unsigned until zoomed. Any colour is fine: nothing is checked.
+  they are never saved or printed. A part too narrow to hold its number has it close beside, with a line to the part
+  (`layout` in `signs.js`). Where parts are too crowded for that, the drawing is left clear and their signs come on a closer
+  look (zoom or Full page). A part that stays white has a tick instead. Any colour is fine: nothing is checked.
 - Photo pages (`photo.js`): a photo becomes a line drawing on the device. `gallery.js` keeps it in the `photoPages` store (database
   version 3) under an id `photo-*`; `catalog.page()` reads it like any page. They have no example and no signs. Little ones need
   the grown-ups' sum to make one, and removing one always does. `sweepPhotos` at start drops pages of players who have gone.
+- Draw your own page (`sketch.js` and `own.js`, route `sketch/draw-<seed>`, the "Draw a page" card on the start screen): a
+  thick pen, then "Colour it" opens the same id as a page that starts on the bucket. The strokes are kept in `photoPages`
+  and the parts are worked out from them at each open, with gaps in an outline closed first (`GAP` in `own.js`: an opening
+  narrower than about 48 of the sheet's 1200 units holds the colour, a much wider one lets it through). Very small or
+  narrow places join the colour next to them. Undo takes away one whole line while drawing and one fill while colouring.
+  The page stays in My Pictures, painted or not, and prints uncoloured with "Lines only". "Draw more lines" is there while
+  nothing is painted, including after undo has taken every mark back. It has no example and no signs. Ages 2-3 do not get it (no card, and the route is refused): a first
+  scribble rarely makes a shape that can hold colour, so a child would meet a feature that seems not to work. Their blank
+  page already lets them draw and colour freely.
 - Keeping a picture (`share.js`): Save downloads a PNG named after the page, never after a player. Where the device can share files,
   Share is there too: a grown-up holds it for three seconds, then taps Send to open the device's share sheet.
 - The start screen is `hello.js`. `studio.js` draws its scene, a page that colours itself in and that a finger can recolour.

@@ -196,7 +196,9 @@ function mouth([x, y], mood) {
   return L('ink', `M${x - 7} ${y - 1}q7 8 14 0`);
 }
 
-export function creatureArt(raw, { mood = 'happy', stage = 1, live = false } = {}) {
+// `page` is for colouring, where nothing may lie across anything else: stalks start behind the body,
+// what grows on top stands clear of stalk eyes, and no cheek sits on a wing.
+export function creatureArt(raw, { mood = 'happy', stage = 1, live = false, page = false } = {}) {
   const c = cleanCreature(raw);
   const feel = MOODS.includes(mood) ? mood : 'happy';
   const body = BODIES[c.body], colour = COLOURS[c.colour], accent = COLOURS[c.accent];
@@ -205,24 +207,28 @@ export function creatureArt(raw, { mood = 'happy', stage = 1, live = false } = {
   const eyes = EYES[c.eyes](body.face, body.top);
   // Stalk eyes take the front of the head, so whatever grows on top moves back.
   const [bx, by] = body.back;
-  const [a, b, t] = stalks ? [[bx - 5, by + 3], [bx + 9, by - 1], [bx, by]] : [body.a, body.b, body.top];
+  const aside = page ? 8 : 0;
+  const [a, b, t] = stalks ? [[bx - 5 - aside, by + 3 + aside / 4], [bx + 9 - aside, by - 1 + aside / 4], [bx - aside, by]] : [body.a, body.b, body.top];
   const open = feel !== 'sleepy' && feel !== 'proud';
   const eyeGroup = `<g class="critter-${open ? 'eyes' : 'lids'}">${eyes.map(e => eye(e, feel, colour)).join('')}</g>`;
   const brows = feel === 'surprised' ? eyes.map(e => brow(e, 4)).join('') : feel === 'curious' ? brow(eyes.at(-1), 3.5) : '';
   const mx = fx + 1, my = fy + [11, 13, 10, 7][c.eyes];
   const cheek = colour === 'pink' || colour === 'red' ? 'sun' : 'pink';
   const lower = `<ellipse class="f-foam" fill-opacity="0.3" cx="${mx}" cy="${my + 1}" rx="10" ry="7"/>`
-    + C(cheek, mx - 13, my - 1, 3.6) + C(cheek, mx + 14, my - 2, 3.6) + mouth([mx, my], feel);
+    + (page && c.wings === 2 && mx - 13 < body.wing[0] + 16 ? '' : C(cheek, mx - 13, my - 1, 3.6) + C(cheek, mx + 14, my - 2, 3.6))
+    + mouth([mx, my], feel);
   // Chin up when proud.
   const tip = feel === 'proud' ? `<g transform="translate(0 -2) rotate(-9 ${fx} ${fy})">` : '<g>';
+  const stems = !stalks ? '' : L('ink', `M${fx - 3} ${fy - 5}Q${fx - 7} ${body.top[1]} ${eyes[0][0]} ${eyes[0][1]}M${fx + 9} ${fy - 3}Q${fx + 16} ${body.top[1] + 6} ${eyes[1][0]} ${eyes[1][1]}`, 8.5)
+      + L(colour, `M${fx - 3} ${fy - 5}Q${fx - 7} ${body.top[1]} ${eyes[0][0]} ${eyes[0][1]}M${fx + 9} ${fy - 3}Q${fx + 16} ${body.top[1] + 6} ${eyes[1][0]} ${eyes[1][1]}`, 3.5);
   const head = stalks
-    ? L('ink', `M${fx - 3} ${fy - 5}Q${fx - 7} ${body.top[1]} ${eyes[0][0]} ${eyes[0][1]}M${fx + 9} ${fy - 3}Q${fx + 16} ${body.top[1] + 6} ${eyes[1][0]} ${eyes[1][1]}`, 8.5)
-      + L(colour, `M${fx - 3} ${fy - 5}Q${fx - 7} ${body.top[1]} ${eyes[0][0]} ${eyes[0][1]}M${fx + 9} ${fy - 3}Q${fx + 16} ${body.top[1] + 6} ${eyes[1][0]} ${eyes[1][1]}`, 3.5)
+    ? (page ? '' : stems)
       + eyeGroup + brows + `${tip}${lower}</g>`
     : `${tip}${eyeGroup}${brows}${lower}</g>`;
   const above = tail(c.tail, body.tail, colour)
     + (c.wings === 1 ? bugWings(body.back, accent) : '')
     + top(c.top, a, b, t, accent, colour)
+    + (page ? stems : '')
     + `<path class="f-${colour}" d="${body.d}"/>`
     + marks(c.pattern, body, accent)
     + `<path class="s-ink" d="${body.d}" fill="none" ${INK}/>`

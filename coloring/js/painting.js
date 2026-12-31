@@ -6,10 +6,12 @@ import { BRUSHES, ERASER, FIRST, MORE, PATTERNS, PATTERN_SAY, SIZES, patternSamp
 import { icon } from './icons.js';
 import { BASE, BOXES, CHIPS, mixPaints, mixWords, paint, wheelHex } from './mix.js';
 import { swapOf } from './draw.js';
+import { kaleidoId } from './catalog.js';
 import { driveCard, drives } from './drive.js';
 import { exampleColours } from './example.js';
 import { artFrom } from './photo.js';
-import { keyFor, MOST, SIGN, signLayer } from './signs.js';
+import { ownArt } from './own.js';
+import { keyFor, MOST, SIGN, signLayer, tick } from './signs.js';
 import { Easel, PRINTED, readingOrder } from './paint.js';
 import { families, isMagic, look, tint, tray as palette } from './palette.js';
 import { download, house, preview, sheet, tileWidth } from './parts.js';
@@ -25,6 +27,17 @@ const CALM = 6000;        // quiet sea before the next choice appears
 const HUES = 10;
 const HOLD = 600;         // a press this long keeps a colour close
 const WHITE = paint('white', '#ffffff');
+const SLICES = { B: [4, 6], C: [4, 6, 8, 12] };   // what kaleidoscope paper can be cut into
+// A little wheel of n spokes.
+const wheelOf = n => `<svg viewBox="-12 -12 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle r="10"/><path d="${Array.from({ length: n }, (_, i) => {
+  const a = (i / n - .25) * 2 * Math.PI;
+  return `M0 0L${(10 * Math.cos(a)).toFixed(2)} ${(10 * Math.sin(a)).toFixed(2)}`;
+}).join('')}"/></svg>`;
+// Faint lines at the edges of the slices, and between them when reflected. Only to look at.
+const guideLines = (n, flip) => Array.from({ length: flip ? 2 * n : n }, (_, i) => {
+  const a = (i / (flip ? 2 * n : n) - .25) * 2 * Math.PI;
+  return `<path d="M600 450L${(600 + 750 * Math.cos(a)).toFixed(1)} ${(450 + 750 * Math.sin(a)).toFixed(1)}"/>`;
+}).join('');
 
 export function painting(app, scope, page) {
   const { prefs, audio, gallery } = app;
@@ -38,6 +51,9 @@ export function painting(app, scope, page) {
   let real = held;          // the last colour that can go in the mixing tray
   const shelves = families(new Date(), { spooky: prefs.spooky });
   let family = shelves.find(f => f.id === app.family) ?? shelves[0];
+  const turns = page.turns ?? 0;          // above 0 on kaleidoscope paper
+  // The youngest start a kaleidoscope with rainbow paint, so the first scribble is already a pattern.
+  if (turns && !big) held = palette({ band, family: family.id, box: boxAt }).magic.find(p => p.hex === 'rainbow') ?? paint('rainbow', 'rainbow');
   let brush = BRUSHES[FIRST[band][0]];
   let ready = false, dirty = false, framedSame = false, talked = 0, last = performance.now(), glowed = 0, sounded = 0, saveTimer = null;
   let ask = null;
@@ -46,7 +62,7 @@ export function painting(app, scope, page) {
   const frameAsk = new FrameAsk(band, performance.now());
 
   // Paper
-  const box = h('div', { class: 'easel', role: 'application', tabindex: '0', 'aria-label': `${page.alt ?? page.title}. Arrow keys move between spaces, Enter colours.` });
+  const box = h('div', { class: 'easel', role: 'application', tabindex: '0', 'aria-label': `${turns ? `Kaleidoscope, ${turns} slices` : page.alt ?? page.title}. Arrow keys move between spaces, Enter colours.` });
   // Where the keys are: a ring over the space, and its name read out.
   const spot = h('span', { class: 'key-spot', 'aria-hidden': 'true', hidden: true });
   const heard = h('p', { class: 'sr-only', role: 'status' });
@@ -70,6 +86,7 @@ export function painting(app, scope, page) {
     view() { lookView(); },
   }, rng);
   easel.stage = prefs.stage;
+  easel.turns = page.turns ?? 1;
   easel.level = app.level ?? 0;
   easel.nib = { A: 56, B: 32 }[band] ?? 0;
   if (big) easel.thick = { brush: SIZES[prefs.widths.brush], rub: SIZES[prefs.widths.rub] };
@@ -85,9 +102,11 @@ export function painting(app, scope, page) {
   const hand = button(scope, { class: 'big hand', 'aria-label': 'Show me how', hidden: !prefs.hand || studio }, () => showMe(), icon('hand'));
   const done = button(scope, { class: 'big done', 'aria-label': 'Finished' }, () => finish(), pic('check'));
   // Never disabled for real: a small finger on a sleeping button should not fall through to nothing.
+  let redraw = null;
   function buttons() {
     back.classList.toggle('asleep', !easel.canUndo); back.setAttribute('aria-disabled', String(!easel.canUndo));
     forth.classList.toggle('asleep', !easel.canRedo); forth.setAttribute('aria-disabled', String(!easel.canRedo));
+    if (redraw) redraw.hidden = !easel.blank;
   }
 
   // Tools
@@ -154,7 +173,7 @@ export function painting(app, scope, page) {
   const shown = new Map();
   // Colour by sign: a switch for older hands. While it is on, the key stands where the paints were.
   let signs = null;
-  const signed = big && !page.blank && !page.activity && !page.photo
+  const signed = big && !page.blank && !page.activity && !page.photo && !page.own
     ? button(scope, { class: 'signs-switch', 'aria-label': 'Colour by sign', 'aria-pressed': 'false' }, () => { audio.tap(); stir(); closeTray(); flipSigns(); }, icon('signs'))
     : null;
   const tab = big ? button(scope, { class: 'family', 'aria-expanded': 'false' }, () => openFamilies()) : null;
@@ -172,6 +191,7 @@ export function painting(app, scope, page) {
         chip.append(h('span', { class: 'sign', 'aria-hidden': 'true' }, String(sign)));
         return chip;
       });
+      if (signs.layer.done) keys.push(h('span', { class: 'key-done', role: 'img', 'aria-label': 'A tick means the part stays white. It is finished.' }, tick(), 'white'));
       return chips.replaceChildren(signed, h('div', { class: 'paints key' }, ...keys));
     }
     tab.replaceChildren(icon(family.icon), h('span', { class: 'now', 'aria-hidden': 'true' }));
@@ -186,7 +206,7 @@ export function painting(app, scope, page) {
       const { key, of, colours: agreed } = keyFor(colours ??= exampleColours(page, original), easel.parts, MOST[band]);
       if (!key.length) return;
       const [width, height] = easel.mapSize;
-      signs = { key, colours: agreed, layer: signLayer(box, { parts: easel.parts, of, width, height, size: SIGN[band] }) };
+      signs = { key, colours: agreed, layer: signLayer(box, { parts: easel.parts, of, width, height, size: SIGN[band], map: easel.map }) };
       signs.layer.fit(easel.view.z);
       const small = easel.examplePicture(agreed, tileWidth());
       if (small && plainPeek) peek.replaceChildren(small);
@@ -268,7 +288,7 @@ export function painting(app, scope, page) {
   }
   function closeTray() {
     if (tray) { tray = null; tools.hidden = false; mixRow.hidden = true; mixer.setAttribute('aria-expanded', 'false'); if (easel.brush === 'eraser') take(big ? brush.id : 'bucket'); }
-    if (strip) { if (over.contains(document.activeElement)) opener?.focus(); strip = null; over.hidden = true; over.replaceChildren(); opener = null; tab?.setAttribute('aria-expanded', 'false'); for (const b of [slot, more, toolButtons.get('eraser'), toolButtons.get('bucket')]) if (b?.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
+    if (strip) { if (over.contains(document.activeElement)) opener?.focus(); strip = null; over.hidden = true; over.replaceChildren(); opener = null; tab?.setAttribute('aria-expanded', 'false'); for (const b of [slot, more, toolButtons.get('eraser'), toolButtons.get('bucket'), slices]) if (b?.hasAttribute('aria-expanded')) b.setAttribute('aria-expanded', 'false'); }
   }
   // Opens a strip from a tool button. Opened by keyboard, it takes the focus with it, and Escape gives it back.
   let opener = null;
@@ -335,6 +355,7 @@ export function painting(app, scope, page) {
       : kind === 'rub' ? [lineSizes('rub')]
       : kind === 'patterns' ? [null, ...PATTERNS].map(id => button(scope, { class: 'big tool', 'aria-label': id ? PATTERN_SAY[id] : 'Plain', 'aria-pressed': String(easel.pattern === id), 'data-pattern': id ?? '' },
         () => { easel.pattern = id; take('bucket'); say(id ? PATTERN_SAY[id] : 'Plain'); }, patternSample(id, paintHex())))
+      : kind === 'slices' ? SLICES[band].map(n => button(scope, { class: 'big tool slice', 'aria-label': `${n} slices`, 'aria-pressed': String(n === turns), 'data-slices': n }, () => recut(n), draw(wheelOf(n), 'ico'), h('span', { 'aria-hidden': 'true' }, String(n))))
       : kind === 'stamps'
         ? Object.keys(STAMPS).map(id => button(scope, { class: 'big tool', 'aria-label': STAMPS[id].name, 'aria-pressed': String(isOn('stamp') && easel.stamp === id) }, () => takeStamp(id), stampFace(id)))
       : kind === 'families'
@@ -359,13 +380,37 @@ export function painting(app, scope, page) {
   const moves = zoom ? [small('left', 'Look left', () => go(v => shift(v, .3, 0))), small('up', 'Look up', () => go(v => shift(v, 0, .3))), small('down', 'Look down', () => go(v => shift(v, 0, -.3))), small('right', 'Look right', () => go(v => shift(v, -.3, 0)))] : [];
   // Every mark twice, either side of a dashed line that is never part of the picture.
   const axis = h('div', { class: 'axis', 'aria-hidden': 'true', hidden: true });
-  const mirror = big ? small('mirror', 'Mirror painting', () => {
+  // On kaleidoscope paper the oldest painters get reflections instead, and the others nothing.
+  const mirror = big && (!turns || band === 'C') ? small('mirror', turns ? 'Reflect' : 'Mirror painting', () => {
+    if (turns) {
+      easel.flip = !easel.flip; lookGuides();
+      mirror.setAttribute('aria-pressed', String(easel.flip));
+      return say(easel.flip ? 'Reflect!' : 'Just turning');
+    }
     easel.mirror = !easel.mirror; axis.hidden = !easel.mirror;
     mirror.setAttribute('aria-pressed', String(easel.mirror));
     say(easel.mirror ? 'Mirror!' : 'One brush');
   }) : null;
   mirror?.setAttribute('aria-pressed', 'false');
   mirror?.classList.add('mirror');
+  // How many slices, and where their edges are.
+  const slices = turns && big ? button(scope, { class: 'small worded slices', 'aria-label': `${turns} slices. Change`, 'aria-expanded': 'false' },
+    (from, event) => openStrip('slices', from, event), draw(wheelOf(turns), 'ico'), h('span', {}, `${turns} slices`)) : null;
+  // Another number on clean paper keeps the same page; a painted one is put by unfinished and a new one begins.
+  function recut(n) {
+    audio.tap(); closeTray();
+    if (n === turns || !ready) return slices.focus({ preventScroll: true });
+    say(`${n} slices!`);
+    app.go(`page/${kaleidoId(n, easel.blank ? parseInt(page.id.split('-')[2], 36) : Math.random() * 1e6)}`);
+  }
+  let guides = null;
+  if (turns && band === 'C') {
+    const holder = document.createElement('div');
+    holder.innerHTML = '<svg class="kaleido-guides" viewBox="0 0 1200 900" aria-hidden="true"></svg>';
+    guides = holder.firstChild;
+  }
+  function lookGuides() { if (guides) guides.innerHTML = guideLines(turns, easel.flip); }
+  lookGuides();
   // The full page: everything steps aside but the picture and what is in hand. The same button, or Escape, brings it back.
   const tuck = small('tuck', 'Full page', () => {
     const on = el.classList.toggle('tucked');
@@ -375,7 +420,7 @@ export function painting(app, scope, page) {
   tuck.classList.add('tuck');
   // A small coloured picture stays beside the paper to copy from. Hold it to see the whole page coloured that way. The youngest tap once to see it and again to go back.
   // Dots and mazes have none: there is nothing to suggest.
-  const peek = page.blank || page.activity || page.photo ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, preview(page));
+  const peek = page.blank || page.activity || page.photo || page.own ? null : h('button', { type: 'button', class: 'small peek', 'aria-label': big ? 'Hold to see it coloured' : 'See it coloured', 'aria-pressed': 'false' }, preview(page));
   const plainPeek = peek?.firstChild;
   let original = null, colours = null;
   let latched = false;      // tapped up, not held: it stays until something else is touched
@@ -418,7 +463,9 @@ export function painting(app, scope, page) {
     scope.on(document, 'visibilitychange', () => { if (document.hidden) unshow(); });
   }
 
-  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[peek, other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, mirror, zoom?.out, zoom?.in, ...moves, inHand, tuck].filter(Boolean));
+  // Back to the pen, for a page of one's own that has no colour on it yet.
+  redraw = page.own && band !== 'A' ? small('crayon', 'Draw more lines', () => app.go(`sketch/${page.id}`)) : null;
+  const under = h('div', { class: 'under', role: 'group', 'aria-label': 'Paper' }, ...[peek, other ? small('swap', other.say, () => app.go(`page/${other.id}`), other.say) : null, slices, redraw, mirror, zoom?.out, zoom?.in, ...moves, inHand, tuck].filter(Boolean));
   function lookView() {
     signs?.layer.fit(easel.view.z);
     if (!zoom) return;
@@ -445,10 +492,11 @@ export function painting(app, scope, page) {
     if (!ready || !(dirty || (resting && thumbOld))) return saving;
     dirty = false;
     saving = saving.then(async () => {
-      if (easel.blank) return gallery.forget(app.who, page.id);
+      // A page the child drew is in My Pictures from the first line, coloured or not.
+      if (easel.blank && !page.own) return gallery.forget(app.who, page.id);
       const work = await easel.save();
       if (resting || !thumb) { thumb = easel.picture(800).toDataURL('image/webp', .8); thumbOld = false; } else { thumbOld = true; rest(); }
-      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.packVersion, ...work, thumb });
+      await gallery.keep(app.who, { pageId: page.id, title: page.title, packVersion: page.own && easel.blank ? 0 : page.packVersion, ...work, thumb });
     }).catch(error => { console.warn('Could not save this picture yet', error); dirty = true; });
     return saving;
   }
@@ -526,8 +574,9 @@ export function painting(app, scope, page) {
   }
   function frameUp(shot, kept) {
     // The whale only comes when the picture is truly on the wall. If it is not, saving it is what matters now.
-    const calm = !studio && kept;
-    if (calm) audio.win();
+    // A kaleidoscope turns by itself instead, and the buttons work at once.
+    const calm = !studio && kept && !turns;
+    if (!studio && kept) audio.win();
     say(kept ? LINES.framed : LINES.unkept);
     const next = h('div', { class: 'after', hidden: calm });
     sheet(scope, el, kept ? 'Your picture is in a frame' : LINES.unkept, (sc, close) => {
@@ -548,7 +597,7 @@ export function painting(app, scope, page) {
       const whale = road ? null : h('div', { class: 'swim' }, pic('whale'));
       sc.after(CALM, () => { whale?.remove(); next.hidden = false; keep.classList.remove('waiting'); say(LINES.calm); });
       return side(whale, next);
-    }, { cls: 'finale', leave: stir });
+    }, { cls: turns ? 'finale kaleido' : 'finale', leave: stir });
   }
 
   // Quiet company while painting
@@ -582,10 +631,10 @@ export function painting(app, scope, page) {
     el, title: page.title,
     async ready() {
       let art;
-      if (page.photo) {
+      if (page.photo || page.own) {
         const kept = await gallery.photo(app.who, page.id);
-        if (!kept) return app.go('pick');
-        art = artFrom(kept.stored);
+        if (!kept) return app.go(page.own ? `sketch/${page.id}` : 'pick');
+        art = page.own ? ownArt(kept.stored) : artFrom(kept.stored);
       } else try { art = await app.catalog.art(page, band); } catch (error) {
         console.warn(error);
         paper.removeAttribute('aria-busy');
@@ -597,9 +646,11 @@ export function painting(app, scope, page) {
       const old = await gallery.started(app.who, page.id);
       original = art;
       await easel.open(art, old && old.packVersion === page.packVersion ? old : null);
-      box.append(axis);
+      box.append(guides ?? axis);
       easel.mode = big ? 'paint' : 'fill'; easel.brush = brush; easel.colour = held.hex;
       if (page.blank) easel.mode = 'paint';
+      // A child's own outlines are there to be filled, so the bucket is in hand first.
+      if (page.own) easel.mode = 'fill';
       paper.removeAttribute('aria-busy');
       ready = true; stir(); lookTools(); buttons();
       whoFirst(app, scope, el);

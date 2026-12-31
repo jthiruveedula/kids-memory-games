@@ -1,6 +1,6 @@
 // Birds, from the garden to the jungle.
 import { int } from '../../js/engine/random.js';
-import { H, INK, TAU, W, dot, glint, line } from './pen.js';
+import { H, INK, TAU, W, dot, glint, layer, line } from './pen.js';
 import { bloom, cloud, egg, fill, flat, form, ground, leaf, page, palm, petal, sides, star, sunny } from './season.js';
 
 const sun = '#ffd646', amber = '#ffb52e', orange = '#ff9a2e', red = '#ee5a50', rose = '#f26088', pink = '#ff94bb', blush = '#ffb3c0';
@@ -88,10 +88,13 @@ function flamingo(g, rng, big, fine) {
     for (const [x, t] of [[90, 250], [160, 190], [240, 270]]) reed(g, x, 830, t, (x - 160) / 3, true);
     lilypad(g, 960, 780 + k / 3, 100, true); lilypad(g, 330, 830, 80, fine);
   }
+  layer(g, 'body');
   // the far leg is folded up, the near one stands in the water
   rod(rose, g, 640, 520, 530, 610, 38, 32); rod(rose, g, 530, 610, 660, 640, 32, 30); foot(rose, g, 672, 650, 56);
   rod(rose, g, 700, 520, 712, 660, 42, 36); rod(rose, g, 712, 660, 706, 820, 36, 32); fill(rose, g, 712, 660, 27);
+  layer(g);
   draw(blue, g, [650, 820], [710, 796, 780, 820], [710, 862, 650, 820]); ripple(g, 720, 868, 90);
+  layer(g, 'body');
   fan([rose, pink, rose], g, 760, 440, 1.25, 2.15, 3, 220, 54);
   draw(pink, g, [500, 420], [520, 300, 780, 290, 870, 420], [860, 530, 700, 580, 600, 540], [520, 520, 490, 470, 500, 420]);
   draw(rose, g, [590, 400], [700, 330, 830, 370, 900, 470], [780, 470, 700, 540, 610, 470]);
@@ -101,6 +104,7 @@ function flamingo(g, rng, big, fine) {
   draw(cream, g, [424, 172], [330, 160, 296, 236], [310, 270, 340, 280], [350, 232, 438, 244]);
   draw(coal, g, [296, 236], [304, 300, 356, 326], [352, 290, 340, 280], [310, 270, 296, 236]);
   eye(g, 482, 182, 28); fill(blush, g, 506, 234, 26, 16);
+  layer(g);
   if (fine) { for (const [x, y] of [[1010, 700], [500, 740], [850, 690]]) ripple(g, x, y, 60); fish(orange, g, 480, 790, 42, -1); fish(amber, g, 870, 860, 30); }
 }
 
@@ -112,6 +116,7 @@ function toucan(g, rng, big, fine) {
   draw(coal, g, [720, 600], [800, 660, 850, 840], [810, 875, 765, 860], [700, 740, 640, 640]);
   tube(brown, g, [30, 690, 380, 640, 800, 700, 1170, 640], 66, 46);
   if (!big) for (const [x, y, t] of [[220, 650, -0.5], [1050, 635, 0.6], [330, 690, 2.6]]) leaf(lime, g, x, y, 120, t);
+  layer(g, 'body');
   draw(coal, g, [480, 350], [500, 250, 700, 240, 740, 380], [790, 520, 770, 640, 680, 660], [560, 690, 470, 600, 470, 490], [470, 430, 460, 390, 480, 350]);
   draw(sun, g, [478, 380], [560, 350, 620, 400, 610, 500], [600, 580, 530, 610, 490, 570], [466, 500, 464, 430, 478, 380]);
   if (!big) draw(red, g, [480, 576], [540, 600, 600, 540], [640, 610, 560, 645], [500, 640, 480, 576]);
@@ -125,6 +130,7 @@ function toucan(g, rng, big, fine) {
   draw(aqua, g, [505, 262], [560, 232, 610, 280], [620, 340, 570, 370], [530, 385, 505, 365], [520, 320, 505, 262]);
   eye(g, 560, 302, 36);
   for (const x of [560, 650]) grip(amber, g, x, 672, 40);
+  layer(g);
   if (!big) for (const [x, y] of [[990, 300 + k * 30], [1070, 390], [930, 180]]) bloom(g, x, y, 56, k2, sun);
   if (fine) { for (const [x, y] of [[300, 120], [820, 130]]) bloom(g, x, y, 46, pink, sun); for (const [x, y] of [[880, 760], [930, 800], [850, 815]]) fill(violet, g, x, y, 30); line(g, p => { p.moveTo(890, 668); p.lineTo(882, 750); }); }
 }
@@ -138,6 +144,7 @@ function macaw(g, rng, big, fine) {
     draw(x % 3 ? green : forest, g, [x - r, y], [x - r * 1.2, y - r * 0.9, x - r * 0.5, y - r * 0.8], [x - r * 0.5, y - r * 1.5, x + r * 0.15, y - r * 1.15], [x + r * 0.8, y - r * 1.4, x + r * 0.65, y - r * 0.7], [x + r * 1.2, y - r * 0.6, x + r, y]);
   }
   if (fine) for (const [x, y, t] of [[150, 850, -0.5], [390, 860, 0.3], [800, 860, -0.2], [1000, 850, 0.6]]) leaf(forest, g, x, y, 110, t);
+  layer(g, 'body');
   // the far wing, up behind
   draw(navy, g, [500, 440], [480, 250, 560, 130, 720, 60], [760, 110, 710, 160], [780, 170, 720, 240], [790, 270, 710, 320], [760, 380, 640, 450]);
   if (!big) draw(blue, g, [530, 430], [520, 300, 580, 220, 660, 180], [700, 300, 610, 430]);
@@ -157,6 +164,7 @@ function macaw(g, rng, big, fine) {
   if (fine) for (const [x, y, t] of [[550, 610, 2.9], [620, 620, 2.85], [690, 590, 2.75]]) petal(navy, g, x, y, 130, 28, t);
   // feet tucked up under the tail
   for (const x of [700, 742]) fill(coal, g, x, 556, 16, 28, -1);
+  layer(g);
   if (fine) for (const [x, y] of [[130, 812], [330, 815], [880, 825], [1060, 800]]) bloom(g, x, y, 30, pink, sun);
 }
 
@@ -167,6 +175,7 @@ function eagle(g, rng, big, fine) {
   peaks(g, 800, fine);
   ground(green, g, 800);
   if (!big) { cloud(g, 1040 - k, 130, 80); for (const [x, y, s] of [[90, 850, 90], [190, 870, 70], [1010, 860, 75], [1105, 845, 95]]) pineTree(g, x, y, s); }
+  layer(g, 'body');
   // spread wings, finger feathers at the tips
   for (const flip of [false, true]) {
     const wing = () => {
@@ -186,6 +195,7 @@ function eagle(g, rng, big, fine) {
   for (const d of [-1, 1]) eye(g, 600 + d * 42, 232, 27);
   draw(sun, g, [566, 262], [600, 244, 634, 262], [640, 320, 600, 352], [610, 316, 588, 312], [560, 300, 566, 262]);
   for (const d of [-1, 1]) line(g, p => { p.moveTo(600 + d * 78, 194); p.quadraticCurveTo(600 + d * 44, 186, 600 + d * 16, 204); });
+  layer(g);
 }
 
 // ---- a swan on a quiet lake ----
@@ -198,6 +208,7 @@ function swan(g, rng, big, fine) {
   const up = (dx) => { // the lifted wing
     fan([snow], g, 760 + dx, 590, -0.1, 1.15, big ? 4 : 6, 290, big ? 60 : 46, -50);
   };
+  layer(g, 'body');
   up(0);
   tube(snow, g, [500, 660, 300, 560, 580, 360, 450, 250], 130, 62);
   draw(snow, g, [420, 620], [480, 540, 700, 530, 850, 590], [930, 590, 1000, 500], [1010, 610, 940, 700], [820, 780, 560, 780, 440, 720], [390, 680, 420, 620]);
@@ -207,6 +218,7 @@ function swan(g, rng, big, fine) {
   draw(orange, g, [372, 214], [300, 240, 262, 316], [300, 330, 392, 290]);
   draw(coal, g, [372, 214], [352, 260, 392, 290], [430, 270, 430, 240], [400, 205, 372, 214]);
   eye(g, 436, 242, 27);
+  layer(g);
   water(aqua, g, 750, 16);
   ripple(g, 420, 800, 90); ripple(g, 860, 815, 110);
   if (!big) { lilypad(g, 190, 810, 110, true); lilypad(g, 660 + k, 840, 75, false); }
@@ -259,6 +271,7 @@ function hummingbird(g, rng, big, fine) {
   if (!big) fan([inner], g, 920, 390, TAU / 12, TAU * 11 / 12, 6, 160, 62);
   fill(sun, g, 920, 390, 76);
   if (fine) for (let i = 0; i < 7; i++) fill(brown, g, 920 + Math.cos(i / 7 * TAU) * 44, 390 + Math.sin(i / 7 * TAU) * 44, 15);
+  layer(g, 'body');
   // the far wing, held high, and a forked tail
   draw(aqua, g, [430, 440], [440, 240, 540, 120, 700, 80], [690, 150, 640, 180], [680, 230, 610, 260], [640, 320, 560, 340], [540, 420, 480, 480]);
   if (fine) for (const [x, y] of [[520, 320], [560, 250]]) petal(teal, g, x, y + 40, 130, 24, 0.55);
@@ -272,6 +285,7 @@ function hummingbird(g, rng, big, fine) {
   draw(red, g, [330, 420], [400, 400, 480, 390], [470, 460, 400, 480], [340, 480, 330, 420]);
   draw(coal, g, [470, 332], [640, 340, 850, 380], [846, 394], [640, 372, 482, 366]);
   eye(g, 420, 340, 34);
+  layer(g);
     for (const [x, y, r, c] of big ? [] : [[140, 790, 70, inner], [640, 810, 60, petals], [300, 830, 46, sun]]) { rod(forest, g, x, 870, x, y, 16); bloom(g, x, y, r, c, sun, 5, k / 3); }
   if (fine) for (const [x, y] of [[500, 800], [760, 835], [1100, 800]]) { tuft(g, x - 40, 870, 70); bloom(g, x, y, 34, pink, sun); }
 }
@@ -421,8 +435,10 @@ function ducklings(g, rng, big, fine) {
   if (!big) for (const [x, y, c] of [[110, 470, rose], [300, 440, violet], [1010, 460, sun], [1120, 440, rose]]) bloom(g, x, y, 34, c, sun);
   water(blue, g, 540, 18);
   if (!big) for (const [x, t, l] of [[75, 330, -20], [135, 260, 20]]) reed(g, x, 650, t, l, true);
+  layer(g, 'body');
   if (big) { duck(g, 420, 690, 250, snow); duck(g, 935, 750, 130, sun); }
   else { duck(g, 330, 660, 190, snow); duck(g, 660, 700, 90, sun); duck(g, 835, 750, 90, sun); duck(g, 1005, 800, 90, sun); }
+  layer(g);
   for (const [x, y, s] of big ? [[420, 760, 180], [930, 815, 90]] : [[330, 725, 160], [660, 740, 75], [835, 790, 75], [990, 842, 70]]) ripple(g, x, y, s);
   if (!big) { lilypad(g, 160, 820, 100, true); lilypad(g, 570, 840, 80, false); }
   if (fine) { lilypad(g, 1040, 600, 75, true); fish(orange, g, 400, 830, 36); fish(amber, g, 790, 850, 28, -1); for (const [x, y] of [[640, 300], [760, 350]]) { for (const d of [-1, 1]) fill(aqua, g, x + d * 45, y - 8, 46, 20, d * 0.25); fill(teal, g, x, y + 8, 14, 46); } for (const x of [230, 430, 850]) tuft(g, x, 545, 60); }
@@ -441,6 +457,7 @@ function ostrich(g, rng, big, fine) {
       for (const [dx, dy, rx] of [[-65, -225, 75], [65, -225, 75], [0, -255, 85]]) fill(green, g, x + dx * s, y + dy * s, rx * s, 38 * s);
     }
   }
+  layer(g, 'body');
   // one leg striding out, one kicked back
   rod(blush, g, 690, 560, 830, 660, 56, 36); rod(blush, g, 830, 660, 960, 640, 36, 30); foot(blush, g, 975, 648, 70, 1);
   rod(blush, g, 620, 560, 570, 700, 60, 40); rod(blush, g, 570, 700, 500, 820, 40, 34); foot(blush, g, 482, 832, 84, -1);
@@ -455,6 +472,7 @@ function ostrich(g, rng, big, fine) {
   line(g, p => { p.moveTo(180, 196); p.quadraticCurveTo(230, 190, 276, 188); });
   eye(g, 330, 158, 32); eye(g, 384, 160, 22);
   for (const t of [-0.45, 0, 0.45]) petal(coal, g, 345 + t * 40, 112, 58, 11, t);
+  layer(g);
   if (!big) for (const [x, y, r] of [[380, 815, 36], [320, 835, 24], [710, 830, 30]]) fill(cream, g, x + k / 3, y, r, r * 0.7);
   if (fine) { for (const x of [120, 280, 820, 1080]) tuft(g, x, 866, 80); for (const [x, y, rx] of [[190, 800, 60], [1000, 790, 70], [640, 865, 50]]) fill(wood, g, x, y, rx, rx * 0.4); }
 }
@@ -486,7 +504,9 @@ function puffin(g, rng, big, fine) {
   draw(wood, g, [24, 700], [300, 660, 640, 700], [720, 720, 700, 800], [760, H - 24], [24, H - 24]);
   if (!big) draw(green, g, [24, 690], [300, 640, 660, 694], [690, 740, 600, 728], [560, 760, 500, 728], [420, 756, 360, 722], [250, 760, 24, 726]);
   if (!big) for (const [x, y, t] of [[200, 790, 40], [420, 800, 30], [600, 780, -30]]) line(g, p => { p.moveTo(x, y); p.quadraticCurveTo(x + t, y + 40, x + t / 2, y + 80); });
+  layer(g, 'body');
   puffinBird(g, big ? 410 : 360, 700, big ? 330 : 280, fine);
+  layer(g);
   if (!big) { draw(wood, g, [660, H - 24], [690, 790, 800 - k / 3, 830], [930, 840, 950, H - 24]); puffinBird(g, 800 - k / 3, 836, 120, false); fish(teal, g, 150, 410, 40, -1); }
   if (fine) {
     for (const [x, c] of [[90, pink], [590, snow], [650, pink]]) bloom(g, x, 700, 34, c, sun);
@@ -509,6 +529,7 @@ function seagull(g, rng, big, fine) {
     flat(coal, g, 960, 250, 90, 18, 4); flat(sun, g, 975, 195, 60, 55, 6); sides(red, g, 956, 200, 1005, 140, 1054, 200);
     cloud(g, 700 + k * 30, 130, 80);
   }
+  layer(g, 'body');
   for (const x of [520, 640]) { rod(orange, g, x, 670, x, 790, 30); foot(orange, g, x - 4, 800, 74, -1); }
   draw(snow, g, [380, 430], [480, 500, 620, 480], [760, 460, 900, 560], [840, 640, 700, 660], [520, 710, 400, 620], [340, 540, 380, 430]);
   draw(grey, g, [500, 510], [650, 450, 780, 520], [860, 560, 980, 580], [820, 640, 640, 630], [500, 610, 500, 510]);
@@ -519,6 +540,7 @@ function seagull(g, rng, big, fine) {
   draw(sun, g, [304, 300], [230, 300, 180, 340], [180, 362], [196, 392, 210, 366], [260, 368, 316, 372]);
   fill(red, g, 236, 358, 16, 12);
   eye(g, 390, 308, 36);
+  layer(g);
   if (!big) { // a crab and shells on the sand
     const x = 230 + k * 30;
     for (const d of [-1, 1]) { for (let i = 0; i < 2; i++) rod(orange, g, x + d * 40, 806 + i * 14, x + d * 92, 818 + i * 26, 14); fill(red, g, x + d * 84, 766, 28, 24); }
@@ -567,9 +589,12 @@ function heron(g, rng, big, fine) {
   water(blue, g, 640, 16);
   for (const [x, t, l] of big ? [[1060, 450, 10]] : [[950, 300, -20], [1030, 480, 0], [1100, 380, 30], [1150, 520, 10], [90, 330, -20], [160, 260, 10]]) reed(g, x, 870, t, l, true);
   for (const [x, lean] of [[520, -10], [620, 30]]) {
+    layer(g, 'body');
     rod(amber, g, x + 40, 560, x + lean, 690, 46, 42); rod(amber, g, x + lean, 690, x + 20, 830, 42, 40); fill(amber, g, x + lean, 690, 27);
+    layer(g);
     draw(blue, g, [x - 40, 830], [x + 20, 808, x + 80, 830], [x + 20, 866, x - 40, 830]); ripple(g, x + 20, 866, 70);
   }
+  layer(g, 'body');
   fan([coal], g, 760, 500, 1.85, 2.35, 3, 200, 38);
   draw(grey, g, [400, 390], [480, 320, 640, 340], [820, 400, 870, 560], [740, 620, 600, 590], [440, 550, 400, 390]);
   draw(navy, g, [520, 390], [680, 360, 800, 470], [850, 540, 900, 640], [740, 590, 620, 540], [520, 490, 520, 390]);
@@ -582,6 +607,7 @@ function heron(g, rng, big, fine) {
   draw(coal, g, [350, 140], [430, 90, 500, 160], [430, 150, 380, 162]);
   draw(amber, g, [346, 160], [240, 190, 130, 240], [250, 224, 354, 206]);
   eye(g, 408, 178, 27);
+  layer(g);
   if (!big) { fish(orange, g, 280 + k, 770, 44, -1); lilypad(g, 860, 800, 90, true); }
   if (fine) { lilypad(g, 340, 690, 70, false); fish(teal, g, 850, 865, 32); for (const [x, y] of [[180, 740], [870, 690], [430, 750]]) ripple(g, x, y, 55); for (const [x, y] of [[150, 140], [290, 90], [630, 110], [700, 260]]) star(sun, g, x, y, 30, 5, 0.5, x); }
 }
@@ -601,6 +627,7 @@ function pigeon(g, rng, big, fine) {
   for (let row = 0; row < (big ? 1 : 2); row++) for (let x = 24 + (row ? 96 : 0) + 192; x < 1150; x += big ? 384 : 192) line(g, p => { p.moveTo(x, 752 + row * 62); p.lineTo(x, 752 + row * 62 + (big ? 124 : 62)); });
   if (!big) line(g, p => { p.moveTo(24, 814); p.lineTo(1176, 814); });
   flat(grey, g, 24, 710, 1152, 42, 10);
+  layer(g, 'body');
   for (const x of [520, 640]) { rod(rose, g, x, 610, x - 6, 690, 34); foot(rose, g, x - 14, 702, 80, -1); }
   fan([coal, navy, coal], g, 780, 540, 1.65, 2.15, 3, 250, 46);
   draw(grey, g, [380, 400], [450, 340, 560, 390], [780, 420, 860, 560], [800, 660, 640, 660], [430, 680, 370, 540], [350, 460, 380, 400]);
@@ -612,6 +639,7 @@ function pigeon(g, rng, big, fine) {
   draw(coal, g, [316, 292], [250, 300, 214, 340], [270, 352, 322, 338]);
   draw(snow, g, [290, 296], [316, 262, 350, 292], [330, 316, 290, 296]);
   eye(g, 390, 278, 36);
+  layer(g);
   if (!big) for (const [x, c] of [[160, red], [990, violet]]) { sides(orange, g, x - 55, 650, x + 55, 650, x + 40, 712, x - 40, 712); for (const d of [-1, 1, 0]) bloom(g, x + d * 50, 612 - (d ? 0 : 34), 36, c, sun); }
   if (fine) { for (const [x, y] of [[270, 706], [330, 700], [780, 708], [840, 702], [720, 700]]) fill(sand, g, x, y, 17, 12); for (const [x, y] of [[560, 130], [650, 190]]) draw(snow, g, [x - 60, y - 14], [x - 26, y - 40, x, y], [x + 26, y - 40, x + 60, y - 14], [x + 24, y - 12, x, y + 22], [x - 24, y - 12, x - 60, y - 14]); }
 }
@@ -620,6 +648,7 @@ function pigeon(g, rng, big, fine) {
 function cockatoo(g, rng, big, fine) {
   const k = int(rng, 0, 2), c = [sun, pink, orange][k];
   if (!big) { for (const [x, y, t, col] of [[75, 650, 0.9, green], [95, 862, 0.35, forest], [1125, 620, -0.85, forest], [1105, 862, -0.35, green]]) leaf(col, g, x, y, 260, t); }
+  layer(g, 'body');
   // tail below the perch
   fan([snow, grey, snow], g, 640, 640, 2.7, 3.15, 3, 220, 48);
   // the crest, raised
@@ -633,8 +662,11 @@ function cockatoo(g, rng, big, fine) {
   draw(coal, g, [370, 300], [260, 300, 250, 410], [252, 470, 300, 500], [300, 440, 380, 440], [420, 370, 370, 300]);
   draw(coal, g, [300, 470], [330, 520, 410, 490], [400, 440, 330, 440]);
   fill(pale, g, 455, 310, 60, 62); eye(g, 455, 310, 40);
+  layer(g);
   tube(wood, g, [130, 790, 450, 750, 760, 800, 1070, 760], 62, 50);
+  layer(g, 'body');
   for (const x of [520, 660]) grip(coal, g, x, 776, 40);
+  layer(g);
   if (!big) { leaf(lime, g, 220, 770, 130, -0.6); leaf(lime, g, 960, 760, 130, 0.7); for (const [x, y] of [[140, 170], [1040, 200 + k * 30], [950, 420]]) bloom(g, x, y, 62, [rose, violet, teal][k], sun, 6); }
   if (fine) { for (const [x, y] of [[260, 120], [180, 360], [890, 120], [1090, 440]]) bloom(g, x, y, 40, pink, sun); for (const [x, y, t] of [[110, 260, -1.2], [1060, 330, 1.1], [960, 130, 2.6]]) leaf(green, g, x, y, 100, t); }
   if (fine) for (const [x, y] of [[180, 690], [1020, 640]]) bloom(g, x, y, 34, sun, orange);
@@ -735,25 +767,25 @@ function kiwi(g, rng, big, fine) {
 
 const nature = ['birds', 'nature'];
 export const BIRDS = [
-  page('flamingo', 'Flamingo', 'A flamingo stands on one leg.', nature, '#d9efff', flamingo),
-  page('toucan', 'Toucan', 'Look at the toucan and its big beak.', nature, '#e3f6d8', toucan),
-  page('macaw', 'Flying Macaw', 'A macaw flies over the trees.', nature, '#d9efff', macaw),
-  page('eagle', 'Eagle', 'An eagle soars above the mountains.', nature, '#c5e9ff', eagle),
-  page('swan', 'Swan', 'A swan glides on the lake.', nature, '#d9efff', swan),
+  page('flamingo', 'Flamingo', 'A flamingo stands on one leg.', nature, '#d9efff', flamingo, { moves: 'sway' }),
+  page('toucan', 'Toucan', 'Look at the toucan and its big beak.', nature, '#e3f6d8', toucan, { moves: 'hop' }),
+  page('macaw', 'Flying Macaw', 'A macaw flies over the trees.', nature, '#d9efff', macaw, { moves: 'fly' }),
+  page('eagle', 'Eagle', 'An eagle soars above the mountains.', nature, '#c5e9ff', eagle, { moves: 'fly' }),
+  page('swan', 'Swan', 'A swan glides on the lake.', nature, '#d9efff', swan, { moves: 'float' }),
   page('pelican', 'Pelican', 'The pelican has a fish for supper.', nature, '#c5e9ff', pelican),
-  page('hummingbird', 'Hummingbird', 'Hum, hum, goes the hummingbird.', nature, '#fdf0d5', hummingbird),
+  page('hummingbird', 'Hummingbird', 'Hum, hum, goes the hummingbird.', nature, '#fdf0d5', hummingbird, { moves: 'fly' }),
   page('kingfisher', 'Kingfisher', 'A kingfisher watches the fish.', nature, '#d9efff', kingfisher),
   page('woodpecker', 'Woodpecker', 'Tap, tap, goes the woodpecker.', nature, '#d9efff', woodpecker),
   page('rooster', 'Rooster', 'Cock a doodle doo!', ['birds'], '#ffe3c4', rooster),
   page('hen', 'Hen and Chicks', 'Cheep cheep, say the chicks.', ['birds'], '#f3d9b0', hen),
-  page('ducklings', 'Duck Family', 'The ducklings follow their mother.', nature, '#d9efff', ducklings),
-  page('ostrich', 'Ostrich', 'Run, ostrich, run!', nature, '#ffe9c2', ostrich),
-  page('puffin', 'Puffin', 'A puffin stands on the cliff.', nature, '#d9efff', puffin),
-  page('seagull', 'Seagull', 'A seagull walks on the beach.', nature, '#c5e9ff', seagull),
+  page('ducklings', 'Duck Family', 'The ducklings follow their mother.', nature, '#d9efff', ducklings, { moves: 'float' }),
+  page('ostrich', 'Ostrich', 'Run, ostrich, run!', nature, '#ffe9c2', ostrich, { moves: 'hop', backdrop: 'desert' }),
+  page('puffin', 'Puffin', 'A puffin stands on the cliff.', nature, '#d9efff', puffin, { moves: 'hop' }),
+  page('seagull', 'Seagull', 'A seagull walks on the beach.', nature, '#c5e9ff', seagull, { moves: 'hop' }),
   page('bluetit', 'Blue Tit', 'A blue tit visits its little house.', nature, '#d9efff', bluetit),
-  page('heron', 'Heron', 'A heron wades under the moon.', nature, '#9a93cf', heron),
-  page('pigeon', 'Pigeon', 'Coo, coo, says the pigeon.', ['birds'], '#d9efff', pigeon),
-  page('cockatoo', 'Cockatoo', 'The cockatoo lifts its crest.', nature, '#e3f6d8', cockatoo),
+  page('heron', 'Heron', 'A heron wades under the moon.', nature, '#9a93cf', heron, { moves: 'sway' }),
+  page('pigeon', 'Pigeon', 'Coo, coo, says the pigeon.', ['birds'], '#d9efff', pigeon, { moves: 'hop' }),
+  page('cockatoo', 'Cockatoo', 'The cockatoo lifts its crest.', nature, '#e3f6d8', cockatoo, { moves: 'sway' }),
   page('barnowl', 'Barn Owl', 'A barn owl sits in the window.', nature, '#e8c99a', barnowl),
   page('lovebirds', 'Lovebirds', 'Two little parrots share a swing.', ['birds'], '#ffe0e8', lovebirds),
   page('kiwibird', 'Kiwi', 'A kiwi looks for worms at night.', nature, '#6f76b5', kiwi),

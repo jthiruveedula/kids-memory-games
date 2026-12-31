@@ -66,9 +66,14 @@ than 300 others. The child's age decides which pages are offered.
 
 - **Shelves**: animals, birds, cars, bikes, vehicles, shapes, food, nature, seasons, festivals, patterns, world wonders, puzzles
   and colour by number. The seasons and festivals on show follow the calendar.
+- **Kaleidoscope paper**: draw once and watch it repeat round the middle.
 - **Build a car or bike**: pick a shape, the wheels and one extra, then colour what you made.
 - **Drive it**: finish a vehicle you built, or one of many car and bike pages, and it drives along a road in the colours
   you gave it.
+- **It wakes up**: finish a creature and your own painting flies, hops, swims or sways.
+- **My Creature to colour**: the friend you made, drawn as a page.
+- **Draw a page** (from age 4): draw your own outlines, then colour them in.
+- **Colour by sign** (from age 4): a number on each part suggests a paint. Any colour is still fine.
 - **Painting tools**: crayon, marker, watercolour, pencil, spray, neon and eraser in three sizes, a fill bucket, patterns,
   stamps, mirror painting, and mixing two colours to make a new one. Every step can be undone, and a press and hold shows
   the page already coloured, for ideas.

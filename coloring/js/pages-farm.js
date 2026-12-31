@@ -1,6 +1,6 @@
 // Pets and farm animals: one large friendly animal to a page.
 import { int } from '../../js/engine/random.js';
-import { TAU, dot, glint, line } from './pen.js';
+import { TAU, dot, glint, layer, line } from './pen.js';
 import { page, fill, flat, sides, form, star, bloom, leaf, ground, cloud, sunny, ladybird } from './season.js';
 
 const sun = '#ffd646', amber = '#ffb52e', orange = '#ff9a2e', ginger = '#f2a65a', red = '#ee5a50';
@@ -73,6 +73,7 @@ function puppy(g, rng, big, fine) {
   sides(red, g, 735, 440, 955, 215, 1175, 440);
   form(coal, g, p => { p.moveTo(890, 760); p.lineTo(890, 570); p.arc(975, 570, 85, Math.PI, 0); p.lineTo(1060, 760); });
   const x = 500;
+  layer(g, 'body');
   limb(ginger, g, [[x + 130, 700], [x + 250, 660], [x + 265, 560]], [70, 58, 36]);
   blob(ginger, g, [[x - 110, 430], [x + 110, 430], [x + 190, 640], [x + 185, 790], [x, 815], [x - 185, 790], [x - 190, 640]]);
   blob(cream, g, [[x, 450], [x + 85, 560], [x, 690], [x - 85, 560]]);
@@ -90,6 +91,7 @@ function puppy(g, rng, big, fine) {
   eyes(g, x, 300, 80, 28);
   blob(rose, g, [[x - 30, 445], [x + 30, 445], [x + 26, 500], [x, 515], [x - 26, 500]]);
   muzzle(g, x, 385, 82);
+  layer(g);
   // ball and bone
   fill(blue, g, 160, 760, 85);
   if (!big) { curve(g, 80, 735, 160, 790, 240, 735); star(sun, g, 160, 722, 30); }
@@ -104,7 +106,9 @@ function puppy(g, rng, big, fine) {
     line(g, p => p.arc(955, 371, 16, 0, TAU));
     flowers(g, rng, [[300, 690], [75, 660], [730, 835], [1120, 790]], 34);
     butterfly(g, 190, 380, 42, orange, sun); butterfly(g, 780, 180, 34, violet, lilac);
+    layer(g, 'body');
     for (const d of [-1, 1]) for (const k of [0, 1, 2]) dot(g, x + d * (38 + k * 18), 412 + (k % 2) * 16, 5);
+    layer(g);
   }
 }
 
@@ -120,6 +124,7 @@ function kitten(g, rng, big, fine) {
   const x = 470;
   blob(violet, g, [[x - 340, 720], [x - 180, 690], [x + 180, 690], [x + 340, 720], [x + 370, 800], [x + 320, 850], [x, 862], [x - 320, 850], [x - 370, 800]]);
   if (!big) curve(g, x - 366, 800, x, 850, x + 366, 800);
+  layer(g, 'body');
   blob(grey, g, [[x - 100, 420], [x + 100, 420], [x + 180, 590], [x + 190, 740], [x, 775], [x - 190, 740], [x - 180, 590]]);
   blob(snow, g, [[x, 440], [x + 75, 540], [x, 660], [x - 75, 540]]);
   for (const d of [-1, 1]) {
@@ -139,6 +144,7 @@ function kitten(g, rng, big, fine) {
   eyes(g, x, 310, 85, 32);
   muzzle(g, x, 385, 58, pink);
   whiskers(g, x, 395, 105, 140);
+  layer(g);
   // ball of wool
   curve(g, 910, 730, 700, 900, 640, 790);
   fill(rose, g, 990, 730, 105);
@@ -151,7 +157,9 @@ function kitten(g, rng, big, fine) {
   }
   if (fine) {
     for (const k of [-1, 1]) curve(g, 990 + k * 45, 640, 990 + k * 5, 730, 990 + k * 45, 822);
+    layer(g, 'body');
     for (const d of [-1, 1]) for (const k of [0, 1]) blob(slate, g, flip(x, d, [[x + 205, 310 + k * 48, 1], [x + 130, 335 + k * 46, 1], [x + 190, 350 + k * 48, 1]]));
+    layer(g);
     for (const [dx, dy] of [[-250, 0], [-130, 40], [130, 40], [250, 0]]) star(sun, g, x + dx, 790 + dy * 0.6, 28);
     flat(orange, g, 1050, 355, 80, 48, 8); leaf(green, g, 1075, 355, 80, -0.4); leaf(green, g, 1100, 355, 90, 0.2); leaf(green, g, 1105, 355, 70, 0.8);
     for (const [hx, hy] of [[560, 90], [700, 240], [130, 420], [230, 520]]) bloom(g, hx, hy, 34, pink, sun, 5, rng() * 2);
@@ -170,6 +178,7 @@ function hamster(g, rng, big, fine) {
   if (!big) for (let k = 0; k < (fine ? 16 : 8); k++) { const a = k / (fine ? 16 : 8) * TAU + 0.2; line(g, p => { p.moveTo(x, y); p.lineTo(x + Math.cos(a) * 295, y + Math.sin(a) * 295); }); }
   // hamster running along the bottom of the wheel
   const hy = 540;
+  layer(g, 'body');
   for (const [a, b, c] of [[-120, -185, -215], [110, 175, 215]]) limb(blush, g, [[x + a, hy + 60], [x + b, hy + 115], [x + c, hy + 100]], [62, 46, 40]);
   blob(amber, g, [[x - 200, hy + 20], [x - 150, hy - 120], [x + 10, hy - 140], [x + 170, hy - 90], [x + 215, hy + 40], [x + 130, hy + 130], [x - 60, hy + 135], [x - 170, hy + 100]]);
   fill(amber, g, x - 205, hy + 30, 34);
@@ -180,6 +189,7 @@ function hamster(g, rng, big, fine) {
   eyes(g, x + 80, hy - 85, 72, 27);
   muzzle(g, x + 80, hy - 24, 48, pink);
   whiskers(g, x + 80, hy - 5, 80, 90);
+  layer(g);
   // food bowl and seeds
   fill(cream, g, 1010, 745, 120, 30);
   if (!big) for (let i = 0; i < 7; i++) fill(i % 2 ? brown : wood, g, 935 + i * 25, 728 - (i % 3) * 14 + int(rng, -4, 4), 24, 17, rng() * 3);
@@ -252,6 +262,7 @@ function goldfish(g, rng, big, fine) {
   for (const [px, k] of [[-230, 1], [235, -1]]) limb(green, g, [[x + px, 690], [x + px - 30 * k, 600], [x + px + 20 * k, 510], [x + px - 10 * k, 420]], [50, 48, 36, 16]);
   // fish
   const y = 490 + int(rng, -20, 20);
+  layer(g, 'body');
   blob(orange, g, [[x + 100, y], [x + 250, y - 140], [x + 215, y], [x + 250, y + 140]]);
   blob(amber, g, [[x - 100, y - 100], [x + 20, y - 185], [x + 90, y - 80]]);
   blob(orange, g, [[x - 215, y], [x - 150, y - 100], [x, y - 120], [x + 100, y - 60], [x + 140, y], [x + 100, y + 60], [x, y + 120], [x - 150, y + 100]]);
@@ -259,16 +270,21 @@ function goldfish(g, rng, big, fine) {
   blob(amber, g, [[x - 30, y + 30], [x + 70, y + 45], [x + 60, y + 115], [x - 10, y + 85]]);
   fill(snow, g, x - 125, y - 28, 46); eye(g, x - 132, y - 26, 27);
   curve(g, x - 214, y + 14, x - 170, y + 52, x - 130, y + 30);
+  layer(g);
   for (const [bx, by, r] of [[-245, 400, 24], [-205, 345, 32], [100, 365, 20]]) fill(snow, g, x + bx, by, r);
   if (!big) {
+    layer(g, 'body');
     for (const [sx, sy] of [[0, -45], [45, -5], [0, 35]]) line(g, p => p.arc(x + sx, y + sy, 30, -1.1, 1.1));
+    layer(g);
     curve(g, x - 270, 280, x - 330, 380, x - 320, 500);
     flat(red, g, 970, 600, 140, 165, 24); flat(cream, g, 965, 565, 150, 50, 16); fill(orange, g, 1040, 690, 36, 24); sides(orange, g, 1070, 690, 1100, 668, 1100, 712);
     fill(teal, g, 190, 775, 130, 34); for (const k of [130, 190, 250]) fill(sand, g, k, 768, 24, 16);
   }
   if (fine) {
     flat(snow, g, 75, 130, 240, 240, 16); flat(sky, g, 100, 155, 190, 190, 8); sunny(g, 195, 250, 50);
+    layer(g, 'body');
     for (const k of [-1, 0, 1]) { curve(g, x + 230, y + k * 50, x + 170, y + k * 25, x + 135, y + k * 12); }
+    layer(g);
     for (const [sx, sy] of [[990, 160], [1090, 300], [960, 420]]) star(sun, g, sx, sy, 48, 5, 0.5, rng());
     for (const [px, py] of [[-150, 230], [160, 250]]) star(rose, g, x + px, y + py - 40, 30);
     for (let i = 0; i < 9; i++) sides(i % 2 ? rose : lilac, g, 60 + i * 125, 815, 105 + i * 125, 790, 150 + i * 125, 815, 105 + i * 125, 840);
@@ -286,6 +302,7 @@ function hutch(g, rng, big, fine) {
   flat(cream, g, 160, 285, 780, 385, 10);
   blob(sun, g, [[165, 668, 1], [170, 600], [260, 625, 1], [300, 575], [380, 620, 1], [700, 610, 1], [800, 570], [850, 620, 1], [935, 590], [938, 668, 1]]);
   const x = 480;
+  layer(g, 'body');
   blob(brown, g, [[x - 40, 480], [x + 180, 450], [x + 320, 540], [x + 310, 650], [x + 100, 675], [x - 120, 660]]);
   fill(snow, g, x + 325, 560, 55);
   blob(brown, g, [[x + 160, 570], [x + 270, 590], [x + 260, 660], [x + 130, 665]]);
@@ -299,6 +316,7 @@ function hutch(g, rng, big, fine) {
   eyes(g, x - 15, 430, 65, 27);
   muzzle(g, x - 15, 488, 46, pink);
   whiskers(g, x - 15, 505, 80, 85);
+  layer(g);
   // the open door, swung to the right
   sides(dark, g, 940, 285, 1120, 320, 1120, 700, 940, 670);
   sides(snow, g, 965, 325, 1095, 350, 1095, 660, 965, 638);
@@ -326,6 +344,7 @@ function pony(g, rng, big, fine) {
   if (!big) { fence(g, 40, 560, 440, 120); fence(g, 700, 1160, 450, 120); }
   ground(grass, g, 740, 20);
   const leg = (pts, c) => { limb(c, g, pts, [100, 62, 56]); const [hx, hy] = pts[2]; sides(coal, g, hx - 34, hy, hx + 30, hy, hx + 40, hy + 52, hx - 46, hy + 52); };
+  layer(g, 'body');
   leg([[500, 560], [470, 670], [480, 750]], brown); leg([[760, 550], [810, 660], [775, 750]], brown);
   limb(dark, g, [[880, 470], [990, 500], [1030, 620], [1000, 730]], [60, 120, 130, 60]);
   blob(wood, g, [[370, 500], [440, 400], [600, 440], [780, 405], [900, 450], [930, 570], [850, 650], [620, 660], [430, 640]]);
@@ -343,14 +362,21 @@ function pony(g, rng, big, fine) {
   curve(g, 235, 245, 270, 225, 305, 245);
   dot(g, 150, 390, 11);
   curve(g, 135, 430, 165, 445, 200, 420);
+  layer(g);
   if (!big) {
     for (const [a, b] of [[80, 850], [700, 860], [1110, 830], [250, 865]]) tuft(g, a, b, 38);
+    layer(g, 'body');
     for (const k of [0, 1]) curve(g, 960 + k * 40, 520, 1040 + k * 30, 620, 990 + k * 30, 690);
+    layer(g);
     fill(red, g, 140, 690, 40); fill(green, g, 165, 645, 25, 14, -0.6); blob(wood, g, [[60, 700, 1], [220, 700, 1], [195, 800], [85, 800]]);
   }
   if (fine) {
+    layer(g, 'body');
     for (const [sx, sy] of [[640, 520], [710, 560], [790, 500], [620, 590], [820, 580]]) fill(cream, g, sx + int(rng, -10, 10), sy, 30, 24, rng());
+    layer(g);
+    layer(g, 'body');
     line(g, p => { p.moveTo(190, 300); p.quadraticCurveTo(240, 340, 215, 420); }); line(g, p => { p.moveTo(205, 340); p.quadraticCurveTo(300, 360, 370, 250); });
+    layer(g);
     flowers(g, rng, [[560, 830], [780, 815], [990, 850], [330, 835], [1120, 720]], 33);
     butterfly(g, 640, 210, 48, violet, lilac); butterfly(g, 900, 330, 36, orange, sun);
   }
@@ -420,6 +446,7 @@ function cow(g, rng, big, fine) {
   ground(grass, g, 700, 20);
   const leg = (a, b, y0, y1, w, c) => { limb(c, g, [[a, y0], [(a + b) / 2, (y0 + y1) / 2], [b, y1]], [w * 1.3, w, w * 0.9]); const wide = Math.max(w * 1.15, 68); flat(coal, g, b - wide / 2, y1 - 5, wide, Math.max(w * 0.7, 46), 12); };
   // mother
+  layer(g, 'body');
   limb(snow, g, [[760, 330], [830, 420], [815, 560]], [46, 40, 36]); blob(coal, g, [[815, 540], [850, 610], [815, 660], [785, 600]]);
   leg(420, 434, 480, 700, 64, grey); leg(680, 674, 480, 700, 64, grey);
   blob(pink, g, [[520, 540], [710, 540], [705, 640], [612, 672], [525, 630]]);
@@ -437,12 +464,15 @@ function cow(g, rng, big, fine) {
   blob(brown, g, [[c + 25, 576], [c + 110, 590], [c + 125, 650], [c + 70, 680], [c + 20, 640]]);
   leg(c - 75, c - 85, 660, 820, 48, snow); leg(c + 55, c + 58, 670, 820, 48, snow);
   cowhead(g, c - 100, 570, 80, snow, brown);
+  layer(g);
   if (!big) for (const [a, b] of [[90, 830], [200, 855], [620, 840], [1130, 850]]) tuft(g, a, b, 36);
   if (fine) {
     flowers(g, rng, [[120, 740], [500, 820], [720, 855], [1000, 860], [200, 640], [80, 560]], 32);
     fence(g, 40, 190, 400, 75);
     butterfly(g, 850, 150, 40, violet, lilac);
+    layer(g, 'body');
     fill(sun, g, 290, 510, 34); flat(red, g, 230, 458, 120, 24, 10);
+    layer(g);
   }
 }
 
@@ -453,6 +483,7 @@ function pig(g, rng, big, fine) {
   if (!big) { fence(g, 40, 380, 390, 105); fence(g, 820, 1160, 390, 105); }
   blob(brown, g, [[60, 720], [200, 620], [420, 645], [800, 630], [1020, 610], [1150, 730], [1060, 840], [820, 820], [600, 865], [330, 830], [130, 845]]);
   const x = 600;
+  layer(g, 'body');
   limb(pink, g, [[x + 240, 645], [x + 345, 678], [x + 428, 648], [x + 450, 585], [x + 405, 532], [x + 340, 538], [x + 312, 588], [x + 338, 628], [x + 385, 622]], [40, 38, 36, 34, 32, 30, 28, 24, 18]);
   blob(pink, g, [[x - 170, 420], [x + 170, 420], [x + 280, 580], [x + 250, 710], [x, 745], [x - 250, 710], [x - 280, 580]]);
   for (const d of [-1, 1]) {
@@ -465,12 +496,15 @@ function pig(g, rng, big, fine) {
   eyes(g, x, 290, 98, 28);
   curve(g, x - 80, 518, x, 570, x + 80, 518);
   for (const d of [-1, 1]) { fill(blush, g, x + d * 160, 420, 35, 26); limb(pink, g, [[x + d * 190, 570], [x + d * 120, 680]], [100, 84]); sides(dark, g, x + d * 70, 690, x + d * 125, 650, x + d * 165, 700, x + d * 110, 730); line(g, p => { p.moveTo(x + d * 118, 690); p.lineTo(x + d * 98, 670); }); }
+  layer(g);
   // the mud comes up over the tummy
   blob(brown, g, [[x - 330, 720], [x - 200, 690], [x - 90, 735], [x + 50, 700], [x + 200, 730], [x + 330, 690], [x + 380, 760], [x, 800], [x - 360, 765]]);
   for (const [a, b, r] of [[130, 600, 42], [1110, 560, 38], [250, 580, 36], [875, 560, 36]]) fill(brown, g, a + int(rng, -15, 15), b, r, r * 0.88);
   if (!big) {
     for (const [a, b] of [[190, 760], [870, 780], [1030, 750]]) { line(g, p => p.ellipse(a, b, 55, 17, 0, 0, TAU)); }
+    layer(g, 'body');
     fill(brown, g, x + 10, 195, 55, 28, -0.15);
+    layer(g);
     tuft(g, 70, 870, 34); tuft(g, 1130, 870, 34);
     cloud(g, 850, 100, 70);
   }
@@ -478,8 +512,12 @@ function pig(g, rng, big, fine) {
     for (const [a, b] of [[300, 780], [470, 830], [700, 835], [930, 770]]) fill(snow, g, a, b, 24);
     flowers(g, rng, [[80, 560], [190, 530], [1120, 560], [1030, 470]], 34);
     butterfly(g, 250, 290, 44, violet, lilac); butterfly(g, 930, 300, 40, orange, sun);
+    layer(g, 'body');
     for (const [a, b] of [[x - 230, 610], [x + 215, 645], [x - 105, 232]]) fill(brown, g, a, b, 40, 32, rng() * 3);
+    layer(g);
+    layer(g, 'body');
     ladybird(g, x + 160, 140, 28);
+    layer(g);
   }
 }
 
@@ -492,6 +530,7 @@ function goat(g, rng, big, fine) {
   blob(slate, g, [[250, 870, 1], [280, 720], [430, 650], [640, 690], [840, 640], [1000, 700], [1060, 870, 1]]);
   if (!big) { curve(g, 430, 660, 470, 760, 420, 850); curve(g, 850, 650, 820, 730, 880, 850); }
   const leg = (pts, c) => { limb(c, g, pts, [76, 44, 38]); const [a, b] = pts[2]; sides(coal, g, a - 24, b, a + 22, b, a + 30, b + 40, a - 32, b + 40); };
+  layer(g, 'body');
   leg([[540, 520], [520, 590], [530, 640]], grey); leg([[800, 510], [850, 580], [820, 640]], grey);
   blob(cream, g, [[860, 420], [920, 320, 1], [960, 350], [910, 460]]);
   blob(cream, g, [[420, 450], [520, 380], [700, 400], [870, 390], [910, 500], [820, 580], [600, 590], [460, 560]]);
@@ -507,13 +546,18 @@ function goat(g, rng, big, fine) {
   curve(g, 310, 255, 355, 230, 400, 255);
   dot(g, 230, 390, 10);
   curve(g, 215, 425, 260, 432, 290, 405);
+  layer(g);
   if (!big) {
+    layer(g, 'body');
     flat(red, g, 385, 405, 110, 34, 14); fill(sun, g, 420, 462, 30);
+    layer(g);
     for (const [a, b] of [[120, 790], [230, 850], [1120, 760]]) tuft(g, a, b, 40);
     for (const k of [0, 1, 2]) curve(g, 370 + k * 45, 120 - k * 12, 375 + k * 45, 140 - k * 10, 365 + k * 45, 160 - k * 10);
   }
   if (fine) {
+    layer(g, 'body');
     for (const [a, b, r] of [[640, 440, 55], [780, 520, 40], [560, 540, 34]]) blob(brown, g, [[a - r, b], [a - r * 0.3, b - r * 0.7], [a + r, b - r * 0.3], [a + r * 0.5, b + r * 0.6], [a - r * 0.4, b + r * 0.5]]);
+    layer(g);
     flowers(g, rng, [[160, 690], [310, 660], [1090, 660], [960, 610], [120, 860], [700, 780]], 34);
     butterfly(g, 760, 200, 46, violet, lilac); butterfly(g, 1010, 320, 36, orange, sun);
   }
@@ -526,6 +570,7 @@ function donkey(g, rng, big, fine) {
   if (!big) { flat(wall, g, 900, 400, 240, 230, 6); sides(red, g, 875, 415, 1020, 290, 1165, 415); flat(blue, g, 985, 510, 74, 120, 30); }
   ground(cream, g, 760, 16);
   const leg = (a, b, c) => { limb(c, g, [[a, 560], [(a + b) / 2, 680], [b, 760]], [90, 54, 50]); flat(coal, g, b - 34, 750, 68, 55, 14); };
+  layer(g, 'body');
   leg(500, 500, slate); leg(820, 830, slate);
   limb(slate, g, [[870, 460], [950, 540], [945, 640]], [34, 24, 20]); blob(coal, g, [[945, 615], [985, 700], [945, 750], [910, 690]]);
   blob(slate, g, [[380, 460], [520, 410], [650, 440], [800, 400], [900, 460], [890, 580], [780, 640], [520, 650], [400, 600]]);
@@ -552,6 +597,7 @@ function donkey(g, rng, big, fine) {
   eyes(g, 300, 325, 62, 27);
   for (const d of [-1, 1]) { fill(coal, g, 300 + d * 46, 465, 15, 22, d * 0.4); curve(g, 300 + d * 34, 285, 300 + d * 68, 268, 300 + d * 98, 292); }
   curve(g, 250, 515, 300, 545, 350, 515);
+  layer(g);
   if (!big) {
     for (const [a, b] of [[80, 850], [640, 865], [1110, 830]]) tuft(g, a, b, 40);
     blob(orange, g, [[130, 640], [200, 620], [330, 690, 1], [190, 700], [130, 680]]); leaf(green, g, 132, 660, 70, -1.9); leaf(green, g, 132, 660, 70, -1.0);
@@ -559,7 +605,9 @@ function donkey(g, rng, big, fine) {
   if (fine) {
     flowers(g, rng, [[200, 830], [330, 855], [730, 820], [1000, 850], [1100, 700]], 32);
     butterfly(g, 680, 200, 48, violet, lilac); butterfly(g, 130, 300, 36, orange, sun);
+    layer(g, 'body');
     for (let i = 0; i < 5; i++) sides(i % 2 ? sun : blue, g, 570 + i * 50, 593 - i * 3, 595 + i * 50, 640 - i * 3, 620 + i * 50, 590 - i * 3);
+    layer(g);
     fill(snow, g, 1020, 372, 26);
   }
 }
@@ -575,6 +623,7 @@ function mouse(g, rng, big, fine) {
   for (const [a, b, r] of [[700, 570, 42], [850, 660, 55], [1030, 640, 38], [1070, 735, 22]]) fill(orange, g, a, b, r, r * 0.9);
   if (!big) for (const [a, b, r] of [[870, 420, 40], [970, 490, 24], [760, 450, 20]]) fill(amber, g, a, b, r, r * 0.65, 0.3);
   const x = 370;
+  layer(g, 'body');
   limb(pink, g, [[x - 100, 720], [x - 270, 750], [x - 300, 640], [x - 220, 600]], [36, 30, 24, 18]);
   for (const d of [-1, 1]) { fill(slate, g, x + d * 190, 215, 125); fill(blush, g, x + d * 190, 215, 80); }
   blob(slate, g, [[x - 80, 440], [x + 80, 440], [x + 170, 600], [x + 160, 750], [x, 785], [x - 160, 750], [x - 170, 600]]);
@@ -590,6 +639,7 @@ function mouse(g, rng, big, fine) {
   sides(sun, g, x - 60, 580, x + 70, 560, x + 55, 660, x - 55, 660);
   fill(orange, g, x + 5, 615, 18);
   for (const d of [-1, 1]) limb(pink, g, [[x + d * 130, 560], [x + d * 66, 620]], [60, 48]);
+  layer(g);
   if (!big) {
     flat(dark, g, 780, 90, 330, 34, 10);
     flat(teal, g, 820, 40, 80, 50, 12); fill(red, g, 990, 62, 34, 30); leaf(green, g, 990, 34, 40, 0.6);
@@ -618,6 +668,7 @@ function sheepdog(g, rng, big, fine) {
   sheep(940, 340, 125, -1);
   if (!big) sheep(650, 360, 100, 1);
   ground(grass, g, 600, 30);
+  layer(g, 'body');
   // the dog lies with head up and front paws out
   limb(coal, g, [[820, 720], [990, 730], [1080, 660], [1070, 570]], [70, 84, 70, 40]);
   fill(snow, g, 1070, 575, 30, 40, -0.2);
@@ -634,15 +685,20 @@ function sheepdog(g, rng, big, fine) {
   eyes(g, x, 332, 95, 28);
   blob(rose, g, [[x - 34, 470], [x + 34, 470], [x + 30, 545], [x, 565], [x - 30, 545]]);
   muzzle(g, x, 415, 84);
+  layer(g);
   if (!big) {
     for (const [a, b] of [[100, 800], [170, 850], [1100, 830], [640, 860]]) tuft(g, a, b, 40);
+    layer(g, 'body');
     flat(red, g, x - 110, 520, 220, 36, 18); fill(sun, g, x, 585, 30);
+    layer(g);
   }
   if (fine) {
     sheep(180, 500, 75, 1);
     flowers(g, rng, [[90, 690], [170, 640], [980, 850], [1110, 760], [560, 845], [1030, 500]], 33);
     butterfly(g, 760, 170, 44, violet, lilac); butterfly(g, 180, 270, 36, orange, sun);
+    layer(g, 'body');
     for (const d of [-1, 1]) for (const k of [0, 1, 2]) dot(g, x + d * (40 + k * 20), 442 + (k % 2) * 16, 5);
+    layer(g);
   }
 }
 
@@ -657,6 +713,7 @@ function alpaca(g, rng, big, fine) {
     p.moveTo(...pt(0));
     for (let i = 0; i < n; i++) p.quadraticCurveTo(...pt((i + 0.5) / n * TAU, 1.22), ...pt((i + 1) / n * TAU));
   });
+  layer(g, 'body');
   for (const a of [560, 640, 790, 870]) { flat(sand, g, a - 30, 640, 60, 170, 22); flat(dark, g, a - 34, 785, 68, 44, 14); }
   wool(905, 540, 55, 65, 8, cream);
   wool(720, 600, 210, 140, 14, cream);
@@ -672,14 +729,23 @@ function alpaca(g, rng, big, fine) {
   wool(540, 195, 88, 55, 9, snow);
   eyes(g, 540, 285, 56, 24);
   muzzle(g, 540, 345, 56);
+  layer(g);
   if (!big) {
+    layer(g, 'body');
     flat(red, g, 478, 455, 150, 40, 18); for (const k of [505, 553, 601]) { line(g, p => { p.moveTo(k, 495); p.lineTo(k, 515); }); fill([sun, blue, violet][(k - 505) / 48], g, k, 535, 22); }
+    layer(g);
     for (const [a, b] of [[120, 780], [300, 850], [1080, 780]]) tuft(g, a, b, 42);
+    layer(g, 'body');
     for (const [a, b] of [[660, 560], [760, 640], [820, 550]]) line(g, p => p.arc(a, b, 34, 0.3, 2.9));
+    layer(g);
   }
   if (fine) {
+    layer(g, 'body');
     for (const [a, c] of [[720, violet], [790, rose], [860, sun]]) flat(c, g, a - 35, 462 + (a - 720) * 0.12, 70, 130, 12);
+    layer(g);
+    layer(g, 'body');
     for (const a of [720, 790, 860]) star(snow, g, a, 528 + (a - 720) * 0.12, 24);
+    layer(g);
     flowers(g, rng, [[90, 690], [230, 720], [380, 800], [1010, 690], [1130, 860], [970, 830]], 34);
     butterfly(g, 330, 180, 44, orange, sun); butterfly(g, 820, 170, 40, violet, lilac);
   }
@@ -726,20 +792,20 @@ function highland(g, rng, big, fine) {
 
 const a = ['animals'], n = ['animals', 'nature'];
 export const FARM = [
-  page('puppy', 'Puppy', 'A puppy by the kennel.', a, sky, puppy),
-  page('kitten', 'Kitten', 'A kitten on a cushion.', a, wall, kitten),
-  page('hamster', 'Hamster', 'Run, little hamster, run!', a, wall, hamster),
+  page('puppy', 'Puppy', 'A puppy by the kennel.', a, sky, puppy, { moves: 'hop' }),
+  page('kitten', 'Kitten', 'A kitten on a cushion.', a, wall, kitten, { moves: 'hop' }),
+  page('hamster', 'Hamster', 'Run, little hamster, run!', a, wall, hamster, { moves: 'hop' }),
   page('guineapig', 'Guinea Pig', 'A guinea pig and a lettuce leaf.', a, sky, guineapig),
-  page('goldfish', 'Goldfish', 'A goldfish swims in its bowl.', a, wall, goldfish),
-  page('hutch', 'Rabbit Hutch', 'A floppy eared rabbit at home.', a, sky, hutch),
-  page('pony', 'Pony', 'A pony in the paddock.', a, sky, pony),
+  page('goldfish', 'Goldfish', 'A goldfish swims in its bowl.', a, wall, goldfish, { moves: 'swim' }),
+  page('hutch', 'Rabbit Hutch', 'A floppy eared rabbit at home.', a, sky, hutch, { moves: 'hop' }),
+  page('pony', 'Pony', 'A pony in the paddock.', a, sky, pony, { moves: 'sway' }),
   page('horse', 'Horse', 'Hello, horse in the stable!', a, sky, horse),
-  page('cow', 'Cow and Calf', 'A cow and her little calf.', n, sky, cow),
-  page('pig', 'Muddy Pig', 'A happy pig in the mud.', n, sky, pig),
-  page('goat', 'Goat', 'A goat up on the rocks.', n, sky, goat),
-  page('donkey', 'Donkey', 'A donkey with a basket of flowers.', a, sky, donkey),
-  page('mouse', 'Mouse', 'A mouse with a big piece of cheese.', a, wall, mouse),
-  page('sheepdog', 'Sheepdog', 'A sheepdog watches the sheep.', n, sky, sheepdog),
-  page('alpaca', 'Alpaca', 'A woolly alpaca in the hills.', n, sky, alpaca),
+  page('cow', 'Cow and Calf', 'A cow and her little calf.', n, sky, cow, { moves: 'sway' }),
+  page('pig', 'Muddy Pig', 'A happy pig in the mud.', n, sky, pig, { moves: 'sway' }),
+  page('goat', 'Goat', 'A goat up on the rocks.', n, sky, goat, { moves: 'hop' }),
+  page('donkey', 'Donkey', 'A donkey with a basket of flowers.', a, sky, donkey, { moves: 'sway' }),
+  page('mouse', 'Mouse', 'A mouse with a big piece of cheese.', a, wall, mouse, { moves: 'hop' }),
+  page('sheepdog', 'Sheepdog', 'A sheepdog watches the sheep.', n, sky, sheepdog, { moves: 'sway' }),
+  page('alpaca', 'Alpaca', 'A woolly alpaca in the hills.', n, sky, alpaca, { moves: 'sway' }),
   page('highland', 'Highland Cow', 'A shaggy cow with long horns.', n, sky, highland),
 ];

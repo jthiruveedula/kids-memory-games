@@ -1,0 +1,36 @@
+/* Drawing a page of one's own: the paper takes all the room, with two buttons beside it. */
+.sketch { height: 100dvh; min-height: 0; overflow: hidden; gap: var(--s-2); padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom)); }
+.sketch-room { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.sketch-room > .paper { width: min(100cqw, 133.333cqh); }
+/* The sheet is as pale as the screen, so it is outlined: there is no doubt where to draw. */
+.sketch .paper { box-shadow: 0 0 0 3px var(--a-navy), 0 6px 0 3px var(--a-navy); }
+.sketch-dock { display: flex; justify-content: center; align-items: center; gap: var(--s-4); }
+.sketch-done { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--big); }
+.sketch .asleep { opacity: .55; }
+.sketch > .note:empty { display: none; }
+
+@media (orientation: landscape) and (max-height: 600px) {
+  .sketch { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto; align-content: stretch; }
+  .sketch > .top { grid-area: 1 / 1 / 2 / -1; }
+  .sketch-room { grid-area: 2 / 1; height: 100%; }
+  .sketch-dock { grid-area: 2 / 2; flex-direction: column; }
+  .sketch > .note { grid-area: 3 / 1 / 4 / -1; }
+}
+
+/* With a fourth door at the foot, a narrow screen hangs them two by two so the words stay whole. */
+@media (max-width: 479px) {
+  .studio .line-up:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); }
+  .studio .line-up:has(> :nth-child(4)) > .pegs { flex-direction: row; justify-content: flex-start; min-height: 52px; padding: var(--s-1) var(--s-2); text-align: left; }
+  .studio .line-up:has(> :nth-child(4)) > .pegs img, .studio .line-up:has(> :nth-child(4)) > .pegs .thumb { width: 36px; height: 27px; }
+}
+/* A middling screen is too narrow for four with the words beside their pictures: the words go under. */
+@media (min-width: 480px) and (max-width: 899px) and (min-height: 501px) {
+  .studio .line-up:has(> :nth-child(4)) { gap: var(--s-2); padding-inline: var(--s-2); }
+  .studio .line-up:has(> :nth-child(4)) > .pegs { flex: 1 1 0; flex-direction: column; justify-content: center; min-width: 0; gap: var(--s-1); padding: var(--s-2) var(--s-1); line-height: 1.15; text-align: center; }
+}
+@media (max-height: 500px) and (min-width: 480px) {
+  .studio .line-up:has(> :nth-child(4)) { gap: var(--s-2); padding-inline: var(--s-2); }
+  .studio .line-up:has(> :nth-child(4)) > .pegs { flex: 1 1 0; min-width: 0; justify-content: center; gap: var(--s-1); padding: var(--s-1); line-height: 1.15; font-size: var(--t-s); }
+  .studio .line-up:has(> :nth-child(4)) > .pegs img, .studio .line-up:has(> :nth-child(4)) > .pegs .thumb { width: 36px; height: 27px; }
+  .studio .line-up:has(> :nth-child(4)) > .pegs img + img { display: none; }
+}
