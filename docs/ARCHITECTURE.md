@@ -151,7 +151,8 @@ last stop nothing opens. The child's ride stands on a road in the scene, beside 
 ages 2 and 3, "All the places" waits behind a "Hold for more" button, and so does changing the player.
 
 `js/views/places.js` leaves out games marked for older children when a younger child is chosen. Ages 2 and 3 get a grid
-of big pictures two across, cars first with Drive Home leading. From 4, each shelf is a land with a skyline strip and a signpost; family
+of big pictures two across, cars first with Drive Home leading. Every age gets a tile for Real World Games, a separate site
+published beside this one and reached by the relative address `../real-world-games/`; it needs a connection. From 4, each shelf is a land with a skyline strip and a signpost; family
 `wild` (Creature friends) comes first until 8, when Puzzles leads and Oona's places come last. The suggested place shows once, on a
 "Go here" card above the grid or the lands. Coming back from a game opened here returns to its tile, and the game's back
 button says so.

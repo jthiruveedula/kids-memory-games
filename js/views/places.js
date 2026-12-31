@@ -88,8 +88,10 @@ export function places(view, scope, app) {
     });
   };
   const play = p => tile({ href: `#/play/${p.id}`, name: p.title, art: draw(p.art(), 'tile-art') });
-  const colouring = tile({ href: 'coloring/', name: 'Colouring',
-    art: h('span', { class: 'pic tile-art' }, h('img', { src: 'images/home/game-colouring.webp', alt: '', width: 560, height: 420, loading: 'lazy', decoding: 'async' })) });
+  const picture = src => h('span', { class: 'pic tile-art' }, h('img', { src, alt: '', width: 560, height: 420, loading: 'lazy', decoding: 'async' }));
+  const colouring = tile({ href: 'coloring/', name: 'Colouring', art: picture('images/home/game-colouring.webp') });
+  // The six driving, sailing and flying games are a site of their own, published beside this one.
+  const realWorld = tile({ href: '../real-world-games/', name: 'Real World Games', art: picture('images/home/game-real-world.webp') });
   const shelf = (id, title, tiles) => tiles.length > 0 && h('section', { class: `shelf shelf-${id}` },
     draw(LAND[id], 'land'), h('h2', { tabindex: '-1' }, title),
     // Where the row of signs does not stay in sight, every land has a way back up to it.
@@ -119,14 +121,14 @@ export function places(view, scope, app) {
   // Older children meet Oona's places last.
   if (puzzles.length) groups.unshift(['puzzles', 'Puzzles', puzzles]);
   const story = () => shelf(...OONA, spots.map(g => spot(g)));
-  const family = groups.map(([id, title, list]) => shelf(id, title, [...list.map(play), ...(id === 'colour' ? [colouring] : [])]));
+  const family = groups.map(([id, title, list]) => shelf(id, title, [...(id === 'cars' ? [realWorld] : []), ...list.map(play), ...(id === 'colour' ? [colouring] : [])]));
   const cars = shown.filter(p => p.family === 'cars').sort((a, b) => (b.id === 'drive') - (a.id === 'drive'));
   // Creature friends come right after Drive Home for the youngest, and first of the lands until eight.
   const wild = shown.filter(p => p.family === 'wild');
   cars.splice(1, 0, ...wild);
   const w = groups[0]?.[0] === 'wild' ? 1 : 0;
   const shelves = small
-    ? h('ul', { class: 'tiles big' }, cars.map(play), [...spots].sort((a, b) => (b.id === next) - (a.id === next)).map(g => spot(g)), shown.filter(p => p.family !== 'cars' && p.family !== 'wild').map(play))
+    ? h('ul', { class: 'tiles big' }, cars.map(play), realWorld, [...spots].sort((a, b) => (b.id === next) - (a.id === next)).map(g => spot(g)), shown.filter(p => p.family !== 'cars' && p.family !== 'wild').map(play))
     : older ? [...family, story()] : [...family.slice(0, w), story(), ...family.slice(w)];
   const signs = groups.map(([id, title, list]) => [id, title, (list.find(game => game.id === SIGN[id]) || list[0]).art()]);
   const oona = !small && [...OONA, spotArt(spots[0].id)];
