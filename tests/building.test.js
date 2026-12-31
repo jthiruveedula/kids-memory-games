@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 // The Building Site game (js/games/site.js).
 import { seeded } from '../js/engine/random.js';
 import { makeSite, verifySite } from '../js/road3d/site-jobs.js';
-import { createSite, playThrough, tierOf, armPoints, CAP, CLEAR, HEAVY_REACH, ORDER, BLOCK } from '../js/road3d/site-sim.js';
+import { createSite, playThrough, tierOf, armPoints, CAP, CLEAR, HEAVY_REACH, ORDER, BLOCK, RING, underRing } from '../js/road3d/site-sim.js';
 import { diggerRig, earthMesh, blockMesh, yardMesh, craneMast, craneJib } from '../js/road3d/site-art.js';
 import { fitView } from '../js/road3d/site-view.js';
 import { orbitCamera } from '../js/road3d/cameras.js';
@@ -174,4 +174,11 @@ test('the camera keeps every wanted point in view', () => {
       assert.ok(Math.abs(clip(0) / clip(3)) <= 0.95 && clip(1) / clip(3) <= 0.95 - 0.23 && clip(1) / clip(3) >= -0.95, `aspect ${aspect}`);
     }
   }
+});
+
+test('the crane takes a block as soon as the drawn ring touches it', () => {
+  const b = { shape: 'drum', t: 0, r: 4 };
+  const at = gap => ({ t: Math.asin((0.55 + gap) / 4), r: 4 });
+  assert.ok(underRing(at(RING - 0.1), b), 'ring overlaps the drum');
+  assert.ok(!underRing(at(RING + 0.25), b), 'ring is clear of the drum');
 });

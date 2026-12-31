@@ -103,3 +103,8 @@
   /* The words come first on a short screen: a long step would push the puffin off it. */
   .trip-view:has(.g-workshop) .bubble .pim { display: none; }
 }
+
+/* Each new round arrives by fading in. */
+.g.g-workshop { animation: ws-arrive 300ms ease-out; }
+@keyframes ws-arrive { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .g.g-workshop { animation: none; } }

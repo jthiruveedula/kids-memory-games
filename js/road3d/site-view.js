@@ -6,7 +6,7 @@ import { orbitCamera } from './cameras.js';
 import { chain, cross, dot, grow, identity, move, norm, rotX, rotY } from './math.js';
 import { COL, PAINT } from './palette.js';
 import * as art from './site-art.js';
-import { BED, BLOCK, CAP, HEAVY_REACH, L, SPOT, apart, armPoints, bucketAngle, flat, teethAt } from './site-sim.js';
+import { BED, BLOCK, CAP, GRID, HEAVY_REACH, L, SIZE, SPOT, apart, armPoints, bucketAngle, flat, nodeAt, teethAt } from './site-sim.js';
 
 // Where the crane stands, well clear of the digging ground.
 export const YARD = [-24, 0, 0];
@@ -31,6 +31,24 @@ export function fitView(points, { yaw, pitch, fov, aspect, head = 0 }) {
   return { target, yaw, pitch, dist: need(seen()), fov };
 }
 
+// The earth as it is drawn: heaped soil gives way round the bucket, so the scoop and its load stay in sight.
+// Only the picture changes. Returns the drawn heights and a key that is empty when nothing gave way.
+export function bucketCut(h, arm) {
+  const { hinge, teeth } = armPoints(arm);
+  const floor = Math.min(hinge[1], teeth[1]) + 0.05, mid = (hinge[0] + teeth[0]) / 2;
+  const x = Math.sin(arm.swing) * mid, z = Math.cos(arm.swing) * mid;
+  let shown = h, key = '';
+  for (let k = 0; k < h.length; k++) {
+    const [px, pz] = nodeAt(k % GRID.n, Math.floor(k / GRID.n));
+    const top = floor + Math.max(0, Math.hypot(px - x, pz - z) - 0.9) * 1.2;
+    if (h[k] <= top + 0.01) continue;
+    if (shown === h) shown = h.slice();
+    shown[k] = top;
+    key += `${k}:${top.toFixed(2)} `;
+  }
+  return { h: shown, key };
+}
+
 export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBack }) {
   const stage = createStage(canvas, scope, { onLost, onBack });
   if (!stage) return null;
@@ -46,7 +64,10 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     ring: mesh(art.reachRing(HEAVY_REACH)), drop: mesh(art.dropRing()), dash: mesh(art.dropDash()),
   };
   const heap = mesh(art.heapMesh()), clod = mesh(art.clodMesh()), fence = mesh(art.ringFence());
-  const blocks = new Map(), ghosts = new Map();
+  const blocks = new Map(), ghosts = new Map(), lit = new Map();
+  // A block taken off-centre slides in under the hook, so it never jumps there.
+  const slip = [0, 0], was = [];
+  let holding = -1;
   stage.setStill([
     mesh(art.yardMesh(side)),
     mesh(new Mesh().put(move(...YARD), m => {
@@ -55,7 +76,7 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     })),
   ], { x: -9, z: 2, half: 24 });
 
-  let earth = null, built = -1, since = 1, time = 0, eye = null, lastKind = 'dig';
+  let earth = null, built = -1, cut = '', since = 1, time = 0, eye = null, lastKind = 'dig';
 
   // Camera: each machine has its own view; it glides between them unless calm is asked for.
   // What the crane view must hold: the mast, every block and pad, and the jib over them.
@@ -64,7 +85,7 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     const at = (t, r, y) => { const [x, z] = flat(t, r); return [cx + x, y, cz + z]; };
     const points = [at(0, 0, 0), at(0, 0, art.CRANE_HIGH + 0.5)];
     for (const b of site.blocks) for (const [t, r] of [b.from, b.to]) {
-      points.push(at(t, r + 0.8, 0), at(t, r - 0.8, 0), at(t + 0.8 / r, r, 0), at(t - 0.8 / r, r, 0), at(t, 5.9, art.CRANE_HIGH + 0.45));
+      points.push(at(t, r + 0.9, 0), at(t, r - 0.9, 0), at(t + 0.9 / r, r, 0), at(t - 0.9 / r, r, 0), at(t, r, art.CRANE_HIGH + 0.45));
     }
     return points;
   }
@@ -76,16 +97,31 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     return points;
   }
 
+  // Where the arm works: its whole reach from the heap round to the truck bed, and the machine's own length all round.
+  function digSpan() {
+    const side = site.puzzle.side, heap = site.puzzle.steps.find(x => x.kind === 'dig')?.heap ?? 0;
+    const from = Math.min(heap, side * Math.PI / 2) - 0.25, to = Math.max(heap, side * Math.PI / 2) + 0.25;
+    const points = [];
+    const at = (a, r, y) => points.push([Math.sin(a) * r, y, Math.cos(a) * r]);
+    for (let k = 0; k <= 8; k++) {
+      const a = from + (to - from) * k / 8;
+      at(a, 5.4, 0);
+      at(a, 4.4, 3.4);
+    }
+    for (let k = 0; k < 12; k++) at(k / 12 * Math.PI * 2, 3, 1);
+    at(heap, 3.8, 4.8);
+    for (const z of [-2.2, 2.8]) points.push([side * (BED.x + 1.1), 2.3, z]);
+    return points;
+  }
+
   function framing(kind, aspect) {
     const head = Math.min(0.2, 44 / (canvas.clientHeight || 300));
     // High enough that the hook sits close to the ground it hangs over.
     if (kind === 'lift') return fitView(craneSpan(), { yaw: Math.PI - 0.3, pitch: 1.13, fov: 0.75, aspect, head });
     // A tall picture looks more along the road, so the whole run fits without shrinking.
     if (kind === 'haul') return fitView(haulSpan(), { yaw: side * (aspect < 1.25 ? 2.45 : 1.9), pitch: aspect < 1.25 ? 0.7 : 0.45, fov: 0.75, aspect, head });
-    const target = [side * 1.9, 0.5, 2.3], yaw = Math.PI + side * 0.72, pitch = 0.55, wide = 10.5, tall = 7;
-    const fov = 0.75, t = 2 * Math.tan(fov / 2);
-    const dist = Math.max(tall / t, wide / (t * aspect));
-    return { target, yaw, pitch, dist, fov };
+    // High and to the side: the bucket, the earth and the truck bed stay in sight, and the cab does not cover them.
+    return fitView(digSpan(), { yaw: Math.PI + side * 0.9, pitch: 0.9, fov: 0.75, aspect, head });
   }
 
   function camera(kind, dt, aspect) {
@@ -147,7 +183,7 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     }
   }
 
-  function craneDraws(draws, blobs) {
+  function craneDraws(draws, blobs, dt) {
     const c = site.crane;
     const [hx, hz] = flat(c.t, c.r);
     const [cx, , cz] = YARD;
@@ -156,23 +192,38 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
     draws.push({ mesh: crane.trolley, model: chain(move(cx + hx, high, cz + hz), rotY(c.t)) });
     const top = c.y + 0.3;
     draws.push({ mesh: crane.cable, model: chain(move(cx + hx, top, cz + hz), grow(1, high - 0.2 - top, 1)) });
-    draws.push({ mesh: crane.hook, model: chain(move(cx + hx, c.y, cz + hz), rotY(c.t)) });
+    draws.push({ mesh: crane.hook, model: chain(move(cx + hx, c.y, cz + hz), rotY(c.t), grow(1.5)) });
     blobs.push({ x: cx + hx, z: cz + hz, w: 0.35, l: 0.35, dark: 0.35 });
     // A ring and a dotted line show what is right under the hook.
-    const floor = site.blocks.reduce((y, b, i) => (i !== c.held && apart(c, b) < 0.9 ? Math.max(y, b.y + BLOCK) : y), 0);
+    // Over a block that can be taken, the ring lies on its top and its edges light up.
+    const near = c.held < 0 ? site.reached() : -1;
+    const floor = site.blocks.reduce((y, b, i) => (i !== c.held && (i === near || apart(c, b) < 0.9) ? Math.max(y, b.y + BLOCK) : y), 0);
     draws.push({ mesh: crane.drop, model: move(cx + hx, floor + 0.04, cz + hz) });
     for (let y = floor + 0.3; y < c.y - (c.held >= 0 ? BLOCK : 0) - 0.2; y += 0.45) draws.push({ mesh: crane.dash, model: move(cx + hx, y, cz + hz) });
     if (site.blocks.some(b => b.heavy)) draws.push({ mesh: crane.ring, model: move(cx, 0, cz) });
-    for (const b of site.blocks) {
-      const [x, z] = flat(b.t, b.r);
+    const fade = calm ? 0 : Math.exp(-dt * 7);
+    slip[0] *= fade;
+    slip[1] *= fade;
+    if (c.held >= 0 && c.held !== holding && !calm && was[c.held]) {
+      const [x, z] = flat(site.blocks[c.held].t, site.blocks[c.held].r);
+      slip[0] = was[c.held][0] - x;
+      slip[1] = was[c.held][1] - z;
+    }
+    holding = c.held;
+    site.blocks.forEach((b, i) => {
+      let [x, z] = flat(b.t, b.r);
+      if (i === c.held) { x += slip[0]; z += slip[1]; }
+      was[i] = [x, z];
       const key = b.shape + (b.heavy ? ':h' : '');
-      draws.push({ mesh: once(blocks, key, () => art.blockMesh(b.shape, b.heavy)), model: chain(move(cx + x, b.y, cz + z), rotY(b.t)) });
-      if (b.y < 0.5) blobs.push({ x: cx + x, z: cz + z, w: 0.6, l: 0.6, h: b.t, dark: 0.35 });
+      const model = chain(move(cx + x, b.y, cz + z), rotY(b.t), grow(SIZE, 1, SIZE));
+      draws.push({ mesh: once(blocks, key, () => art.blockMesh(b.shape, b.heavy)), model });
+      if (i === near) draws.push({ mesh: once(lit, b.shape, () => art.litMesh(b.shape)), model });
+      if (b.y < 0.5) blobs.push({ x: cx + x, z: cz + z, w: 0.72, l: 0.72, h: b.t, dark: 0.35 });
       if (!b.placed) {
         const [px, pz] = flat(b.to[0], b.to[1]);
-        draws.push({ mesh: once(ghosts, b.shape, () => art.ghostMesh(b.shape)), model: chain(move(cx + px, b.level * BLOCK, cz + pz), rotY(b.to[0])) });
+        draws.push({ mesh: once(ghosts, b.shape, () => art.ghostMesh(b.shape)), model: chain(move(cx + px, b.level * BLOCK, cz + pz), rotY(b.to[0]), grow(SIZE, 1, SIZE)) });
       }
-    }
+    });
   }
 
   return {
@@ -183,11 +234,15 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
       time += dt;
       since += dt;
       // The ground is made again only when it has changed, and not more than twelve times a second.
-      if (site.ground !== built && since > 0.08) {
-        if (earth) stage.release(earth);
-        earth = mesh(art.earthMesh(site.h));
-        built = site.ground;
-        since = 0;
+      if (since > 0.08) {
+        const shown = bucketCut(site.h, site.arm);
+        if (site.ground !== built || shown.key !== cut) {
+          if (earth) stage.release(earth);
+          earth = mesh(art.earthMesh(shown.h));
+          built = site.ground;
+          cut = shown.key;
+          since = 0;
+        }
       }
       const kind = site.current()?.kind ?? lastKind;
       lastKind = kind;
@@ -195,7 +250,7 @@ export function createSiteView(canvas, scope, { site, calm, colour, onLost, onBa
       const blobs = [{ x: 0, z: 0, w: 1.5, l: 1.7, dark: 0.45, h: 0 }];
       diggerDraws(draws);
       truckDraws(draws, blobs);
-      if (site.puzzle.steps.some(s => s.kind === 'lift')) craneDraws(draws, blobs);
+      if (site.puzzle.steps.some(s => s.kind === 'lift')) craneDraws(draws, blobs, dt);
       if (site.plan.picked.includes('fence')) draws.push({ mesh: fence });
       const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
       stage.render({ camera: camera(kind === 'plan' ? 'dig' : kind, dt, aspect), draws, blobs });

@@ -51,7 +51,9 @@ export function diggerRig() {
   for (const x of [-0.36, -0.12, 0.12, 0.36]) bucket.box(x, -0.24, len * 0.94, 0.09, 0.06, 0.2, STEEL, 0.9);
 
   const load = new Mesh();
-  load.ball(0, 0, 0, 0.4, 0.27, 0.33, SOIL, 10, 6);
+  load.ball(0, 0, 0, 0.43, 0.3, 0.36, SOIL, 10, 6);
+  // Heaped above the rim, so a full bucket is plainly full.
+  for (const [x, y, z, r] of [[-0.19, -0.27, -0.05, 0.23], [0.18, -0.31, 0.07, 0.25], [0, -0.23, 0.2, 0.2]]) load.ball(x, y, z, r, r * 0.9, r, COL.trunk, 8, 5);
 
   const ram = new Mesh();
   ram.put(rotX(Math.PI / 2), m => m.tube(0, 0, 0, 1, 0.075, 0.075, STEEL, 8, 0.9));
@@ -129,17 +131,17 @@ export function ringFence() {
 export const CRANE_HIGH = 6.4;
 export function craneMast(m = new Mesh()) {
   m.box(0, 0.2, 0, 1.8, 0.4, 1.8, COL.stone);
-  for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) m.box(x, CRANE_HIGH / 2, z, 0.09, CRANE_HIGH, 0.09, YELLOW, 0.6);
+  for (const x of [-0.3, 0.3]) for (const z of [-0.3, 0.3]) m.box(x, CRANE_HIGH / 2, z, 0.14, CRANE_HIGH, 0.14, YELLOW, 0.6);
   for (let y = 0.8; y < CRANE_HIGH; y += 0.8) {
-    for (const s of [-0.3, 0.3]) { m.box(0, y, s, 0.6, 0.06, 0.06, YELLOW); m.box(s, y, 0, 0.06, 0.06, 0.6, YELLOW); }
+    for (const s of [-0.3, 0.3]) { m.box(0, y, s, 0.6, 0.09, 0.09, YELLOW); m.box(s, y, 0, 0.09, 0.09, 0.6, YELLOW); }
   }
   return m;
 }
 export function craneJib() {
   const m = new Mesh(), len = 5.9;
-  for (const x of [-0.22, 0.22]) m.box(x, 0, len / 2 - 0.4, 0.09, 0.09, len + 0.8, YELLOW, 0.6);
-  m.box(0, 0.4, len / 2 - 0.4, 0.09, 0.09, len, YELLOW, 0.6);
-  for (let z = 0; z < len; z += 0.55) m.box(0, 0.19, z, 0.06, 0.45, 0.06, YELLOW);
+  for (const x of [-0.18, 0.18]) m.box(x, 0, len / 2 - 0.4, 0.08, 0.1, len + 0.8, YELLOW, 0.6);
+  m.box(0, 0.4, len / 2 - 0.4, 0.08, 0.08, len, YELLOW, 0.6);
+  for (let z = 0; z < len; z += 0.55) m.box(0, 0.19, z, 0.04, 0.45, 0.04, YELLOW);
   // The counterweight is kept short, small and pale, so it never hides a block or its place.
   m.box(0, 0, -0.75, 0.14, 0.14, 0.8, YELLOW);
   m.box(0, -0.05, -1.15, 0.5, 0.32, 0.45, COL.stone);
@@ -149,7 +151,7 @@ export function craneJib() {
   return m;
 }
 export const trolleyMesh = () => new Mesh().box(0, -0.14, 0, 0.6, 0.18, 0.45, DARK, 0.5);
-export const cableMesh = () => new Mesh().box(0, 0.5, 0, 0.045, 1, 0.045, DARK);
+export const cableMesh = () => new Mesh().box(0, 0.5, 0, 0.08, 1, 0.08, DARK);
 export function hookMesh() {
   const m = new Mesh();
   m.box(0, 0.24, 0, 0.3, 0.22, 0.2, COL.red, 0.6);
@@ -203,6 +205,26 @@ export function ghostMesh(shape) {
   }
   if (shape === 'roof') m.box(0, BLOCK, 0, t, t, d, c, 0, 1);
   for (const x of shape === 'roof' ? [0] : [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) m.box(x, BLOCK / 2, z, t, BLOCK, t, c, 0, 1);
+  return m;
+}
+
+// Lights the edges of the block the hook can take.
+export function litMesh(shape) {
+  const m = new Mesh(), t = 0.11;
+  const w = shape === 'beam' || shape === 'roof' ? 1.42 : 1.07, d = shape === 'beam' ? 0.87 : 1.12;
+  if (shape === 'drum') {
+    for (let k = 0; k < 24; k++) {
+      const a = k / 24 * Math.PI * 2;
+      for (const y of [0.06, BLOCK]) m.box(Math.cos(a) * 0.59, y, Math.sin(a) * 0.59, t * 1.4, t, t * 1.4, COL.amber, 0, 1);
+    }
+    return m;
+  }
+  for (const y of [0.06, BLOCK]) {
+    const roof = shape === 'roof' && y === BLOCK;
+    for (const z of [-d / 2, d / 2]) if (!roof) m.box(0, y, z, w + t, t, t, COL.amber, 0, 1);
+    for (const x of roof ? [0] : [-w / 2, w / 2]) m.box(x, y, 0, t, t, d, COL.amber, 0, 1);
+  }
+  for (const x of shape === 'roof' ? [0] : [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) m.box(x, BLOCK / 2, z, t, BLOCK, t, COL.amber, 0, 1);
   return m;
 }
 

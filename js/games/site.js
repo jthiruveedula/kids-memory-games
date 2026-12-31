@@ -259,7 +259,7 @@ function mount(ctx, puzzle) {
     else if (type === 'atspot') { audio.horn?.(); tell('At the cones. Now tip.'); }
     else if (type === 'far') tell(e.past ? 'A bit far. Back to the cones.' : 'Drive on to the cones.', 5);
     else if (type === 'tipped') { audio.thud?.(); tell('All tipped out!'); }
-    else if (type === 'nothing') tell('Move the hook over a block.', 4);
+    else if (type === 'nothing') tell(e.over ? 'Lower the hook to the block, then take it.' : 'Move the hook over a block.', 4);
     else if (type === 'heavy') tell('Heavy! Keep inside the dotted ring.', 6);
     else if (type === 'high') tell('Lower it more, then put it down.', 4);
     else if (type === 'grab') { audio.creak?.(); tell(`The ${SHAPE_NAME[e.shape]}. Find its shape.`); }

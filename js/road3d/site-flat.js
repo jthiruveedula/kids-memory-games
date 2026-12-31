@@ -70,6 +70,8 @@ function craneMap(s) {
   const tip = spot(c.t, 5.9), hook = spot(c.t, c.r);
   out += circle(0, 0, 0.7, 'f-amber') + line([spot(c.t + Math.PI, 2), tip], 's-amber', 0.28);
   for (const b of [...s.blocks].sort((a, b) => a.y - b.y)) out += blockShape(b.shape, ...spot(b.t, b.r), false, b.heavy);
+  const near = c.held < 0 ? s.reached() : -1;
+  if (near >= 0) out += circle(...spot(s.blocks[near].t, s.blocks[near].r), 1.25, 's-amber', 'fill="none" stroke-width="0.3"');
   out += circle(...hook, 0.3, 'f-foam', 'opacity="0.9"') + circle(...hook, 0.14, 'f-ink');
   return out;
 }
