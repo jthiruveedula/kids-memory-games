@@ -4,7 +4,8 @@
 // counted loads, turning arrows, and at the top one vehicle in the wrong place.
 import { h, draw, button } from '../engine/dom.js';
 import { int, shuffle, one } from '../engine/random.js';
-import { art as frame, wheelArt, sceneArt, at2, point, unpoint } from '../pals.js';
+import { sendOff, lessMotion } from './jam.js';
+import { art as frame, wheelArt, sceneArt, at2, point, unpoint, PALS } from '../pals.js';
 
 const box = (x, y, w, h_, fill, r = 6) => `<rect x="${x}" y="${y}" width="${w}" height="${h_}" rx="${r}" class="${fill} s-ink" stroke-width="3"/>`;
 const shape = (d, fill) => `<path d="${d}" class="${fill} s-ink" stroke-width="3" stroke-linejoin="round"/>`;
@@ -25,7 +26,7 @@ const VEHICLES = [
   ['orange digger', () => box(26, 46, 30, 30, 'f-amber', 5) + pane(32, 51, 18, 15) + box(16, 68, 50, 14, 'f-amber', 4)
     + `<path d="M58 70 74 46 88 66" class="s-ink" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`
     + `<path d="M58 70 74 46 88 66" class="s-amber" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`
-    + shape('M80 64h18v10q-2 12-18 8Z', 'f-stone') + box(8, 80, 66, 18, 'f-ink', 9) + [19, 41, 63].map(x => `<circle cx="${x}" cy="89" r="4" class="f-sand"/>`).join('')],
+    + shape('M80 64h18v10q-2 12-18 8Z', 'f-stone') + box(8, 80, 66, 18, 'f-ink', 9) + [19, 41, 63].map(x => wheelArt(x, 89, 7)).join('')],
   ['pink ice cream van', () => shape('M6 86V54q0-8 8-8h54q7 0 11 7l8 13q9 2 9 9v11Z', 'f-pink') + pane(14, 54, 36, 17)
     + pane(64, 53, 13, 13) + shape('M24 67 32 85 40 67Z', 'f-amber') + `<circle cx="32" cy="63" r="10" class="f-sand s-ink" stroke-width="3"/>`
     + wheel(20) + wheel(76)],
@@ -56,6 +57,8 @@ const car = (it, back) => {
   return `<svg viewBox="${m ? '0 0 100 100' : '0 32 100 68'}" aria-hidden="true" focusable="false">`
     + (back ? `<g transform="translate(100 0) scale(-1 1)">${body}</g>` : body) + (m ? marks[m](it[m]) : '') + '</svg>';
 };
+
+const ROW = 500; // the gap between one row setting off and the next
 
 // ---- rules ----
 const same = (a, b) => a.k === b.k && a.f === b.f && a.l === b.l && a.d === b.d;
@@ -328,6 +331,7 @@ export default {
 
     let layout = '';
     const lay = () => {
+      if (done) return; // the parade has set off: its rows stay as they are
       const { cell, per } = arrange(n, road.clientWidth || 600, road.clientHeight || 300, ratio);
       road.style.setProperty('--cell', `${cell}px`);
       road.style.setProperty('--ratio', ratio);
@@ -429,11 +433,33 @@ export default {
       audio.note(i % 8, 0.25);
       if (!done) { guide(); return; }
       ctx.guide(null);
-      root.classList.add('won');
       ctx.tell('The parade is off! Toot toot!');
       audio.horn();
-      scope.after(350, () => audio.vroom(0.8));
-      scope.after(1300, () => ctx.win(el));
+      leave(el);
+    }
+
+    // One row at a time drives right out of the street, then the whole parade pulls up before two friends.
+    function leave(el) {
+      const rows = [...road.children];
+      const moving = !lessMotion();
+      rows.forEach((row, r) => {
+        const box = row.getBoundingClientRect?.();
+        const off = !box ? 600 : r % 2 ? -(box.right + 40) : innerWidth - box.left + 40;
+        row.style.setProperty('--off', `${Math.round(off)}px`);
+        row.style.setProperty('--wait', `${350 + r * ROW}ms`);
+        if (moving) scope.after(350 + r * ROW, () => audio.vroom(0.6));
+      });
+      root.classList.add('won');
+      const gone = moving ? 750 + rows.length * ROW : 600; // the last row is well away
+      scope.after(gone, () => {
+        const [a, b] = shuffle(ctx.rng, PALS);
+        const three = [...new Set(line.map(it => it.k))].slice(0, 3);
+        const convoy = three.map((k, i) => at2(VEHICLES[k][1](), 200 - three.length * 62 + i * 124 + 4, 98, 1.16)).join('');
+        root.append(draw(sendOff([a, b], convoy), 'finale'));
+        root.classList.add('over'); // the street gives way to the picture
+        audio.horn();
+      });
+      scope.after(gone + 1800, () => ctx.win(el));
     }
   },
 

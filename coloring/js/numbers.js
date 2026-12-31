@@ -253,7 +253,7 @@ export function numbers(app, scope, page) {
         button(sc, { class: 'card' }, go(() => `page/${another()}`), icon('dice', 'thumb'), h('span', { class: 'card-name' }, 'Another one')),
         button(sc, { class: 'card' }, go(() => (kept ? 'gallery' : 'pick')), icon(kept ? 'frame' : 'pages', 'thumb'), h('span', { class: 'card-name' }, kept ? 'My Pictures' : 'More pages')));
       return [h('div', { class: 'framed' }, made), h('div', { class: 'side' }, !kept && h('p', { class: 'unkept' }, LINES.unkept), h('div', { class: 'foot' }, next), keep)];
-    }, { cls: 'finale' });
+    }, { cls: 'finale reveal' });
   }
 
   // Tools

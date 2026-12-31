@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { drives, pose } from '../coloring/js/drive.js';
+import { called, drives, pose, stay } from '../coloring/js/drive.js';
 import { DRAWN_VERSION, drawnId, drawnPage, readId, sketch } from '../coloring/js/draw.js';
 import { BIRDS } from '../coloring/js/pages-birds.js';
 import { WOODS } from '../coloring/js/pages-woods.js';
@@ -53,7 +53,7 @@ test('the body layer balances and never changes what is drawn', () => {
     const open = [];
     let opened = 0;
     for (const e of on.events) {
-      if (e.name) { assert.equal(e.name, 'body', id); open.push(e.depth); opened++; }
+      if (e.name) { assert.ok(e.name === 'body' || e.name === 'part', id); open.push(e.depth); if (e.name === 'body') opened++; }
       else assert.equal(open.pop(), e.depth, `${id} closes at the depth it opened`);
     }
     assert.equal(open.length, 0, `${id} leaves a layer open`);
@@ -68,6 +68,18 @@ test('every move ends at home', () => {
   }
 });
 
+test('a creature seen from the side travels head first and never tips', () => {
+  for (const m of MOVES) for (const faces of [-1, 1]) {
+    let was = pose(m, 0, faces).x;
+    for (let p = 0.02; p <= 1; p += 0.02) {
+      const at = pose(m, p, faces);
+      assert.ok((at.x - was) * faces >= -1e-9, `${m} backs up`);
+      assert.equal(at.turn, 0);
+      was = at.x;
+    }
+  }
+});
+
 test('the big animals wake too, the painted elephant among them', () => {
   for (const kind of ['rhino', 'tiger', 'leopard', 'gorilla', 'orangutan', 'crocodile', 'lions']) assert.ok(drives(drawnId(kind, 7, false)), kind);
   assert.ok(drives('elephant'));
@@ -77,4 +89,26 @@ test('only the pages drawn again start fresh, so other half-done pictures are ke
   const version = id => drawnPage(drawnId(id, 7, false)).packVersion;
   assert.equal(version('pig'), DRAWN_VERSION + 1);
   assert.equal(version('leopard'), DRAWN_VERSION);
+});
+
+test('a call never turns a side-on creature round: it goes on ahead and comes back from behind', () => {
+  for (const faces of [-1, 1]) for (const dx of [-240, -60, 60, 240]) {
+    let was = 0, there = false;
+    for (let p = 0; p <= 1; p += 0.002) {
+      const { x } = called(dx, p, faces), step = (x - was) * faces;
+      // The one jump back is made out of sight, from one side of the card to the other.
+      if (step < -1e-9) assert.ok(Math.abs(was) > 500 && Math.abs(x) > 500, `backs up from ${was} to ${x}`);
+      there ||= Math.abs(x - dx) < 1;
+      was = x;
+    }
+    assert.ok(there, `never reaches ${dx}`);
+    assert.equal(called(dx, 1, faces).x, 0);
+  }
+});
+
+test('a tap on the creature is answered where it stands', () => {
+  for (const m of MOVES) {
+    for (let p = 0; p <= 1; p += 0.05) assert.equal(stay(m, p).x, 0);
+    assert.deepEqual(stay(m, 1), pose(m, 1));
+  }
 });

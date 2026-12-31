@@ -1,6 +1,6 @@
 /* Out You Go!: a car park. One strong colour (red Pip); the other cars are pastel and each carries its own mark. */
-.g-jam { gap: var(--s-2); }
-.g-jam .lot { flex: 1; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; overflow: hidden; }
+.g-jam { gap: var(--s-2); position: relative; }
+.g-jam .lot { flex: 1; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; }
 .g-jam .board {
   --cell: min(calc((100cqw - 12px) / var(--n)), calc((100cqh - 12px) / var(--n)), 180px);
   position: relative; width: calc(var(--n) * var(--cell)); height: calc(var(--n) * var(--cell));
@@ -21,17 +21,26 @@
 .g-jam .car .pic, .g-jam .car svg, .g-jam .spot .pic { display: block; width: 100%; height: 100%; pointer-events: none; }
 .g-jam .car.held { transition: none; z-index: 2; cursor: grabbing; }
 .g-jam .car.gone { pointer-events: none; z-index: 2; }
-.g-jam .out .car.gone { transition: translate 600ms var(--ease-in-out), opacity 300ms 300ms; opacity: 0; }
-.g-jam.slide .car.gone { transition-duration: 600ms; }
-.g-jam .car.away { visibility: hidden; }
+/* Leaving: the whole car drives off the screen, at the pace the distance asks for. */
+.g-jam .car.gone, .g-jam.slide .car.gone { transition: translate var(--go, 900ms) var(--ease-in-out); }
+.g-jam .car.away { display: none; }
+/* A car on its way out may pass the edge of the screen; that must never give the page a scroll. */
+:root:has(.g-jam .car.gone:not(.away)) { overflow: clip; }
 .g-jam .car.picked { background: color-mix(in oklab, var(--k-yellow) 55%, var(--c-paper)); outline: 4px solid var(--c-ink); outline-offset: -4px; }
 .g-jam .car.in-way { outline: 5px dashed var(--k-amber-deep); outline-offset: -3px; background: color-mix(in oklab, var(--k-amber) 35%, var(--c-paper)); }
 .g-jam .car:focus-visible, .g-jam .spot:focus-visible { outline: 4px solid var(--c-focus); outline-offset: -2px; box-shadow: 0 0 0 3px var(--c-focus-halo); }
 
 .g-jam .jam-c0 { fill: color-mix(in oklab, var(--k-blue) 55%, var(--c-paper)); }
-.g-jam .jam-c1 { fill: color-mix(in oklab, var(--k-teal) 55%, var(--c-paper)); }
+.g-jam .jam-c1 { fill: color-mix(in oklab, var(--k-leaf) 55%, var(--c-paper)); }
 .g-jam .jam-c2 { fill: color-mix(in oklab, var(--k-purple) 45%, var(--c-paper)); }
 .g-jam .jam-c3 { fill: color-mix(in oklab, var(--k-yellow) 70%, var(--c-paper)); }
+.g-jam .jam-c4 { fill: color-mix(in oklab, var(--k-berry) 40%, var(--c-paper)); }
+.g-jam .jam-c5 { fill: var(--k-amber); }
+.g-jam .jam-c6 { fill: var(--c-paper); }
+.g-jam .jam-c7 { fill: color-mix(in oklab, var(--c-ink) 38%, var(--c-paper)); }
+.jam-mark { opacity: 0.6; }
+.g-jam .car.gone .jam-tread, .g-jam .car.held .jam-tread, .g-jam .car.rolling .jam-tread { animation: jam-tread 280ms linear infinite; }
+@keyframes jam-tread { to { transform: translateX(-8px); } }
 .jam-slat { opacity: 0.35; }
 .jam-arrow { stroke: var(--c-ink); stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -54,14 +63,15 @@
 .g-jam .tools .btn { min-height: 44px; }
 .g-jam .tools .btn[aria-disabled='true'] { opacity: 0.55; }
 
-.g-jam .party { position: absolute; z-index: 4; left: 10%; right: 10%; bottom: 8%; pointer-events: none; animation: jam-hello 400ms var(--ease-in-out) both; }
-.g-jam .party svg { display: block; width: 100%; height: auto; }
-@keyframes jam-hello { from { opacity: 0; transform: translateY(20%); } }
-
-.g-jam .hint { animation: jam-hint 1000ms var(--ease-in-out); outline: 5px solid var(--k-amber-deep); outline-offset: -2px; }
-.g-jam .show-how { outline: 7px solid var(--k-amber-deep); outline-offset: -2px; }
-.g-jam .faded:not(.try-again) { opacity: 0.55; }
-@keyframes jam-hint { 50% { scale: 1.06; } }
+/* The send-off: the empty car park fades away and the picture takes its place, above the praise card. */
+.g-jam.won .lot > .board, .g-jam.won .tools { opacity: 0; pointer-events: none; transition: opacity 400ms var(--ease-in-out); }
+.g-jam.won .lot > .board { box-shadow: none; }
+.g-jam .party { position: absolute; z-index: 4; display: block; width: auto; height: auto; inset: 0 0 clamp(132px, 30cqh, 210px); pointer-events: none; animation: jam-fade 500ms var(--ease-in-out) both; }
+.g-jam .party svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.g-jam .send-car { animation: jam-arrive 1200ms var(--ease-out) both; }
+.g-jam .send-car .pip-wheel { animation: jam-wheel 600ms linear 2; }
+@keyframes jam-arrive { from { transform: translateX(-900px); } }
+@keyframes jam-wheel { from { transform: rotate(-360deg); } }
 
 @media (orientation: landscape) and (max-height: 520px) {
   .g-jam.slide { flex-direction: row; }
@@ -70,8 +80,15 @@
   .g-jam.slide .tools .btn { width: 6.4em; min-width: 0; padding-inline: var(--s-2); line-height: 1.2; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .g-jam .car, .g-jam.slide .car.gone, .g-jam .out .car.gone { transition: opacity 300ms; }
-  .g-jam .party { animation-name: jam-fade; }
+  .g-jam .car, .g-jam.slide .car.gone, .g-jam .car.gone { transition: opacity 150ms linear; }
+  .g-jam .car.gone { opacity: 0; }
+  .g-jam .party { animation-duration: 150ms; }
+  .g-jam.won .lot > .board, .g-jam.won .tools { transition-duration: 150ms; }
+  .g-jam .send-car, .g-jam .send-car .pip-wheel, .g-jam .car .jam-tread { animation: none !important; }
   .g-jam .hint { animation: none; }
 }
+.calm .g-jam .car.gone { transition: opacity 150ms linear; opacity: 0; }
+.calm .g-jam .party { animation-duration: 150ms; }
+.calm .g-jam.won .lot > .board, .calm .g-jam.won .tools { transition-duration: 150ms; }
+.calm .g-jam .send-car, .calm .g-jam .send-car .pip-wheel, .calm .g-jam .car .jam-tread { animation: none !important; }
 @keyframes jam-fade { from { opacity: 0; } }

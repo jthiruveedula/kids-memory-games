@@ -696,7 +696,7 @@ test('a page starts with the calm and still flags it should have', t => {
 test('nothing moves for ever, a calm page holds still, and asleep is not told by shade alone', () => {
   const css = read('coloring.css').toString();
   assert.doesNotMatch(css, /infinite/);
-  assert.match(css, /\.calm \.swim[^{]*\{ animation: none; \}/);
+  assert.match(css, /\.calm \.swim[^{]*\{ animation: come var\(--d-fast\) linear both; \}/);
   assert.match(css, /prefers-reduced-motion/);
   assert.ok(Number(css.match(/\.big\.asleep \{ opacity: ([\d.]+)/)[1]) >= .55);
   assert.match(css, /\.big\.asleep[^{]*\{ outline: [^;]*dashed/);

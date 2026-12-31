@@ -219,8 +219,21 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 .settings h2, .settings h3 { margin-bottom: var(--s-2); font-size: var(--t-m); }
 .options, .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .options .btn[aria-pressed="true"] { border-color: var(--c-ink); background: var(--c-ink); color: var(--c-paper); }
-.swim { animation: swim 5s var(--ease-in-out) 1; }
-@keyframes swim { from { transform: translateX(-24px); } to { transform: none; } }
+/* The whale swims into its own stretch of sea while the picture goes up, head first, and rests. */
+.bay { position: relative; inline-size: 100%; block-size: 100%; overflow: hidden; border-radius: var(--r-s); }
+.bay > * { position: absolute; }
+.bay > .pic, .finale .foot .bay > .pic { inset: 0; inline-size: 100%; block-size: 100%; }
+.bay > .pic > svg { display: block; inline-size: 100%; block-size: 100%; }
+.bay > .swim { inset-block-end: 2%; inset-inline: 0; display: grid; justify-items: center; block-size: 86%; }
+.bay > .swim > .pic { inline-size: auto; block-size: 100%; aspect-ratio: 1; }
+.bay > .swim > .pic > svg { display: block; inline-size: 100%; block-size: 100%; }
+.swim { animation: swim 2400ms var(--ease-out) 1 both; }
+@keyframes swim { from { transform: translateX(75%); } to { transform: none; } }
+/* What is revealed comes up gently. */
+@keyframes come { from { opacity: 0; } }
+.arrive { animation: come 300ms ease both; }
+.sheet.reveal .framed { animation: come var(--d-slow) ease both; }
+.sheet.reveal .side { animation: come 400ms ease var(--d-slow) both; }
 
 /* Gallery */
 .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); align-items: start; gap: var(--s-5); }
@@ -231,11 +244,13 @@ html.baby .tabs .tab > .pic { width: 64px; height: 64px; }
 
 @media (prefers-reduced-motion: reduce) {
   .big, .card, .chip { transition: opacity var(--d-fast) linear; }
-  .swim, .stage .part.boop, .stage > svg { animation: none; }
+  .stage .part.boop, .stage > svg { animation: none; }
+  .swim, .arrive, .sheet.reveal .framed, .sheet.reveal .side { animation: come var(--d-fast) linear both; }
 }
 
 /* A calm page holds still. Nothing here loops, and these are the few things that move once. */
-.calm .swim, .calm .stage .part.boop, .calm .stage > svg { animation: none; }
+.calm .stage .part.boop, .calm .stage > svg { animation: none; }
+.calm .swim, .calm .arrive, .calm .sheet.reveal .framed, .calm .sheet.reveal .side { animation: come var(--d-fast) linear both; }
 
 /* The youngest get 72px everywhere, like the rest of the games. */
 html.baby .big.parents, html.baby .face { width: var(--tap); height: var(--tap); }

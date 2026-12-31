@@ -263,7 +263,9 @@ function goldfish(g, rng, big, fine) {
   // fish
   const y = 490 + int(rng, -20, 20);
   layer(g, 'body');
+  layer(g, 'part', [x + 110, y, 0.14, 3]);
   blob(orange, g, [[x + 100, y], [x + 250, y - 140], [x + 215, y], [x + 250, y + 140]]);
+  layer(g);
   blob(amber, g, [[x - 100, y - 100], [x + 20, y - 185], [x + 90, y - 80]]);
   blob(orange, g, [[x - 215, y], [x - 150, y - 100], [x, y - 120], [x + 100, y - 60], [x + 140, y], [x + 100, y + 60], [x, y + 120], [x - 150, y + 100]]);
   curve(g, x - 55, y - 108, x + 5, y, x - 55, y + 108);
