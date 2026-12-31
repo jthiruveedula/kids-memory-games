@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aim, clearSpot, compose, PRAISE } from '../js/trip.js';
+import { aim, clearSpot, compose, PRAISE, tuck } from '../js/trip.js';
 import { MOTIFS } from '../js/engine/audio.js';
 import { GAMES, PLAYS } from '../js/games/index.js';
 
@@ -65,4 +65,13 @@ test('the cheer takes a clear corner, and says so when a full board has none', (
   assert.equal(open.cost, 0);
   assert.ok(open.x >= 140 || open.y + size.h <= 300);
   assert.ok(clearSpot(room, size, [{ x: 0, y: 0, ...room, weight: 1 }]).cost > 0);
+});
+
+test('a cheering friend beside the praise stays on the screen', () => {
+  assert.deepEqual(tuck(100, 104, 375), { size: 104, y: 100 });
+  for (const top of [250, 290, 330, 360]) {
+    const { size, y } = tuck(top, 104, 375);
+    assert.ok(size >= 60 && size <= 104);
+    assert.ok(y <= top && y + size * 1.04 + 6 <= 375.001, `top ${top}`);
+  }
 });

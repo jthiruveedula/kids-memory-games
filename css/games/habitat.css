@@ -40,6 +40,10 @@
 /* The scenery keeps its horizon high, so the spots lie on the ground, and paints past its own box to the edges. */
 .g-habitat .back { position: absolute; top: 0; bottom: 0; left: 50%; width: min(100%, 134cqh); height: 100%; transform: translateX(-50%); }
 .g-habitat .back svg { overflow: visible; }
+/* Three rows in a wide home reach up to the horizon: lift it, so the back row stands on the ground too. */
+@container (min-aspect-ratio: 1/1) {
+  .g-habitat .deep .back { top: -28cqh; }
+}
 .g-habitat .dusk { opacity: 0; transition: opacity var(--d-slow) var(--ease-in-out); }
 .g-habitat .evening .dusk { opacity: 1; }
 .g-habitat .ledge {
@@ -129,7 +133,7 @@
     grid-template-columns: minmax(0, 1fr) 188px; grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: "land strip" "land tray" "land exit";
   }
-  .g-habitat .strip { gap: var(--s-1); }
+  .g-habitat .strip { --mini: 38px; gap: var(--s-1); }
   .g-habitat.wishful { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "land strip" "land tray"; }
   .g-habitat.wishful .tray { align-self: center; }
   .g-habitat.wishful .exit { grid-area: land; align-self: start; justify-self: end; margin: var(--s-1); }

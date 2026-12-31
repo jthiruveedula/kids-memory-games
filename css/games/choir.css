@@ -113,6 +113,9 @@
 @media (max-height: 600px) and (orientation: portrait) {
   .g-choir { gap: var(--s-1); }
   .g-choir .stones { grid-auto-rows: 44px; padding-block: 3px; }
+  .g-choir .of-4 .size-1 > .pic { transform: scale(0.92); }
+  .g-choir .of-4 .size-2 > .pic { transform: scale(0.84); }
+  .g-choir .of-4 .size-3 > .pic { transform: scale(0.76); }
 }
 
 /* A narrow one keeps the buttons on one line where they can. */
@@ -138,6 +141,9 @@
   .g-choir.with-stones .stones { grid-column: 2; grid-row: 1 / 3; align-content: center; grid-template-columns: repeat(4, minmax(0, 3.25rem)); grid-auto-rows: 44px; width: 100%; padding: 3px 2px; gap: 2px; }
   .g-choir.with-stones .drums { grid-column: 2; grid-row: 3; align-self: center; }
   .g-choir.with-stones .singers.of-4 { grid-template-columns: repeat(2, minmax(0, 9rem)); grid-template-rows: repeat(2, minmax(0, 1fr)); max-height: 19rem; padding-top: var(--s-3); }
+  .g-choir .of-4 .size-1 > .pic { transform: scale(0.92); }
+  .g-choir .of-4 .size-2 > .pic { transform: scale(0.84); }
+  .g-choir .of-4 .size-3 > .pic { transform: scale(0.76); }
   .g-choir.with-stones .heavens > .moon { inset: 2% 3% auto auto; width: 40px; height: 40px; }
 }
 

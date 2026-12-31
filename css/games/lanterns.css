@@ -3,9 +3,21 @@
 .g-lanterns .field {
   flex: 1; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; border-radius: var(--r-l);
   background-color: var(--c-night);
-  background-image: radial-gradient(circle, var(--a-foam) 1.5px, transparent 2px), radial-gradient(circle, var(--a-sun) 2px, transparent 2.5px),
+  background-image: radial-gradient(circle at 4% 12%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 11% 58%, var(--a-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 17% 27%, var(--a-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 24% 81%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 31% 8%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 38% 92%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 45% 5%, var(--a-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 56% 95%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 63% 10%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 71% 88%, var(--a-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 78% 22%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 85% 64%, var(--a-foam) 1.5px, transparent 2.0px),
+    radial-gradient(circle at 91% 9%, var(--a-sun) 2px, transparent 2.5px),
+    radial-gradient(circle at 96% 41%, var(--a-foam) 1.5px, transparent 2.0px),
     linear-gradient(to bottom, transparent 70%, color-mix(in oklab, var(--a-moss) 70%, transparent));
-  background-size: 67px 71px, 113px 97px, 100% 100%;
 }
 .g-lanterns .board {
   --cell: min(calc((100cqw - 12px) / var(--n)), calc((100cqh - 12px) / var(--n)), 96px);

@@ -113,8 +113,8 @@ function mount(ctx, puzzle) {
     const lr = axis === 'lr';
     // The body sits between the wings, never over a spot: it takes its room from the spots while they stay 44px or more.
     const room = (lr ? W - 32 : H - 52) - sliver + 12;
-    const cell = Math.floor(Math.max(44, Math.min(110, fits(axis), (room - (lr ? 30 : 46)) / (wings * depth))));
-    const body = Math.floor(Math.max(12, Math.min(lr ? 30 : 46, room - wings * depth * cell)));
+    const cell = Math.floor(Math.max(44, Math.min(110, fits(axis), (room - 30) / (wings * depth))));
+    const body = Math.floor(Math.max(12, Math.min(30, room - wings * depth * cell)));
     moth.style.setProperty('--body', `${body}px`);
     moth.classList.toggle('is-tb', !lr);
     moth.classList.toggle('is-lr', lr);

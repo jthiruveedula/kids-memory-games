@@ -24,7 +24,10 @@
 .g-wash .turn { width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--c-ink); background: var(--k-leaf); }
 .g-wash .turn.spent { background: var(--c-paper); border-style: dashed; }
 .g-wash .carrows { flex: 1 1 0; min-height: 0; width: min(100%, 40rem); display: flex; flex-direction: column; justify-content: center; gap: var(--s-2); }
-.g-wash .carrow { flex: 1 1 0; min-height: 56px; max-height: 110px; display: flex; align-items: stretch; gap: var(--s-1); padding: 3px; border: 3px solid var(--c-line); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); }
+/* The still hint goes round each row, not round the empty space above and below them. */
+.g-wash .carrows.hint-still { outline: none; }
+.g-wash .carrows.hint-still .carrow { outline: 4px solid var(--k-amber-deep); }
+.g-wash .carrow { flex: 1 1 0; min-height: 56px; max-height: 110px; display: flex; align-items: stretch; gap: var(--s-1); padding: 3px; border: 3px solid var(--c-line); border-radius: var(--r-m); background: var(--p-physics); color: var(--c-ink); }
 .g-wash .carrow[aria-pressed='true'] { border: 6px solid var(--k-amber-deep); }
 .g-wash .name, .g-wash .job { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 0; font-size: 1rem; line-height: 1; font-weight: 700; }
 .g-wash .name { flex: 0 0 24%; }

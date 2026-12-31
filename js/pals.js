@@ -60,9 +60,10 @@ const FRIENDS = {
     + `<ellipse cx="22" cy="26" rx="10" ry="6" class="f-amber"/><ellipse cx="78" cy="26" rx="10" ry="6" class="f-amber"/>`
     + `<rect x="26" y="12" width="48" height="50" rx="24" class="f-amber"/><ellipse cx="50" cy="48" rx="19" ry="13" class="f-sand"/>`
     + `<circle cx="46" cy="72" r="5" class="f-wood"/><circle cx="56" cy="86" r="6" class="f-wood"/><circle cx="40" cy="98" r="4" class="f-wood"/>${face(33)}`,
-  turtle: () => `${feet('f-leaf')}<path d="M8 104Q8 58 50 58T92 104Z" class="f-teal"/>`
-    + `<path d="M28 100 38 74h24l10 26" class="s-moss" fill="none" stroke-width="4" stroke-linejoin="round"/>`
-    + `<rect x="10" y="98" width="80" height="12" rx="6" class="f-moss"/><circle cx="50" cy="48" r="27" class="f-leaf"/>${face(44)}`,
+  turtle: () => `${feet('f-leaf')}<ellipse cx="10" cy="92" rx="10" ry="7" class="f-leaf"/><ellipse cx="90" cy="92" rx="10" ry="7" class="f-leaf"/>`
+    + `<path d="M6 100Q6 20 50 20T94 100Z" class="f-teal"/>`
+    + `<path d="M32 50 41 34h18l9 16M41 34l-7-9M59 34l7-9M32 50 13 62M68 50l19 12" class="s-moss" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`
+    + `<rect x="4" y="94.5" width="92" height="12.5" rx="6" class="f-moss"/><circle cx="50" cy="74" r="25" class="f-leaf"/>${face(70)}`,
 };
 
 export const PALS = Object.keys(FRIENDS);

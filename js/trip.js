@@ -147,6 +147,14 @@ export function clearSpot(room, size, boxes, edge = 6, near = null) {
   return best;
 }
 
+// A friend that starts at `top` and would hang below `foot` gets smaller, down to `least`, then moves up.
+// Its shell and shadow reach a little past its own box.
+export function tuck(top, size, foot, least = 60) {
+  const reach = s => s * 1.04 + 6;
+  const fit = Math.min(size, Math.max(least, Math.floor((foot - top - 6) / 1.04)));
+  return { size: fit, y: Math.min(top, foot - reach(fit)) };
+}
+
 // The cheer sits where the board is empty, so nothing is ever half covered.
 function perch(cheer, wrap, stage, answer) {
   const room = wrap.getBoundingClientRect();
@@ -169,8 +177,10 @@ function perch(cheer, wrap, stage, answer) {
     boxes.push(b);
     near = { x: b.x + b.w / 2, y: b.y + b.h / 2 };
   }
-  const spot = () => clearSpot({ w: room.width, h: room.height }, { w: cheer.offsetWidth, h: cheer.offsetHeight }, boxes, 6, near);
+  const spot = () => clearSpot({ w: room.width, h: room.height }, { w: cheer.offsetWidth, h: cheer.offsetHeight }, boxes, 12, near);
   cheer.classList.remove('mid', 'small', 'beside');
+  cheer.style.removeProperty('width');
+  cheer.style.removeProperty('height');
   let at = spot();
   for (const size of ['mid', 'small']) {
     if (!at.cost) break;
@@ -182,11 +192,12 @@ function perch(cheer, wrap, stage, answer) {
   const oona = at.cost && wrap.parentElement?.querySelector('.bubble > .pim')?.getBoundingClientRect();
   if (oona && oona.width) {
     cheer.classList.add('beside');
-    at = {
-      x: oona.left + (oona.width - cheer.offsetWidth) / 2 - room.left,
-      // A bigger friend hangs downwards, clear of the words above.
-      y: oona.top + Math.max(-8, (oona.height - cheer.offsetHeight) / 2) - room.top,
-    };
+    // A bigger friend hangs downwards, clear of the words above, but never off the screen.
+    const full = cheer.offsetHeight;
+    const { size, y } = tuck(oona.top + Math.max(-8, (oona.height - full) / 2), full, innerHeight);
+    cheer.style.setProperty('width', `${size}px`);
+    cheer.style.setProperty('height', `${size}px`);
+    at = { x: oona.left + (oona.width - size) / 2 - room.left, y: y - room.top };
   }
   cheer.style.setProperty('left', `${at.x}px`);
   cheer.style.setProperty('top', `${at.y}px`);
@@ -477,7 +488,7 @@ export function trip(view, scope, app, game, stop = null) {
       thud(kind = 'thud') { touch(kind); audio[kind]?.(); },
       good(el) { touch('good'); audio.good(); if (el) burst(el, 10); },
       mark(i, ok, aided = false) { log({ k: 'item', i, ok: !!ok, ...(aided ? { aided: 1 } : {}) }); },
-      win(el) {
+      win(el, friend = store.profile.nest?.[0]) {
         if (won || sc.dead) return;
         won = true;
         waits?.dispose();
@@ -506,12 +517,11 @@ export function trip(view, scope, app, game, stop = null) {
         // A piece of memory comes home quietly: Oona says its line while play goes on.
         const now = last && !test ? pieces(store.state, id) : before;
         const memory = now > before && story ? story.lines[(now - 1) % story.lines.length] : null;
-        // The child's creature, proud, or a star, holding the new shell. The words are heard, and the game's own
-        // line is already in Oona's bubble, so no card of words lies over the board.
-        const mine = store.profile.nest?.[0];
+        // The child's creature, or the friend the game is about, or else a star, holding the new shell. The words are
+        // heard, and the game's own line is already in Oona's bubble, so no card of words lies over the board.
         let art = null;
         try {
-          if (mine) art = draw(creatureSvg(mine, { mood: 'proud', stage: stageFor(count()), live: !isCalm(store.settings, store.state.size) }), 'cheer-art');
+          if (friend) art = draw(creatureSvg(friend, { mood: 'proud', stage: stageFor(count()), live: !isCalm(store.settings, store.state.size) }), 'cheer-art');
         } catch (e) { console.warn(e); } // a drawing never stops play
         cheer.replaceChildren(art ?? pic('star', 'cheer-art'), pic('shell', 'cheer-shell'), h('span', { class: 'sr-only' }, line));
         frameCreature(art);
