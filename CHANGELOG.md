@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.11.0...v2.11.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* calmer dimmed squares after a hint in the moth game ([#116](https://github.com/jthiruveedula/kids-memory-games/issues/116)) ([a9ac4c0](https://github.com/jthiruveedula/kids-memory-games/commit/a9ac4c076eccee60e4b15210efef23e59766e0bb))
+
 ## [2.11.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.2...v2.11.0) (2026-12-31)
 
 
