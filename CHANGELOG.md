@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.12.0...v2.13.0) (2026-12-31)
+
+
+### Features
+
+* living pictures, clearer numbers, kaleidoscope paper and your own pages ([#125](https://github.com/jthiruveedula/kids-memory-games/issues/125)) ([bbada3e](https://github.com/jthiruveedula/kids-memory-games/commit/bbada3ef950c1dd2514927f26f463d0de20391df))
+
 ## [2.12.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.11.1...v2.12.0) (2026-12-31)
 
 
