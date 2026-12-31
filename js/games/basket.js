@@ -259,7 +259,8 @@ export default {
     const ask = `Tap ${apples(want, food).toLowerCase()} for the elephant.`;
     ctx.tell(tick ? `${ask} Then tap the tick.` : ask);
     // So many of the food, into the elephant's basket; the tick when the child says it is enough.
-    ctx.goal?.([line(Array.from({ length: Math.min(want, 5) }, () => food)), elephant(), ...(tick ? ['check'] : [])]);
+    const wantLine = line(Array.from({ length: Math.min(want, 5) }, () => food));
+    ctx.goal?.(ctx.baby ? [wantLine] : [wantLine, elephant(), ...(tick ? ['check'] : [])]);
     hints(ctx, () => (over ? { target: null } : tick && got === want
       ? { target: done, answer: true, say: 'That is enough. Tap the tick.' }
       : { target: items.find(b => !b.classList.contains('gone')), say: `Tap the ${food}. It hops into the basket.` }));

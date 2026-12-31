@@ -1,10 +1,12 @@
 // Storage. Lives entirely in this browser: there is no server and nothing is sent anywhere.
 import { apply, bandOf, blank, compact, DAY, fold, START, TOP_LEVEL } from './keeper.js';
 import { cleanRide } from '../vehicle.js';
+import { cleanCreature, creatureKey } from '../creature.js';
 
 const ROOT = 'oona:v1';
 const AVATARS = ['cat', 'frog', 'duck', 'snail', 'crab', 'fish', 'moth', 'puffin'];
 export { AVATARS };
+const NEST = 8; // creatures one child can keep
 
 const num = (v, lo, hi, d) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -22,6 +24,7 @@ const SETTINGS = {
 const unplayed = r => r.name === 'Explorer' && !r.journal.length && !Object.keys(r.snap.games).length && !Object.keys(r.snap.days).length;
 
 // Backup codes come from outside, so every field is rebuilt rather than trusted.
+const cleanNest = raw => (Array.isArray(raw) ? raw.filter(isObj).slice(0, NEST).map(cleanCreature) : []);
 export function cleanRecord(raw) {
   if (!isObj(raw) || !isObj(raw.snap) || !Array.isArray(raw.journal)) return null;
   const now = Date.now(); // nothing can have happened later than this
@@ -44,6 +47,7 @@ export function cleanRecord(raw) {
       (e.k === 'step' && SAFE.test(e.g)) ||
       (e.k === 'item' && SAFE.test(e.i)))
   ).map(e => (e.k === 'item' ? { k: 'item', t: num(e.t, 0, now, 0), i: e.i, ok: !!e.ok, ...(e.aided ? { aided: 1 } : {}) } : e.k === 'step' ? { k: 'step', t: num(e.t, 0, now, 0), g: e.g, v: Math.round(num(e.v, 0, TOP_LEVEL, 0)) } : e.k === 'trip' ? { k: 'trip', t: num(e.t, 0, now, 0), g: e.g } : { k: 'round', t: num(e.t, 0, now, 0), g: e.g, ...(e.q ? { q: 1 } : {}) }));
+  const nest = cleanNest(raw.nest);
   return {
     name: String(raw.name ?? '').trim().slice(0, 16) || 'Explorer',
     avatar: AVATARS.includes(raw.avatar) ? raw.avatar : 'cat',
@@ -51,6 +55,8 @@ export function cleanRecord(raw) {
     ...(bandOf(raw.born) ? { born: raw.born } : {}), ...(raw.fixed === true ? { fixed: true } : {}),
     // Only a child who has been to the garage has a ride of their own.
     ...(isObj(raw.ride) ? { ride: cleanRide(raw.ride) } : {}),
+    // Likewise for creatures: none until the first egg hatches. The first is the one shown at home.
+    ...(nest.length ? { nest } : {}),
     snap, journal,
   };
 }
@@ -144,7 +150,7 @@ export class Store {
   }
 
   get profiles() { return [...this.#records].filter(([id]) => id !== this.#gone).map(([id, r]) => ({ id, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed, ride: cleanRide(r.ride), chosen: Boolean(r.ride) })); }
-  get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed, ride: cleanRide(r.ride), chosen: Boolean(r.ride) }; }
+  get profile() { const r = this.#records.get(this.current); return r && { id: this.current, name: r.name, avatar: r.avatar, born: r.born, fixed: r.fixed, ride: cleanRide(r.ride), chosen: Boolean(r.ride), nest: cleanNest(r.nest) }; }
   get state() {
     const id = this.current;
     if (!this.#states.has(id)) { const r = this.#records.get(id); this.#states.set(id, fold(r.snap, r.journal)); }
@@ -168,8 +174,8 @@ export class Store {
     // The stand-in made so play could start at once is taken over by the first child a grown-up adds.
     const [only, ...others] = this.profiles;
     if (!only || others.length || rec.name === 'Explorer' || !unplayed(this.#records.get(only.id))) return this.#put(rec);
-    const { ride } = this.#records.get(only.id);
-    this.#records.set(only.id, { ...rec, ...(ride ? { ride } : {}) });
+    const { ride, nest } = this.#records.get(only.id);
+    this.#records.set(only.id, { ...rec, ...(ride ? { ride } : {}), ...(nest ? { nest } : {}) });
     this.#states.delete(only.id);
     this.current = only.id;
     this.#saveRecord(only.id);
@@ -184,6 +190,20 @@ export class Store {
     this.#records.set(this.current, { ...rec, ride: cleanRide(ride) });
     this.#saveRecord(this.current);
   }
+  // Keeps this child's creatures, the current one first.
+  setNest(list) {
+    this.refresh();
+    const rec = this.#records.get(this.current);
+    const nest = cleanNest(list);
+    if (!rec || !nest.length) return;
+    this.#records.set(this.current, { ...rec, nest });
+    this.#saveRecord(this.current);
+  }
+  // The looks already taken by any child here, so that two never hatch the same friend.
+  nestKeys() {
+    this.refresh();
+    return new Set([...this.#records].filter(([id]) => id !== this.#gone).flatMap(([, r]) => cleanNest(r.nest).map(creatureKey)));
+  }
   // Changes the current child's name, picture or age. The age decides which rounds come next;
   // pictures found, days played and what is remembered all stay.
   edit({ name, avatar, size, born, fixed }) {
@@ -195,7 +215,7 @@ export class Store {
     fixed ??= rec.fixed ?? false;
     if (!fixed) size = bandOf(born) ?? size;
     if (size) snap.size = size;
-    const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, born, fixed, ride: rec.ride, snap, journal: [] });
+    const next = cleanRecord({ name: name ?? rec.name, avatar: avatar ?? rec.avatar, born, fixed, ride: rec.ride, nest: rec.nest, snap, journal: [] });
     if (!next) return;
     this.#records.set(this.current, next);
     this.#states.delete(this.current);

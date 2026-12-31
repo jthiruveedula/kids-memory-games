@@ -2,7 +2,8 @@
 // Core loop: tap friends, they sit on an end, the beam moves.
 // Machine: a seesaw with two fixed end spots and a dashed line showing flat.
 // Feedback: the beam creaks and tips, or comes to rest level.
-// Difficulty ramp: level 0 puts three friends on to explore; levels 1 and 2 fill the gap to make it flat.
+// Difficulty ramp: level 0 puts on three different friends, little, middle-size and big, to explore.
+// The big one has an end to itself, so all three always come to rest flat. Levels 1 and 2 fill the gap.
 // Some of those rounds have a heavy elephant, who weighs as much as two small friends.
 // 3 to 9 use numbered weights: the left end holds a sum, the right end a weight and a space for one more.
 // At 8 a balloon (a minus number) lifts; at 9 several closed boxes each hold the same number.
@@ -13,13 +14,17 @@ import { TOP, value, text, signed, express, amountFor, near } from './basket.js'
 import { art as frame, palArt } from '../pals.js';
 import { answer, land, LINE, machine, move, point, rest, sky, thump, weather, wiggle, beside } from './drop.js';
 
-// All friends in a round are the same kind, so "more" is the only difference.
+// From level 1 all friends in a round are the same kind, so "more" is the only difference.
 const FRIENDS = ['lion', 'owl', 'turtle'];
 const SIGN = { left: -1, right: 1 };
 // About six degrees for each friend more on one side, never past eighteen.
 export const tilt = (l, r) => Math.max(-18, Math.min(18, (r - l) * 6));
 const WORD = ['', 'One', 'Two', 'Three'];
 const HEAVY = 'elephant';
+// Level 0, by weight 1 to 3: how big the friend is drawn, what it is called, and how far out from the end it sits.
+const SCALE = [0, 0.6, 0.8, 1], SIZE = ['', 'Little', 'Middle-size', 'Big'], OUT = [0, -42, 10, -6];
+// The turtle is drawn shorter than the others: stretched to match, so only weight decides who looks bigger.
+const fit = (friend, w) => SCALE[w] * (friend === 'turtle' ? 1.15 : 1);
 // What sits there at the start, in small-friend weights.
 const weight = ({ start, heavy }) => heavy ? start * 2 : start;
 
@@ -78,11 +83,12 @@ export default {
     }
     const friend = one(rng, FRIENDS), first = one(rng, ['left', 'right']);
     const round = level ? gap(level, rng) : { heavy: false, start: 0, have: 0 };
-    return { friend, first, ...round, choices: level ? shuffle(rng, level === 2 ? [1, 2, 3] : [1, 2]) : [1, 1, 1], sky: sky(rng) };
+    const tiny = level ? {} : { riders: shuffle(rng, FRIENDS), hefts: shuffle(rng, [1, 2, 3]) };
+    return { friend, first, ...round, ...tiny, choices: level ? shuffle(rng, level === 2 ? [1, 2, 3] : [1, 2]) : [1, 1, 1], sky: sky(rng) };
   },
 
   verify(p, level) {
-    const { friend, first, start, have, heavy, choices, left, fixed, boxes, extra } = p;
+    const { friend, first, start, have, heavy, choices, left, fixed, boxes, extra, riders, hefts } = p;
     if (level >= 3) {
       const pick = (value(left) - fixed) / (boxes - extra);
       if (level > TOP ? !(extra >= 1 && boxes > extra) : extra !== 0) throw new Error('bad weights');
@@ -95,18 +101,22 @@ export default {
     if ([...(choices ?? [])].sort().join() !== want) throw new Error('wrong choices');
     if (!level) {
       if (start !== 0 || have !== 0 || heavy) throw new Error('bad start');
+      if ([...(riders ?? [])].sort().join() !== [...FRIENDS].sort().join()) throw new Error('bad riders');
+      if ([...(hefts ?? [])].sort().join() !== '1,2,3') throw new Error('bad hefts');
       return true;
     }
     if (![1, 2, 3].includes(start) || (heavy && start !== 1) || !(have >= 0) || !choices.includes(weight(p) - have)) throw new Error('bad start');
     return true;
   },
 
+  css: ['physics', 'seesaw'],
+
   art: () => frame(BASE + beam(sitter('owl', 'left', 0, 'a') + sitter('owl', 'right', 0, 'b') + sitter('owl', 'right', 1, 'c'), 6), 300, 300),
   scene: () => frame(BASE + beam(sitter('lion', 'left', 0, 'a') + sitter('lion', 'right', 0, 'b')), 300, 300),
 
   mount(ctx, puzzle) {
     if (ctx.level >= 3) return weigh(ctx, puzzle);
-    const { friend, first, start, have, heavy, choices, sky: today } = puzzle;
+    const { friend, first, start, have, heavy, choices, riders, hefts, sky: today } = puzzle;
     const { scope, audio, level } = ctx;
     const other = first === 'left' ? 'right' : 'left';
     const count = { left: 0, right: 0 };
@@ -119,12 +129,19 @@ export default {
     if (heavy) seats += sitter(HEAVY, first, 0, 'sit start', 1.15);
     else for (let k = 0; k < start; k++) seats += small(first, k, 'sit start');
     for (let k = 0; k < have; k++) seats += small(other, k, 'sit had');
-    const plan = choices.map((n, i) => Array.from({ length: n }, (_, k) => {
-      const side = level ? other : i % 2 ? other : first;
-      const seat = level ? have + k : Math.floor(i / 2);
-      seats += small(side, seat, `sit s-${i}-${k} away`);
-      return side;
-    }));
+    const plan = choices.map((n, i) => {
+      if (!level) {
+        const w = hefts[i], side = w === 3 ? first : other;
+        seats += sitter(riders[i], side, 0, `sit s-${i}-0 away`, fit(riders[i], w), SIGN[side] * OUT[w]);
+        return [side];
+      }
+      return Array.from({ length: n }, (_, k) => {
+        seats += small(other, have + k, `sit s-${i}-${k} away`);
+        return other;
+      });
+    });
+    // What one choice adds to its end.
+    const adds = i => (level ? choices[i] : hefts[i]);
     const box = machine(BASE + weather(today, 36) + beam(seats), 300, 300);
     const bar = box.querySelector('.beam');
     let busy = false, angle = 0;
@@ -134,10 +151,16 @@ export default {
       angle = deg;
       return move(scope, bar, [[0, 0, from], [0, 0, deg]], 800);
     };
+    // Level 0 draws each friend in the same box, standing on its floor, so size is easy to compare.
+    const one0 = i => {
+      const k = fit(riders[i], hefts[i]);
+      return frame(`<g transform="translate(${50 - 50 * k} ${120 - 120 * k}) scale(${k})">${palArt(riders[i])}</g>`, 100, 120);
+    };
     const picks = choices.map((n, i) => button(scope,
-      { class: 'pick', 'aria-label': `${WORD[n]} ${friend}${n > 1 ? 's' : ''}` }, () => hop(i), draw(figure(friend, n))));
+      { class: 'pick', 'aria-label': level ? `${WORD[n]} ${friend}${n > 1 ? 's' : ''}` : `${SIZE[hefts[i]]} ${riders[i]}` },
+      () => hop(i), draw(level ? figure(friend, n) : one0(i))));
     const row = h('div', { class: 'row' }, picks);
-    ctx.stage.append(h('div', { class: 'g g-seesaw' }, box, row));
+    ctx.stage.append(h('div', { class: level ? 'g g-seesaw' : 'g g-seesaw tiny' }, box, row));
     beside(ctx, row, picks);
     if (level) { count[first] = weight(puzzle); count[other] = have; angle = tilt(count.left, count.right); }
     rest(bar, 0, 0, angle);
@@ -168,8 +191,8 @@ export default {
       await scope.wait(600);
       // A bump is only felt for a fitting choice.
       if (!level || choices[i] === need) thump(ctx, 'thud');
-      for (const side of plan[i]) count[side]++;
-      audio.creak(plan[i].length > 1);
+      for (const side of new Set(plan[i])) count[side] += adds(i);
+      audio.creak(adds(i) > 1);
       await tipTo(tilt(count.left, count.right));
       if (!level) {
         used.add(i);
@@ -183,7 +206,7 @@ export default {
         ctx.slip(picks[i]);
         ctx.tell(choices[i] > need ? 'Too heavy! That side went down.' : 'Not heavy enough yet. Try again.');
         await scope.wait(900);
-        for (const side of plan[i]) count[side]--;
+        for (const side of new Set(plan[i])) count[side] -= adds(i);
         for (const s of sitters) s.classList.add('away');
         picks[i].classList.remove('gone');
         audio.creak();

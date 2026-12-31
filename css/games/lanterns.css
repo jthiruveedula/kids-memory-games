@@ -1,0 +1,109 @@
+/* Glow Beetles: a garden at night. Each patch has its own dusky colour and pattern; beetles bring the light. */
+.g-lanterns { gap: var(--s-3); }
+.g-lanterns .field {
+  flex: 1; align-self: stretch; min-height: 0; min-width: 0; container-type: size; display: grid; place-items: center; border-radius: var(--r-l);
+  background-color: var(--c-night);
+  background-image: radial-gradient(circle, var(--a-foam) 1.5px, transparent 2px), radial-gradient(circle, var(--a-sun) 2px, transparent 2.5px),
+    linear-gradient(to bottom, transparent 70%, color-mix(in oklab, var(--a-moss) 70%, transparent));
+  background-size: 67px 71px, 113px 97px, 100% 100%;
+}
+.g-lanterns .board {
+  --cell: min(calc((100cqw - 12px) / var(--n)), calc((100cqh - 12px) / var(--n)), 96px);
+  display: grid; grid-template-columns: repeat(var(--n), var(--cell)); grid-auto-rows: var(--cell);
+  background: var(--c-night);
+  box-shadow: 0 0 0 3px var(--a-foam), 0 0 calc(8px + var(--lit, 0) * 36px) calc(var(--lit, 0) * 12px) color-mix(in oklab, var(--k-yellow) 75%, transparent);
+  transition: box-shadow 600ms var(--ease-out);
+}
+.g-lanterns .cell {
+  --mark: color-mix(in oklab, var(--a-foam) 34%, transparent);
+  position: relative; box-sizing: border-box; width: var(--cell); height: var(--cell); min-width: 0; min-height: 0;
+  margin: 0; padding: 0; border: 0 solid color-mix(in oklab, var(--a-foam) 26%, transparent); border-right-width: 1px; border-bottom-width: 1px; border-radius: 0; cursor: pointer;
+}
+.g-lanterns .cell.wall-r { border-right: 3px solid var(--a-foam); }
+.g-lanterns .cell.wall-b { border-bottom: 3px solid var(--a-foam); }
+.g-lanterns .cell.last-col { border-right-width: 0; }
+.g-lanterns .cell.last-row { border-bottom-width: 0; }
+.g-lanterns .cell[aria-disabled='true'] { cursor: default; }
+
+.g-lanterns .p0 { background-color: color-mix(in oklab, var(--k-teal) 48%, var(--c-night)); }
+.g-lanterns .p1 {
+  background-color: color-mix(in oklab, var(--k-yellow) 48%, var(--c-night));
+  background-image: radial-gradient(circle, var(--mark) 2px, transparent 2.5px); background-size: 11px 11px;
+}
+.g-lanterns .p2 {
+  background-color: color-mix(in oklab, var(--k-purple) 48%, var(--c-night));
+  background-image: repeating-linear-gradient(45deg, transparent 0 7px, var(--mark) 7px 9px);
+}
+.g-lanterns .p3 {
+  background-color: color-mix(in oklab, var(--k-berry) 48%, var(--c-night));
+  background-image: repeating-linear-gradient(-45deg, transparent 0 7px, var(--mark) 7px 9px);
+}
+.g-lanterns .p4 {
+  background-color: color-mix(in oklab, var(--k-leaf) 48%, var(--c-night));
+  background-image: repeating-linear-gradient(0deg, transparent 0 6px, var(--mark) 6px 8px);
+}
+.g-lanterns .p5 {
+  background-color: color-mix(in oklab, var(--k-blue) 48%, var(--c-night));
+  background-image: linear-gradient(to right, var(--mark) 1.5px, transparent 1.5px), linear-gradient(to bottom, var(--mark) 1.5px, transparent 1.5px);
+  background-size: 10px 10px;
+}
+
+.g-lanterns .cell .pic { position: absolute; inset: 3%; width: auto; height: auto; pointer-events: none; }
+.g-lanterns .cell .pic svg { display: block; width: 100%; height: 100%; }
+.g-lanterns .beetle, .g-lanterns .stone { animation: lanterns-land 300ms var(--ease-out); }
+@keyframes lanterns-land { from { opacity: 0; scale: 0.9; } }
+.g-lanterns .beetle .legs { stroke: var(--a-sand); }
+.g-lanterns .beetle ellipse, .g-lanterns .beetle circle.f-ink { stroke: var(--a-foam); stroke-width: 3; }
+.g-lanterns .stone ellipse { stroke: var(--a-foam); }
+.g-lanterns .glow { opacity: 0.7; transition: opacity 600ms var(--ease-out); }
+.g-lanterns .won .glow { opacity: 1; }
+
+/* The soft beams along a new beetle's row and column, and the light left on at the end. */
+.g-lanterns .cell::before { content: ''; position: absolute; inset: 0; background: color-mix(in oklab, var(--k-yellow) 75%, transparent); opacity: 0; pointer-events: none; }
+.g-lanterns .cell.beam::before { animation: lanterns-beam 700ms var(--ease-in-out); }
+@keyframes lanterns-beam { 40% { opacity: 0.8; } }
+.g-lanterns .won .cell.lit::before { opacity: 0.6; animation: lanterns-on 600ms var(--ease-out); }
+@keyframes lanterns-on { from { opacity: 0; } }
+
+/* A beetle that was there from the start wears a pin. */
+.g-lanterns .cell.given::after {
+  content: ''; position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: var(--r-pill);
+  background: var(--k-teal); border: 2px solid var(--c-paper); box-shadow: 0 0 0 1.5px var(--c-ink); pointer-events: none;
+}
+
+.g-lanterns .cell.broken { outline: 4px dashed var(--k-amber); outline-offset: -5px; z-index: 1; }
+.g-lanterns .cell.hint { animation: lanterns-hint 1000ms var(--ease-in-out); outline: 5px solid var(--k-amber); outline-offset: -5px; z-index: 2; }
+.g-lanterns .cell.hint-still { outline: 5px solid var(--k-amber); outline-offset: -5px; z-index: 2; }
+.g-lanterns .cell.show-how { outline: 7px solid var(--k-amber); outline-offset: -7px; }
+.g-lanterns .cell.faded:not(.try-again) { opacity: 0.55; }
+@keyframes lanterns-hint { 50% { scale: 1.06; } }
+.g-lanterns .cell:focus-visible { outline: 4px solid var(--c-focus); outline-offset: -4px; box-shadow: inset 0 0 0 7px var(--c-focus-halo); z-index: 3; }
+.g-lanterns .cell.broken:focus-visible { outline: 4px dashed var(--k-amber); box-shadow: inset 0 0 0 3px var(--c-focus-halo), inset 0 0 0 8px var(--c-focus); }
+
+.g-lanterns .tools { display: flex; flex: none; gap: var(--s-2); justify-content: center; }
+.g-lanterns .tools .btn { min-height: 48px; min-width: 4.5em; padding-inline: var(--s-2); }
+html.baby .g-lanterns .tools .btn { min-height: var(--tap); min-width: var(--tap); }
+/* Pebble mode: a tick and a dashed edge, not colour alone. The tick sits in the padding, so the word stays centred. */
+.g-lanterns .pebble { position: relative; }
+.g-lanterns .pebble::before {
+  content: ''; position: absolute; left: calc(50% - 5px); top: 3px; box-sizing: border-box; width: 9px; height: 5px; border: solid currentColor; border-width: 0 0 3px 3px;
+  rotate: -45deg; visibility: hidden;
+}
+.g-lanterns .pebble[aria-pressed='true'] { border-style: dashed; border-color: var(--k-teal); background: color-mix(in oklab, var(--k-teal) 18%, var(--c-paper)); }
+.g-lanterns .pebble[aria-pressed='true']::before { visibility: visible; }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .g-lanterns { flex-direction: row; }
+  .g-lanterns .tools { flex-direction: column; }
+  .g-lanterns .tools .btn { width: 6.4em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-lanterns .beetle, .g-lanterns .stone { animation: lanterns-fade 150ms var(--ease-out); }
+  .g-lanterns .cell.beam::before { animation-duration: 150ms; }
+  .g-lanterns .won .cell.lit::before { animation-duration: 150ms; }
+  .g-lanterns .glow, .g-lanterns .board { transition-duration: 150ms; }
+  .g-lanterns .cell.hint { animation: none; }
+}
+.calm .g-lanterns .glow, .calm .g-lanterns .board { transition-duration: 150ms; }
+@keyframes lanterns-fade { from { opacity: 0; } }

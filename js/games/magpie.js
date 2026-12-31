@@ -81,7 +81,8 @@ export default {
     // Plain dots, never the shelf's own things: a named gap would give away, or contradict, what is hidden.
     const dots = hole => scene(240, [0, 1, 2].map(i => `<circle cx="${40 + 80 * i}" cy="50" r="28" ${i === hole
       ? 'fill="none" class="s-navy" stroke-width="7" stroke-dasharray="12 10"' : 'class="f-amber"'}/>`).join(''));
-    ctx.goal?.(['eye', dots(), dots(1)]);
+    // One picture of dots would read as a number, so the youngest get the words alone.
+    if (!ctx.baby) ctx.goal?.(['eye', dots(), dots(1)]);
 
     // Which gap each missing thing goes back into.
     const owner = new Map();

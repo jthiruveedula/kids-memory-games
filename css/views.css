@@ -13,29 +13,85 @@
 .shelves-view { align-items: stretch; background: var(--c-paper-2); }
 .today-art { width: 64px; height: 64px; }
 .shelves { width: min(100%, 60rem); margin-inline: auto; padding: var(--s-3) var(--s-3) max(var(--s-6), env(safe-area-inset-bottom)); }
-.shelf h2 { margin-block: var(--s-3) var(--s-2); font-size: var(--t-m); }
-/* each group has its own colour, on its heading and on the picture that jumps to it */
-.shelf-oona, .jump-oona { --group: var(--k-teal); }
+/* each land has its own colour on its heading and sign, its own ground and its own round base under the pictures */
+.shelf-wild, .jump-wild { --group: var(--k-leaf); }
 .shelf-puzzles, .jump-puzzles { --group: var(--k-berry); }
 .shelf-cars, .jump-cars { --group: var(--k-coral); }
 .shelf-colour, .jump-colour { --group: var(--k-purple); }
-.shelf-maths, .jump-maths { --group: var(--k-leaf); }
+.shelf-maths, .jump-maths { --group: var(--k-amber-deep); }
 .shelf-physics, .jump-physics { --group: var(--k-blue); }
-.shelf h2 { width: fit-content; padding: var(--s-1) var(--s-3); border-radius: var(--r-l); background: var(--group); color: var(--c-on-action); scroll-margin-top: 6rem; }
-.shelf .tiles .tile:not(.next) { border-bottom-color: var(--group); }
-.shelf .tile { scroll-margin-top: 6rem; }
-.jumps { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--c-line); background: var(--c-paper-2); }
-.jump { flex: 0 1 60px; min-width: 44px; height: 56px; display: flex; align-items: center; justify-content: center; gap: var(--s-2); padding: var(--s-1); border: 3px solid var(--group); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-weight: 700; touch-action: manipulation; }
-.jump-art { display: block; width: 44px; height: 44px; }
-.jump-art svg { display: block; width: 100%; height: 100%; }
-.jump-name { display: none; }
-@media (max-width: 379px) { .jumps { gap: var(--s-1); padding-inline: var(--s-2); } }
-@media (min-width: 900px) { .jump { flex: 0 0 auto; padding-inline: var(--s-3); } .jump-name { display: block; } }
+.shelf-oona, .jump-oona { --group: var(--k-teal); }
+.shelves-view .shelf-wild { --ground: var(--p-frogs); --base: var(--a-leaf); }
+.shelves-view .shelf-puzzles { --ground: var(--p-moth); --base: var(--a-stone); }
+.shelves-view .shelf-cars { --ground: var(--p-cars); --base: var(--a-stone); }
+.shelves-view .shelf-colour { --ground: var(--p-shells); --base: var(--a-pink); }
+.shelves-view .shelf-maths { --ground: var(--p-magpie); --base: var(--a-sand); }
+.shelves-view .shelf-physics { --ground: var(--p-bottles); --base: var(--a-stone); }
+.shelves-view .shelf-oona { --ground: var(--p-bridge); --base: var(--a-sky); }
+.shelves-view .shelf { margin-block: var(--s-4); border: 3px solid var(--a-ink); border-radius: var(--r-l); background: var(--ground); overflow: clip; }
+.shelves-view .land { display: block; height: 56px; border-bottom: 3px solid var(--a-ink); overflow: clip; }
+/* never wider than the drawing can fill without cutting its sky off: what lies outside the box still shows */
+.shelves-view .land > svg { width: min(100%, 30rem); margin-inline: auto; overflow: visible; }
+.shelves-view .shelf h2 { position: relative; width: fit-content; max-width: calc(100% - 2 * var(--s-2) - 56px); margin: var(--s-2) var(--s-2) var(--s-3); padding: var(--s-1) var(--s-3); border: 3px solid var(--a-ink); border-radius: var(--r-l); background: var(--group); color: var(--c-on-action); font-size: var(--t-m); scroll-margin-top: 4.5rem; }
+.shelves-view .shelf h2::after { content: ''; position: absolute; top: 100%; left: var(--s-5); width: 10px; height: 9px; border: solid var(--a-ink); border-width: 0 2px 2px; background: var(--a-wood); }
+.shelves-view .shelf .tiles { padding: var(--s-1) var(--s-2) var(--s-3); }
+.shelves-view .shelf { position: relative; }
+.shelves-view .shelf-up { position: absolute; right: var(--s-2); top: 62px; display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 8px; border: 3px solid var(--a-ink); border-radius: var(--r-m); background: var(--c-paper); touch-action: manipulation; }
+.shelves-view .shelf-up .pic { width: 100%; height: 100%; }
+.shelves-view .jumps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3) 3px; width: min(100%, 30rem); margin-inline: auto; padding: var(--s-1) 3px var(--s-3); background: var(--c-paper-2); }
+.shelves-view .jump { position: relative; min-width: 44px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 0 2px; border: 3px solid var(--a-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); font-weight: 700; touch-action: manipulation; box-shadow: inset 0 6px 0 var(--group), 0 4px 0 var(--a-ink); }
+/* the post the sign stands on */
+.shelves-view .jump::after { content: ''; position: absolute; top: calc(100% + 7px); left: calc(50% - 5px); width: 10px; height: 8px; border: solid var(--a-ink); border-width: 0 2px 2px; background: var(--a-wood); }
+.shelves-view .jump-art { display: block; flex: none; width: 32px; height: 32px; }
+.shelves-view .jump-art svg { display: block; width: 100%; height: 100%; }
+.shelves-view .jump-name { font-size: 1rem; line-height: 1.15; letter-spacing: -.02em; }
+.shelves-view .jumps .jump:focus-visible { box-shadow: inset 0 6px 0 var(--group), 0 0 0 3px var(--c-focus-halo), 0 4px 0 3px var(--a-ink); }
+/* with room to spare the signs make one row that stays in sight, so the lands need no way back up */
+@media (min-width: 600px) and (min-height: 501px) {
+  .shelves-view .jumps { position: sticky; top: 0; z-index: 2; display: flex; justify-content: center; width: auto; gap: var(--s-2); padding: var(--s-2) var(--s-3) var(--s-4); border-bottom: 1px solid var(--c-line); }
+  .shelves-view .jump { flex: 0 1 6rem; }
+  .shelves-view .jump-art { width: 40px; height: 40px; }
+  .shelves-view .shelf h2 { scroll-margin-top: 11.5rem; }
+  .shelves-view .tile { scroll-margin-top: 9.5rem; }
+  .shelves-view .shelf-up { display: none; }
+}
+/* lying down, the signs fit across */
+@media (max-height: 500px) {
+  .shelves-view .jumps { grid-template-columns: repeat(7, minmax(0, 1fr)); width: min(100%, 40rem); }
+  .shelves-view .land { height: 40px; }
+  .shelves-view .land > svg { width: min(100%, 25rem); }
+  .shelves-view .shelf h2 { scroll-margin-top: 3.5rem; }
+  .shelves-view .shelf-up { top: 46px; }
+}
+/* the place to go next, as one wide card above everything else */
+.shelves-view .tiles.go-first { grid-template-columns: minmax(0, 1fr); width: min(100% - 2 * var(--s-4), 22rem); margin: var(--s-2) auto 0; padding: 0; }
+.shelves-view .go-first .tile { flex-direction: row; justify-content: flex-start; gap: var(--s-3); min-height: 0; text-align: left; font-size: var(--t-m); }
+.shelves-view .go-first .tile-art { flex: none; width: 40%; height: 80px; }
+.go-first .go-lead { display: block; color: var(--c-action-2); font-size: 1rem; }
+/* from four the name of the screen has a line of its own under the buttons */
+@media (min-height: 501px) {
+  html:not(.baby) .shelves-view .topbar { flex-wrap: wrap; }
+  html:not(.baby) .shelves-view .map-title { position: static; order: 1; flex-basis: 100%; width: auto; height: auto; overflow: visible; clip-path: none; text-align: center; font-size: var(--t-xl); }
+}
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-3); list-style: none; }
-.tiles .tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); height: 100%; min-height: 140px; padding: var(--s-2); border-bottom: 4px solid var(--c-shade); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; touch-action: manipulation; }
-.tiles .tile.next { border: 4px solid var(--c-action); }
+.tiles .tile { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); height: 100%; min-height: 140px; padding: var(--s-2); border-radius: var(--r-l); background: var(--c-paper); color: var(--c-ink); font-weight: 700; line-height: 1.15; text-align: center; text-decoration: none; touch-action: manipulation; }
+/* drawn with an ink line and a lip, as on Home; the next place has a ring round it */
+.shelves-view .tiles { row-gap: var(--s-4); }
+.shelves-view .tiles .tile { border: 3px solid var(--a-ink); box-shadow: 0 5px 0 var(--a-ink); }
+.shelves-view .tiles .tile.next { box-shadow: 0 0 0 5px var(--c-action), 0 5px 0 5px var(--a-ink); }
+.shelves-view .tiles .tile:focus-visible { box-shadow: 0 0 0 3px var(--c-focus-halo), 0 5px 0 3px var(--a-ink); }
+.shelves-view .tiles .tile.next:focus-visible { box-shadow: 0 0 0 5px var(--c-action), 0 5px 0 5px var(--a-ink); outline-offset: 6px; }
+/* round ground for each picture to stand on */
+.shelves-view .tile-art { position: relative; isolation: isolate; }
+.shelves-view .tile-art::before { content: ''; position: absolute; inset: auto 8% 0; height: 24%; border-radius: 50%; background: var(--base, var(--a-sand)); z-index: -1; }
+.tile-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .tile-art { display: block; width: 100%; max-width: 12rem; height: 104px; }
 .tile-art svg { display: block; width: 100%; height: 100%; }
+/* pictures with a sky of their own get the same soft corners as everything round them */
+.shelves-view .tiles .tile-art > svg { border-radius: var(--r-m); }
+/* In the big grid the picture box has a set height, so each drawing is sized to its own shape and keeps its rounded corners. */
+.shelves-view .tiles.big .tile-art { display: grid; place-items: center; container-type: size; flex: none; }
+.shelves-view .tiles.big .tile-art > svg { width: min(100cqw, 100cqh * var(--ratio, 1)); height: auto; aspect-ratio: var(--ratio, 1); }
 .tiles .tile .perch { position: absolute; top: -8px; right: -4px; width: 48px; height: 48px; }
 @media (min-width: 560px) { .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tile-art { height: 130px; } }
 @media (min-width: 900px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -43,6 +99,7 @@
 .tiles.big { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 44rem; margin-inline: auto; padding: var(--s-2) 0; }
 .tiles.big .tile { justify-content: center; font-size: var(--t-m); overflow-wrap: anywhere; }
 .tiles.big .tile-art { max-width: none; height: clamp(104px, 34vw, 210px); }
+@media (min-width: 900px) { .tiles.big { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tiles.big .tile-art { height: 170px; } }
 @media (max-height: 500px) { .tiles.big { grid-template-columns: repeat(3, minmax(0, 1fr)); } .tiles.big .tile-art { height: 120px; } }
 
 /* story pictures, shared by the intro, the ending and the book */

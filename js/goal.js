@@ -7,8 +7,16 @@ export const cards = pics => (Array.isArray(pics) ? pics : [pics])
   .filter(p => typeof p === 'string' && p.trim()).slice(0, 4)
   .map(p => p.trim().startsWith('<') ? p.trim() : svg(p.trim()));
 
+// Marks that say what to do. A toddler's card leaves them out and shows only how it ends.
+const SYMBOLS = ['eye', 'paw', 'check', 'right', 'down', 'left', 'up'];
+export const wanted = pics => [pics].flat()
+  .filter(p => typeof p === 'string' && p.trim() && !SYMBOLS.includes(p.trim())).slice(-1);
+// Ages 2 and 3, or a round played at level 0.
+const little = () => globalThis.document?.documentElement?.classList.contains('baby')
+  || globalThis.document?.querySelector?.('.trip-view.baby');
+
 export function goalCard(scope, pics, onTap) {
-  const list = cards(pics);
+  const list = cards(little() ? wanted(pics) : pics);
   if (!list.length) return null;
   return button(scope, { class: 'goal', 'aria-label': 'Show me what to do' }, () => onTap(),
     list.map(p => h('span', { class: 'goal-pic', 'aria-hidden': 'true' }, draw(p))));
