@@ -3,7 +3,7 @@
 // Level 5 up: the sliding car park. Cars slide along their own line until red Pip can reach the exit.
 import { h, draw, button, nudge } from '../engine/dom.js';
 import { one, shuffle, int } from '../engine/random.js';
-import { art as frame, palArt, at2, sceneArt, point, unpoint, fresh, PALS } from '../pals.js';
+import { art as frame, palArt, pipArt, at2, sceneArt, point, unpoint, fresh, PALS } from '../pals.js';
 
 // ---- levels 0-4: one-way cars ----
 export const DIRS = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -51,7 +51,7 @@ function jumble(rng, level) {
         }
       }
       if (!open.length) break;
-      cars.push({ ...one(rng, open), c: cars.length % 4 });
+      cars.push({ ...one(rng, open), c: cars.length % PAINT.length });
     }
     if (cars.length === count && (waves(cars, size) >= depth || tries > 300)) return { mode: 'out', size, cars: shuffle(rng, cars) };
   }
@@ -137,7 +137,7 @@ function park(rng, level) {
   while (!pool.length) pool = found.states.filter((_, i) => found.far[i] === d), d += pool.length ? 0 : -1;
   let s = one(rng, pool);
   // Turned upside down, the exit sits one row lower: the same puzzle looks new.
-  const flip = rng() < 0.5, paint = int(rng, 0, 3);
+  const flip = rng() < 0.5, paint = int(rng, 0, PAINT.length - 1);
   return {
     mode: 'slide',
     size,
@@ -146,7 +146,7 @@ function park(rng, level) {
     cars: cars.map((c, i) => {
       const p = s % 8;
       s = Math.floor(s / 8);
-      const car = { h: c.h, len: c.len, lane: c.lane, p, c: i ? (i + paint) % 4 : 'pip' };
+      const car = { h: c.h, len: c.len, lane: c.lane, p, c: i ? (i + paint) % PAINT.length : 'pip' };
       if (flip) { if (c.h) car.lane = size - 1 - c.lane; else car.p = size - c.len - p; }
       return car;
     }),
@@ -156,43 +156,70 @@ function park(rng, level) {
 const PLANTER = frame('<rect x="8" y="8" width="84" height="84" rx="14" class="f-wood s-ink" stroke-width="5"/><rect x="20" y="20" width="60" height="60" rx="10" class="f-moss s-ink" stroke-width="4"/>'
   + [[36, 38], [64, 46], [44, 64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" class="f-foam s-ink" stroke-width="3"/><circle cx="${x}" cy="${y}" r="3.5" class="f-sun"/>`).join(''), 100, 100);
 // ---- drawing: top view, drawn facing right, then turned ----
-const PAINT = ['f-blue', 'f-teal', 'f-purple', 'f-sun'];
-const NAMES = ['Blue', 'Green', 'Purple', 'Yellow'];
-const wheel = (x, y) => `<rect x="${x}" y="${y}" width="24" height="14" rx="6" class="f-ink"/>`;
-const eye = y => `<circle cx="0" cy="${y}" r="7.5" class="f-foam s-ink" stroke-width="2.5"/><circle cx="2.5" cy="${y}" r="3.5" class="f-ink"/>`;
+const PAINT = ['f-blue', 'f-leaf', 'f-purple', 'f-sun', 'f-pink', 'f-amber', 'f-foam', 'f-stone'];
+const NAMES = ['Blue', 'Green', 'Purple', 'Yellow', 'Pink', 'Orange', 'White', 'Grey'];
+// A tyre seen from above; its tread rolls while the car is moving.
+const wheel = (x, y) => `<rect x="${x}" y="${y}" width="26" height="15" rx="6" class="f-ink"/>`
+  + `<g class="jam-tread"><path d="M${x + 9} ${y + 3}v9M${x + 17} ${y + 3}v9M${x + 23} ${y + 3}v9" class="s-stone" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>`;
+const screen = x => `<path d="M${x} 24 ${x + 12} 21Q${x + 21} 50 ${x + 12} 79L${x} 76Q${x + 6} 50 ${x} 24Z" class="f-sky s-ink" stroke-width="3" stroke-linejoin="round"/>`
+  + `<path d="M${x + 9} 31q4 8 4 14" class="s-foam" stroke-width="3" stroke-linecap="round" fill="none"/>`;
 export function carArt(c, len = 1, dir = 'e', arrow = false) {
-  const W = len * 100, pip = c === 'pip', truck = len > 2;
+  const W = len * 100, pip = c === 'pip', truck = len > 2, mark = pip ? -1 : c % 4;
   const body = pip ? 'f-red' : `jam-c${c} ${PAINT[c]}`;
-  let g = wheel(16, 5) + wheel(16, 81) + wheel(W - 40, 5) + wheel(W - 40, 81) + (truck ? wheel(W / 2 - 40, 5) + wheel(W / 2 - 40, 81) : '');
+  // Rounder at the nose than at the tail, so the front is plain from every side.
+  const shell = (x, r) => `<path d="M${x} 30Q${x} 14 ${x + 20} 14H${r - 28}Q${r} 17 ${r} 50Q${r} 83 ${r - 28} 86H${x + 20}Q${x} 86 ${x} 70Z" class="${body} s-ink" stroke-width="4" stroke-linejoin="round"/>`;
+  const mirrors = [11, 89].map(y => `<ellipse cx="${W - 43}" cy="${y}" rx="6" ry="8" class="${body} s-ink" stroke-width="3"/>`).join('');
+  let g = wheel(14, 4) + wheel(14, 81) + wheel(W - 42, 4) + wheel(W - 42, 81) + (truck ? wheel(W / 2 - 42, 4) + wheel(W / 2 - 42, 81) : '') + mirrors;
   if (truck) {
-    // A lorry: a striped box behind a separate cab.
+    // A lorry: a slatted box behind a separate cab.
     g += `<rect x="6" y="13" width="${W - 92}" height="74" rx="10" class="${body} s-ink" stroke-width="4"/>`
       + Array.from({ length: 4 }, (_, i) => `<path d="M${34 + i * ((W - 140) / 3)} 17v66" class="s-ink jam-slat" stroke-width="4"/>`).join('')
-      + `<rect x="${W - 82}" y="15" width="76" height="70" rx="22" class="${body} s-ink" stroke-width="4"/>`;
-  } else g += `<rect x="6" y="13" width="${W - 12}" height="74" rx="28" class="${body} s-ink" stroke-width="4"/>`;
-  // Rear window, windscreen with two eyes looking the way the car points, headlamps and tail lamps.
-  if (!truck && !arrow) g += '<rect x="17" y="30" width="13" height="40" rx="6" class="f-sky s-ink" stroke-width="3"/>';
-  g += `<rect x="${W - 46}" y="21" width="24" height="58" rx="11" class="f-sky s-ink" stroke-width="3"/><g transform="translate(${W - 34} 0)">${eye(38)}${eye(62)}</g>`
-    + `<rect x="${W - 17}" y="20" width="10" height="16" rx="5" class="f-sun s-ink" stroke-width="2"/><rect x="${W - 17}" y="64" width="10" height="16" rx="5" class="f-sun s-ink" stroke-width="2"/>`
-    + '<path d="M9 30v8M9 62v8" class="s-ink" stroke-width="5" stroke-linecap="round"/>';
-  if (truck && c === 1) g += `<path d="M18 32h${W - 116}M18 68h${W - 116}" class="s-foam" stroke-width="7" stroke-linecap="round"/>`;
-  else if (truck && c === 2) g += [0, 1, 2].flatMap(i => [32, 68].map(y => `<circle cx="${34 + (i + 0.5) * ((W - 140) / 3)}" cy="${y}" r="7" class="f-foam"/>`)).join('');
-  else if (truck && c === 3) g += `<rect x="18" y="32" width="${W - 116}" height="36" rx="8" class="f-wood s-ink" stroke-width="3"/>`;
-  if (pip) g += `<path d="M18 50C23 31 44 33 51 50 44 67 23 69 18 50Z" class="f-leaf s-ink" stroke-width="3"/>`
-    + [[W - 62, 30], [W - 58, 68], [W / 2, 22], [W / 2 + 8, 76]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" class="f-sand"/>`).join('');
-  else if (!truck && c === 1) g += `<path d="M36 36h${W - 90}M36 64h${W - 90}" class="s-foam" stroke-width="7" stroke-linecap="round"/>`;
-  else if (!truck && c === 2) g += [[40, 32], [40, 68], [W - 60, 32], [W - 60, 68]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" class="f-foam"/>`).join('');
-  else if (c === 3 && arrow) g += `<rect x="15" y="24" width="10" height="52" rx="5" class="f-wood"/>`;
-  else if (!truck && c === 3) g += `<rect x="34" y="28" width="${W - 90}" height="44" rx="8" class="f-wood s-ink" stroke-width="3"/>`;
-  // One big arrow head on the roof for the one-way game.
-  if (arrow && !pip) g += '<path d="M31 32 46 50 31 68" class="jam-arrow" fill="none"/>';
+      + shell(W - 82, W - 5);
+  } else {
+    g += shell(7, W - 5) + '<path d="M19 28 28 30Q24 50 28 70L19 72Q14 50 19 28Z" class="f-sky s-ink" stroke-width="3" stroke-linejoin="round"/>';
+  }
+  // Windscreen, headlamps in front and tail lamps behind.
+  g += screen(W - 42)
+    + [23, 65].map(y => `<rect x="${W - 17}" y="${y}" width="9" height="12" rx="4.5" class="f-sun s-ink" stroke-width="2"/>`).join('')
+    + [24, 64].map(y => `<rect x="8" y="${y}" width="6" height="12" rx="3" class="${pip ? 'f-amber' : 'f-red'}"/>`).join('');
+  // Each paint has its own mark as well, along the sides, clear of the roof.
+  if (truck && mark === 1) g += `<path d="M18 30h${W - 116}M18 70h${W - 116}" class="s-ink jam-mark" stroke-width="6" stroke-linecap="round"/>`;
+  else if (truck && mark === 2) g += [0, 1, 2].flatMap(i => [30, 70].map(y => `<circle cx="${34 + (i + 0.5) * ((W - 140) / 3)}" cy="${y}" r="6" class="f-ink jam-mark"/>`)).join('');
+  else if (truck && mark === 3) g += `<rect x="18" y="32" width="${W - 116}" height="36" rx="8" class="f-wood s-ink" stroke-width="3"/>`;
+  else if (mark === 1) g += `<path d="M33 22h${W - 82}M33 78h${W - 82}" class="s-ink jam-mark" stroke-width="5" stroke-linecap="round"/>`;
+  else if (mark === 2) g += [[36, 23], [36, 77], [W - 50, 23], [W - 50, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" class="f-ink jam-mark"/>`).join('');
+  else if (mark === 3) g += `<path d="M36 22v-3M36 22h${W - 86}M36 78h${W - 86}" class="s-wood" stroke-width="7" stroke-linecap="round"/>`;
+  if (pip) {
+    g += '<path d="M10 50C15 33 30 35 36 50 30 65 15 67 10 50Z" class="f-leaf s-ink" stroke-width="3"/>'
+      + [[W - 56, 24], [W - 56, 76], [W / 2 - 8, 23], [W / 2 - 8, 77]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.5" class="f-sand"/>`).join('');
+  }
+  // In the one-way game a pale arrow on the roof says which way the car will go.
+  if (arrow) g += '<path d="M33 43H45V33L61 50 45 67V57H33Z" class="f-foam s-ink" stroke-width="3.5" stroke-linejoin="round"/>';
   const turn = { e: '', w: `translate(${W} 0) scale(-1 1)`, s: 'translate(100 0) rotate(90)', n: `translate(0 ${W}) rotate(-90)` }[dir];
   const tall = dir === 'n' || dir === 's';
   return frame(`<g transform="${turn}">${g}</g>`, tall ? 100 : W, tall ? W : 100, 'jam-car');
 }
 const CHEVRON = { n: 'M6 17 14 8l8 9', s: 'M6 11l8 9 8-9', w: 'M17 6 8 14l9 8', e: 'M11 6l9 8-9 8' };
 const chevron = d => frame(`<path d="${CHEVRON[d]}" class="s-ink" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`, 28, 28);
-const friends = (a, b) => frame(at2(palArt(a), 0, 0) + at2(palArt(b), 110, 0), 210, 122, 'jam-pals');
+// A friend holding up a little flag to wave someone off; `flip` holds it in the other hand.
+export function waver(name, flip = false) {
+  const hand = '<path d="M98 66V18" class="s-wood" fill="none" stroke-width="5" stroke-linecap="round"/>'
+    + '<path d="M99 18 126 28 99 40Z" class="f-coral s-ink" stroke-width="3" stroke-linejoin="round"/>'
+    + '<path d="M70 82Q90 84 98 66" class="s-ink" fill="none" stroke-width="13" stroke-linecap="round"/>'
+    + '<path d="M70 82Q90 84 98 66" class="s-sand" fill="none" stroke-width="8" stroke-linecap="round"/>'
+    + '<circle cx="98" cy="65" r="7" class="f-sand s-ink" stroke-width="3"/>';
+  const who = palArt(name) + hand;
+  return flip ? `<g transform="translate(100 0) scale(-1 1)">${who}</g>` : who;
+}
+// The send-off picture: two friends on the grass and, on the road in front, whoever is arriving.
+export function sendOff([a, b], arriving) {
+  return '<svg class="art" viewBox="0 0 400 240" aria-hidden="true" focusable="false">'
+    + '<rect width="400" height="240" rx="22" class="f-sky"/><circle cx="200" cy="48" r="22" class="f-sun"/>'
+    + '<path d="M0 132Q90 84 196 122T400 110V150H0Z" class="f-leaf"/><path d="M0 128H400V218Q400 240 378 240H22Q0 240 0 218Z" class="f-sand"/>'
+    + at2(waver(a), 8, 42, 0.9) + at2(waver(b, true), 302, 42, 0.9)
+    + '<rect y="160" width="400" height="62" class="f-stone"/><path d="M14 191H386" class="s-foam" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="20 22"/>'
+    + `<g class="send-car">${arriving}</g></svg>`;
+}
 const nameOf = (c, len) => (c === 'pip' ? 'Red Pip' : `${NAMES[c]} ${len > 2 ? 'lorry' : 'car'}`);
 
 function lot(ctx, size, mode) {
@@ -201,16 +228,34 @@ function lot(ctx, size, mode) {
   ctx.stage.append(root);
   return { root, board };
 }
-function cheer(ctx, board) {
+export const lessMotion = () => !!(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  || globalThis.document?.documentElement.classList.contains('calm'));
+// Sends a car right off the screen the way it faces. Returns how long the drive takes, in ms.
+function driveOff(el, d, at, size, board) {
+  if (lessMotion()) return 150;
+  const cell = board.getBoundingClientRect?.().width / size || 80, box = el.getBoundingClientRect?.();
+  const far = box ? { e: innerWidth - box.left, w: box.right, s: innerHeight - box.top, n: box.bottom }[d] : size * cell;
+  const [dx, dy] = DIRS[d], steps = far / cell + 0.3;
+  const time = Math.round(Math.min(1500, Math.max(800, far * 2.2)));
+  el.style.setProperty('--go', `${time}ms`);
+  el.style.setProperty('--x', at.x + dx * steps);
+  el.style.setProperty('--y', at.y + dy * steps);
+  return time;
+}
+// Once the last car is on its way the car park gives way to the send-off, with Pip pulling up between two friends.
+function cheer(ctx, root, board, wait) {
   const [a, b] = shuffle(ctx.rng, PALS);
-  board.append(draw(friends(a, b), 'party'));
-  ctx.audio.horn();
-  ctx.scope.after(900, () => ctx.win(board));
+  ctx.scope.after(wait, () => {
+    root.classList.add('won');
+    root.append(draw(sendOff([a, b], at2(pipArt(), 120, 108)), 'party'));
+    ctx.audio.horn();
+  });
+  ctx.scope.after(wait + 1800, () => ctx.win(board));
 }
 
 function mountOut(ctx, { size, cars }) {
   const { scope, audio, level } = ctx;
-  const { board } = lot(ctx, size, 'out');
+  const { root, board } = lot(ctx, size, 'out');
   const left = cars.map(c => ({ ...c }));
   let driving = 0, lit = [];
   const els = left.map(c => {
@@ -233,7 +278,9 @@ function mountOut(ctx, { size, cars }) {
       block.classList.add('in-way');
       lit = [block];
       scope.after(1600, () => { if (lit[0] === block) unlit(); });
-      ctx.tell(`${nameOf(way[0].c, 1)} is in the way. It goes first.`, { say: ctx.baby });
+      // A colour names the car only while no other car on the road wears it.
+      const who = left.filter(o => o.c === way[0].c).length > 1 ? 'The car in the dashed box' : nameOf(way[0].c, 1);
+      ctx.tell(`${who} is in the way. It goes first.`, { say: ctx.baby });
       // Little ones are only shown; from level 1 a blocked tap counts towards a hint.
       if (level > 0) ctx.slip(el); else ctx.busy(el);
       return;
@@ -245,16 +292,14 @@ function mountOut(ctx, { size, cars }) {
     el.setAttribute('aria-disabled', 'true');
     el.setAttribute('tabindex', '-1');
     el.classList.add('gone');
-    const [dx, dy] = DIRS[c.d], steps = dx + dy > 0 ? size - (dx ? c.x : c.y) : (dx ? c.x : c.y) + 1;
-    el.style.setProperty('--x', c.x + dx * (steps + 0.5));
-    el.style.setProperty('--y', c.y + dy * (steps + 0.5));
+    const time = driveOff(el, c.d, c, size, board);
     driving++;
     audio.vroom(0.4);
     if (left.length) ctx.good(el);
     if (hadFocus && left.length) elOf(left.find(o => !ahead(o, left, size).length)).focus({ preventScroll: true });
     else if (hadFocus) { board.setAttribute('tabindex', '-1'); board.focus({ preventScroll: true }); }
-    scope.after(650, () => { driving--; el.classList.add('away'); });
-    if (!left.length) { ctx.guide(null); cheer(ctx, board); } else guide();
+    scope.after(time + 50, () => { driving--; el.classList.add('away'); });
+    if (!left.length) { ctx.guide(null); cheer(ctx, root, board, Math.round(time * 0.7)); } else guide();
   }
   function guide() {
     ctx.guide(step => {
@@ -417,6 +462,7 @@ function mountSlide(ctx, puzzle) {
     if (last?.i !== i) history.push({ i, from: c.p });
     c.p = to;
     if (history.at(-1).from === to) history.pop();
+    nudge(scope, els[i], 'rolling', 300);
     const hadFocus = root.contains(document.activeElement);
     select(-1);
     place();
@@ -433,8 +479,12 @@ function mountSlide(ctx, puzzle) {
     els[0].classList.add('gone');
     for (const b of [undo, reset]) b.setAttribute('aria-disabled', 'true');
     ctx.tell('Pip is out!', { say: false });
-    scope.after(300, () => { els[0].style.setProperty('--x', size + 1); audio.vroom(0.5); });
-    cheer(ctx, board);
+    // The last slide finishes first, then Pip drives right off.
+    scope.after(300, () => {
+      const time = driveOff(els[0], 'e', { x: size - 2, y: cars[0].lane }, size, board);
+      audio.vroom(0.5);
+      cheer(ctx, root, board, Math.round(time * 0.7));
+    });
   }
   function guide() {
     ctx.guide(step => {

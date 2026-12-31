@@ -1,18 +1,27 @@
 /* The child's own creature in its small world, after Finished and in My Pictures. */
-.alive { display: grid; inline-size: 100%; max-inline-size: 30rem; margin-inline: auto; }
-.alive > * { grid-area: 1 / 1; }
+.alive { display: grid; justify-items: center; gap: var(--s-2); inline-size: 100%; max-inline-size: 30rem; margin-inline: auto; }
 .alive .drive, .finale .alive .drive { inline-size: 100%; min-inline-size: 0; }
-.alive-where { place-self: start end; z-index: 1; display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); margin: var(--s-1); padding: 0; border: 3px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); color: inherit; cursor: pointer; }
+/* "Somewhere else" stands under the card, so that nothing in the picture is covered. */
+.alive-where { display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); padding: 0; border: 3px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); color: inherit; cursor: pointer; }
 .alive-where .ico { inline-size: 44px; block-size: 44px; }
 
-.finale .alive { inline-size: min(100%, 40dvh); min-inline-size: min(100%, 12rem); }
-@media (min-width: 40rem) and (orientation: landscape) {
-  .finale .alive { inline-size: min(100%, calc((100dvh - 260px) * 1.33)); }
+/* The card is the finale: as wide as the sheet, as far as the buttons below it allow. */
+.finale .alive { inline-size: min(100%, max(12rem, calc((100dvh - 330px) * 1.333))); }
+.finale .alive:has(.alive-where) { inline-size: min(100%, max(12rem, calc((100dvh - 390px) * 1.333))); }
+@media (min-height: 900px) and (orientation: portrait) {
+  .finale .alive, .finale .alive:has(.alive-where) { inline-size: min(100%, 28rem); }
+  .sheet.finale:has(.alive) .framed { display: block; width: min(100%, calc((100dvh - 730px) * 1.25)); }
+}
+@media (min-width: 40rem) and (orientation: landscape) and (min-height: 501px) {
+  .finale .alive, .finale .alive:has(.alive-where) { inline-size: min(100%, calc((100dvh - 340px) * 1.333)); }
 }
 
 /* In My Pictures the card shares the sheet with the frame and the buttons, so both give up some room. */
 .sheet.look:has(.drive) .framed { width: min(100%, calc((100dvh - 480px) * 1.25)); }
 .sheet.look .alive, .sheet.look .look-side > .drive { inline-size: min(100%, 40dvh); min-inline-size: min(100%, 12rem); }
+/* Here the sheet is long already, so "Somewhere else" stands beside the card. */
+.sheet.look .alive:has(.alive-where) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; inline-size: 100%; }
+.sheet.look .alive:has(.alive-where) .drive { justify-self: end; inline-size: min(100%, max(12rem, calc(60dvh - 200px))); }
 /* A short upright phone holds both, smaller: the child's own picture above, the card below. */
 @media (max-height: 700px) and (orientation: portrait) {
   .sheet.look:has(.drive) { gap: var(--s-3); }
@@ -21,13 +30,18 @@
 @media (max-height: 500px) and (orientation: landscape) {
   .sheet.look:has(.drive) .framed { width: min(100%, calc((100dvh - 90px) * 1.25)); }
   .sheet.look .alive, .sheet.look .look-side > .drive { inline-size: min(100%, max(11rem, calc((100dvh - 290px) * 2.3))); }
-  /* The card is too small here to share its corner, so the button stands beside it. */
-  .sheet.look .alive { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--s-2); inline-size: 100%; }
-  .sheet.look .alive .drive { justify-self: end; inline-size: min(100%, max(11rem, calc((100dvh - 290px) * 2.3))); }
-  .sheet.look .alive-where { grid-area: 1 / 2; margin: 0; }
-  /* After Finished the card takes a whole column, with the framed picture small under it, so the waking is seen. */
+  .sheet.look .alive:has(.alive-where) .drive { inline-size: min(100%, max(11rem, calc((100dvh - 290px) * 2.3))); }
+  /* A creature's card goes under its painting, so the buttons have a column to themselves and nothing scrolls. */
+  .sheet.look:has(.alive) .look-side { display: contents; }
+  .sheet.look:has(.alive) .look-side > * { grid-column: 2; }
+  .sheet.look:has(.alive) .framed { grid-area: 1 / 1 / span 2; width: min(100%, calc((100dvh - 215px) * 1.25)); justify-self: center; }
+  .sheet.look .look-side > .alive { grid-area: 3 / 1; }
+  .sheet.look .look-side > .alive .drive { inline-size: min(12rem, calc((100dvh - 230px) * 1.333)); }
+  .sheet.look:has(.alive) { row-gap: var(--s-3); }
+  /* After Finished the card takes a whole column: it shows the painting, so the frame gives up its place. */
+  .sheet.finale:has(.alive) .framed { display: none; }
   .sheet.finale:has(.alive) .side { display: contents; }
   .sheet.finale:has(.alive) .side > * { grid-column: 2; }
-  .sheet.finale:has(.alive) .side > .alive { grid-area: 1 / 1; inline-size: min(100%, calc((100dvh - 200px) * 2.2)); }
-  .sheet.finale:has(.alive) .framed { grid-area: 2 / 1 / span 3; width: min(100%, calc((100dvh - 230px) * 1.25)); }
+  .sheet.finale:has(.alive) .side > .alive { grid-area: 1 / 1 / span 3; inline-size: min(100%, calc((100dvh - 60px) * 1.333)); }
+  .sheet.finale .side > .alive:has(.alive-where) { inline-size: min(100%, calc((100dvh - 120px) * 1.333)); }
 }

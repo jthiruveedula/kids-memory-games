@@ -4,7 +4,7 @@
 // -> stops in a set order -> bigger boards with mud to drive round.
 import { h, draw, button, nudge, fit } from '../engine/dom.js';
 import { int, shuffle } from '../engine/random.js';
-import { art as frame, pipArt, palArt, wheelArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
+import { art as frame, pipArt, palArt, sceneArt, at2, point, unpoint, fresh, PALS } from '../pals.js';
 import { busy, nearTap } from './park.js';
 
 // Openings are bits: top 1, right 2, bottom 4, left 8. A quarter turn clockwise shifts them.
@@ -278,6 +278,66 @@ function compose(rng, level) {
   return solved(p, p.tiles) ? null : p;
 }
 
+// ---- the drive ----
+export const HALF_CAR = 0.32; // half a car's length, in cells
+// The way one car drives, in cell units from the board's top left corner: [{ x, y, deg }, ...].
+// It starts on its drive in the gutter, follows each piece's own curve and pulls up nose to the door.
+export function drivePath(p, way, c, gutter) {
+  const end = ends(p)[c], out = [];
+  const heading = p.flip ? -1 : 1;
+  const mid = (i, s) => [(i % p.w) + 0.5 + DX[s] / 2, Math.floor(i / p.w) + 0.5 + DY[s] / 2];
+  const bez = (a, b, q, d, n = 12) => {
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, u = 1 - t;
+      out.push([0, 1].map(j => u * u * u * a[j] + 3 * u * u * t * b[j] + 3 * u * t * t * q[j] + t * t * t * d[j]));
+    }
+  };
+  const straight = (a, d) => bez(a, [0, 1].map(j => a[j] + (d[j] - a[j]) / 3), [0, 1].map(j => a[j] + (d[j] - a[j]) * 2 / 3), d, 8);
+  out.push([p.flip ? p.w + gutter / 2 : -gutter / 2, p.cars[c].from + 0.5]);
+  straight(out[0], mid(way[0], end.in));
+  way.forEach((i, k) => {
+    const side = j => SIDES.find(s => next(p, i, s) === j);
+    const a = k ? side(way[k - 1]) : end.in, last = k === way.length - 1, b = last ? end.out : side(way[k + 1]);
+    const from = mid(i, a), centre = [(i % p.w) + 0.5, Math.floor(i / p.w) + 0.5];
+    // A point `along` cells from the centre towards a side, and `over` cells to the right of that line.
+    const to = (s, along, over = 0) => [centre[0] + DX[s] * along - DY[s] * over, centre[1] + DY[s] * along + DX[s] * over];
+    if (last) {
+      const stop = to(b, 0.5 - HALF_CAR);
+      bez(from, to(a, 0.2), to(b, 0.35 - HALF_CAR), stop, 20);
+    } else if (a === b) {
+      // A dead end such as a stop: drive in, loop round and drive out again.
+      const R = 0.13, K = R * 4 / 3;
+      bez(from, to(a, 0.25), to(a, 0.2, R), to(a, 0, R));
+      bez(to(a, 0, R), to(a, -K, R), to(a, -K, -R), to(a, 0, -R));
+      bez(to(a, 0, -R), to(a, 0.2, -R), to(a, 0.25), from);
+    } else {
+      // The same curve the piece is painted with: through the centre.
+      const q = mid(i, b);
+      bez(from, [0, 1].map(j => from[j] + (centre[j] - from[j]) * 2 / 3), [0, 1].map(j => q[j] + (centre[j] - q[j]) * 2 / 3), q);
+    }
+  });
+  let deg = heading > 0 ? 0 : 180;
+  return out.map(([x, y], k) => {
+    const a = out[Math.max(0, k - 1)], b = out[Math.min(out.length - 1, k + 1)];
+    if (k && k < out.length - 1 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 1e-6) {
+      const want = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+      deg += ((want - deg) % 360 + 540) % 360 - 180; // the short way round
+    } else if (k === out.length - 1) deg = Math.round(deg / 90) * 90;
+    return { x, y, deg };
+  });
+}
+// Keyframes for a car element one cell square that rests where the path starts.
+export function driveFrames(path) {
+  const far = [0];
+  for (let k = 1; k < path.length; k++) far.push(far[k - 1] + Math.hypot(path[k].x - path[k - 1].x, path[k].y - path[k - 1].y));
+  const total = far.at(-1), n2 = v => Math.round(v * 100) / 100;
+  return {
+    length: total,
+    frames: path.map((s, k) => ({ offset: k === path.length - 1 ? 1 : far[k] / total,
+      transform: `translate(${n2((s.x - path[0].x) * 100)}%, ${n2((s.y - path[0].y) * 100)}%) rotate(${n2(s.deg)}deg)` })),
+  };
+}
+
 // ---- drawing ----
 const ROAD = {
   [I]: 'M50 0V100',
@@ -301,12 +361,28 @@ const badge = (c, x, y, s = 1) => `<path d="${c ? HEART : STAR}" transform="tran
 // Home, marked with the same sign as its car: Pip's star, or the van's heart.
 const house = c => `<path d="M16 48H84V94H16Z" class="f-sand s-ink" stroke-width="4"/>`
   + `<path d="M6 52 50 12 94 52Z" class="${c ? 'f-sea' : 'f-red'} s-ink" stroke-width="4" stroke-linejoin="round"/>`
-  + '<rect x="39" y="62" width="22" height="32" rx="10" class="f-wood s-ink" stroke-width="3"/>' + badge(c, 50, 40, 1.1);
-// The second car: a tall blue van, so it differs in shape as well as colour.
-const van = '<g><rect x="12" y="6" width="130" height="80" rx="16" class="f-sea s-ink" stroke-width="4"/>'
-  + '<rect x="96" y="18" width="34" height="28" rx="8" class="f-sky"/><rect x="28" y="18" width="30" height="28" rx="8" class="f-sky"/>'
-  + badge(1, 62, 66, 1.4) + wheelArt(42, 90, 18, 'heart') + wheelArt(114, 90, 18, 'heart') + '</g>';
-const carArt = c => frame(c ? van : pipArt(), 160, 112);
+  + '<rect x="39" y="62" width="22" height="32" rx="10" class="f-wood s-ink" stroke-width="3"/>'
+  + '<rect x="42" y="65" width="16" height="28" rx="7" class="lamp f-sun"/>' + badge(c, 50, 40, 1.1);
+// The short drive across the gutter, so no car ever stands or travels off the road. w: gutter width in cells.
+const lane = (w, leading) => {
+  const d = leading ? `M14 50H${w * 100}` : `M0 50H${w * 30}`;
+  return `<svg class="art" viewBox="0 0 ${w * 100} 100" aria-hidden="true" focusable="false">`
+    + line(d, 's-ink', 44, ' stroke-linecap="round"') + line(d, 'tar', 36, ' stroke-linecap="round"') + line(d, 'mid', 5) + '</svg>';
+};
+// Both cars are seen from above, nose to the right, so they can turn with the road.
+// Pip: red, with the leaf spoiler at the back and a star on the roof. The van: blue, boxier, with a heart.
+const WHEELS = [[24, 23], [62, 23], [24, 68], [62, 68]].map(([x, y]) => `<rect x="${x}" y="${y}" width="15" height="9" rx="4" class="f-ink"/>`).join('');
+const LAMPS = '<circle cx="78" cy="35" r="3.5" class="f-sun"/><circle cx="78" cy="65" r="3.5" class="f-sun"/>';
+const PIP = WHEELS
+  + '<rect x="18" y="28" width="64" height="44" rx="19" class="f-red s-ink" stroke-width="3.5"/>'
+  + '<path d="M58 35Q69 38 69 50T58 65Q62 50 58 35Z" class="f-sky s-ink" stroke-width="2.5" stroke-linejoin="round"/>'
+  + '<rect x="33" y="34" width="24" height="32" rx="9" class="f-sand s-ink" stroke-width="2.5"/>' + badge(0, 45, 50, 0.9)
+  + '<path d="M17 30Q31 36 30 50T17 70Q22 60 22 50T17 30Z" class="f-leaf s-ink" stroke-width="2.5" stroke-linejoin="round"/>' + LAMPS;
+const VAN = WHEELS
+  + '<rect x="18" y="27" width="64" height="46" rx="10" class="f-sea s-ink" stroke-width="3.5"/>'
+  + '<rect x="64" y="33" width="9" height="34" rx="3" class="f-sky s-ink" stroke-width="2.5"/>'
+  + '<rect x="24" y="33" width="35" height="34" rx="5" class="f-sky"/>' + badge(1, 42, 51, 1) + LAMPS;
+const carArt = c => frame(c ? VAN : PIP, 100, 100);
 const PUMP = '<rect x="28" y="20" width="34" height="62" rx="7" class="f-red s-ink" stroke-width="5"/><rect x="35" y="28" width="20" height="17" rx="3" class="f-foam"/>'
   + line('M62 38q18 2 14 24t-4 14', 's-ink', 6) + line('M20 84H70', 's-ink', 8);
 const SHOP = '<rect x="18" y="42" width="64" height="42" class="f-sand s-ink" stroke-width="5"/>'
@@ -424,10 +500,21 @@ export default {
       pics[i] = road;
       board.append(el);
     }
+    const lanes = [];
     const cars = all.map((end, c) => {
       const west = p.flip ? p.w + 2 : 1, east = p.flip ? 1 : p.w + 2;
-      board.append(h('div', { class: 'home', role: 'img', 'aria-label': c ? 'Home of the blue van, with a heart' : 'Home of Pip, with a star', style: spot(east, p.cars[c].to + 1) }, draw(frame(house(c), 100, 100))));
-      const car = h('div', { class: `car${p.flip ? ' west' : ''}`, role: 'img', 'aria-label': c ? 'Blue van waiting' : 'Pip waiting', style: spot(west, p.cars[c].from + 1) }, draw(carArt(c)));
+      const from = p.cars[c].from, to = p.cars[c].to;
+      const drive = (col, row, leading) => {
+        const el = h('div', { class: `lane${p.flip === leading ? ' back' : ''}`, 'aria-hidden': 'true', style: spot(col, row + 1) }, draw(lane(gutter, leading)));
+        board.append(el);
+        return el;
+      };
+      lanes[c] = [drive(west, from, true), drive(east, to, false)];
+      board.append(h('div', { class: 'home', role: 'img', 'aria-label': c ? 'Home of the blue van, with a heart' : 'Home of Pip, with a star', style: spot(east, to + 1) }, draw(frame(house(c), 100, 100))));
+      const car = h('div', { class: 'car', role: 'img', 'aria-label': c ? 'Blue van waiting' : 'Pip waiting' }, draw(carArt(c)));
+      car.style.setProperty('--x', p.flip ? p.w + gutter * 1.5 - 0.5 : gutter / 2 - 0.5);
+      car.style.setProperty('--y', from);
+      car.style.setProperty('transform', `rotate(${p.flip ? 180 : 0}deg)`);
       board.append(car);
       return car;
     });
@@ -451,6 +538,11 @@ export default {
         el.classList.toggle('lit', c === 0);
         el.classList.toggle('lit2', c === 1);
         el.setAttribute('aria-label', label(i) + (c < 0 ? '' : `, joined to ${c ? 'the van' : 'Pip'}`));
+      });
+      // Each car's own two drives light up with its road.
+      lanes.forEach((pair, c) => {
+        const lit = [roads[c].size > 0, roads[c].has(all[c].to) && !!(tiles[all[c].to] & all[c].out)];
+        pair.forEach((el, k) => el.classList.toggle(c ? 'lit2' : 'lit', lit[k]));
       });
       const inTurn = p.ordered && trail(p, tiles, { still: true }).reached;
       p.stops.forEach((s, k) => cells[s.at].classList.toggle('called', p.ordered ? k < inTurn : roads[0].has(s.at) && degree(p, tiles, s.at, all[0]) > 1));
@@ -514,33 +606,19 @@ export default {
       const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
         || globalThis.document?.documentElement?.classList.contains('calm');
       const runs = cars.map((car, c) => {
-        const way = route(p, tiles, c);
-        const startX = p.flip ? p.w + gutter / 2 : -gutter / 2;
-        const endX = p.flip ? -gutter / 2 : p.w + gutter / 2;
-        const spots = [[startX, p.cars[c].from], ...way.map(i => [(i % p.w) + 0.5, Math.floor(i / p.w)]), [endX, p.cars[c].to]];
-        let west = p.flip;
-        const at = ([x, y]) => `translate(${((x - startX) / gutter) * 100}%, ${(y - p.cars[c].from) * 100}%)`;
-        const flipX = () => (west ? ' scaleX(-1)' : ' scaleX(1)');
-        const frames = [];
-        spots.forEach((s, k) => {
-          const offset = k / (spots.length - 1);
-          frames.push({ offset, transform: at(s) + flipX() });
-          const nx = spots[k + 1]?.[0];
-          if (nx != null && nx !== s[0] && (nx < s[0]) !== west) {
-            west = nx < s[0];
-            frames.push({ offset, transform: at(s) + flipX() });
-          }
-        });
-        return { car, frames, ms: Math.min(1300, 180 * spots.length) };
+        const { frames, length } = driveFrames(drivePath(p, route(p, tiles, c), c, gutter));
+        return { car, frames, ms: Math.round(Math.min(3600, Math.max(1600, length * 300))) };
       });
       const ms = Math.max(...runs.map(r => r.ms));
+      // The last piece finishes turning before anyone sets off.
+      const wait = 320;
       const anims = runs.map(r => {
         r.car.classList.add('driving');
         if (calm) {
           r.car.style.setProperty('transform', r.frames.at(-1).transform);
-          return r.car.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
+          return r.car.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
         }
-        return r.car.animate?.(r.frames, { duration: ms, fill: 'forwards', easing: 'ease-in-out' });
+        return r.car.animate?.(r.frames, { duration: r.ms, delay: wait, fill: 'both', easing: 'ease-in-out' });
       });
       let done = false;
       finish = () => {
@@ -548,10 +626,11 @@ export default {
         done = true;
         phase = 'done';
         anims.forEach(a => a?.finish?.());
+        root.classList.add('arrived');
         audio.horn?.();
-        scope.after(250, () => ctx.win(board));
+        scope.after(700, () => ctx.win(board));
       };
-      scope.after(calm ? 700 : ms, finish);
+      scope.after(calm ? 700 : wait + ms, finish);
       // A tap during the drive goes straight to the arrival. The tap that finished the road is not one.
       scope.after(0, () => scope.on(root, 'click', () => finish()));
     }

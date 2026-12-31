@@ -10,3 +10,22 @@ html.baby .pick .now .shelf-head > .pic { width: 64px; height: 64px; }
   html.baby .pick .tabs .tab { min-width: 88px; min-height: 96px; }
   html.baby .pick .tabs .tab > .pic { width: 52px; height: 52px; }
 }
+
+/* On a phone the kinds are one row to swipe, the last one half showing, so that pictures are on the first screen. */
+@media (max-width: 599px), (max-height: 500px) {
+  .pick .tabs { flex-wrap: nowrap; justify-content: flex-start; min-width: 0; max-width: 100%; overflow-x: auto; padding-block: var(--s-1); }
+  .pick .tabs .tab, html.baby .pick .tabs .tab { flex: 0 0 calc((100% - 3 * var(--s-2)) / 3.5); min-width: 0; }
+  html.baby .pick .tabs .tab { flex-basis: calc((100% - 2 * var(--s-2)) / 2.5); }
+  .pick .now .shelf-head { margin-bottom: var(--s-2); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .pick .tabs .tab { flex-basis: calc((100% - 6 * var(--s-2)) / 6.5); }
+  html.baby .pick .tabs .tab { flex-basis: calc((100% - 4 * var(--s-2)) / 4.5); }
+}
+/* A phone on its side is very short: each kind is one low chip, picture beside word, and the gaps close up. */
+@media (max-height: 500px) and (orientation: landscape) {
+  html .pick.pick { gap: var(--s-2); }
+  .pick .tabs button.tab, html.baby .pick .tabs button.tab { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: var(--s-2); min-height: var(--tap); padding-block: var(--s-1); padding-inline: var(--s-3); }
+  .pick .tabs button.tab > .pic, html.baby .pick .tabs button.tab > .pic { width: 36px; height: 36px; }
+  .pick .tab-word { white-space: nowrap; }
+}

@@ -45,4 +45,4 @@ export function placer(M) {
 }
 // Says which part of a vehicle page is being drawn, so the drive can lift the vehicle
 // out of its scenery: 'body' or 'wheel', and no name to go back.
-export const layer = (g, name) => g.layer?.(name);
+export const layer = (g, name, joint) => g.layer?.(name, joint);

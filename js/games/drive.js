@@ -2,6 +2,7 @@
 // `a` runs along the long side (start to home) and `b` across it, so wide screens can turn it sideways.
 import { h } from '../engine/dom.js';
 import { art, at2, palArt, sceneArt, PALS } from '../pals.js';
+import { waver, lessMotion } from './jam.js';
 import { DEFAULT_RIDE, rideArt } from '../vehicle.js';
 
 const PLAN = [
@@ -31,6 +32,16 @@ const nameOf = kind => NAMES[kind] ?? `the ${kind}`;
 
 const GARAGE = '<path d="M-36-8 0-36 36-8Z" class="f-red"/><rect x="-30" y="-10" width="60" height="42" class="f-sand"/><rect x="-21" y="0" width="42" height="32" rx="6" class="f-navy"/>';
 const PUMP = '<rect x="-13" y="-20" width="24" height="40" rx="5" class="f-red"/><rect x="-8" y="-14" width="14" height="11" rx="2" class="f-foam"/><path d="M11-10H17V10Q17 16 13 14" class="s-navy" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="-18" y="18" width="34" height="6" rx="3" class="f-navy"/>';
+// Treads over the tyres, seen from above; they roll while the car moves.
+function treads(ride) {
+  const bike = ride?.kind === 'bike';
+  const bars = bike ? [[26.5, 4], [26.5, 80]] : [[6.5, 19], [50.5, 19], [6.5, 63], [50.5, 63]];
+  return bars.map(([x, y]) => `<g class="tread"><path d="M${x} ${y}h${bike ? 7 : 3}M${x} ${y + 5}h${bike ? 7 : 3}" class="s-stone" stroke-width="1.8" stroke-linecap="round"/></g>`).join('');
+}
+// The garage on the road: its doorway is tall enough for the whole car, so it drives in solid.
+const HOUSE = '<path d="M-40-30 0-49 40-30Z" class="f-red"/><rect x="-30" y="-33" width="60" height="68" class="f-sand"/><rect x="-23" y="-30" width="46" height="65" rx="6" class="f-navy"/>';
+// Its door, rolled down in front of the car once it is in.
+const DOOR = '<g class="door"><rect x="-23" y="-30" width="46" height="65" rx="6" class="f-wood"/><path d="M-21-17H21M-21-4H21M-21 9H21M-21 22H21" class="s-navy" fill="none" stroke-width="2"/><rect x="-6" y="27" width="12" height="4" rx="2" class="f-sun"/></g>';
 const SCENERY = [
   '<rect x="-4" y="4" width="8" height="18" class="f-wood"/><circle cy="-6" r="17" class="f-moss"/><circle cx="-7" cy="-10" r="8" class="f-leaf"/>',
   '<path d="M-18 18 0-20 18 18Z" class="f-moss"/><rect x="-3" y="18" width="6" height="7" class="f-wood"/>',
@@ -269,6 +280,8 @@ export default {
     let node = p.start, got = 0, fuel = p.tank, edge = null, heading = null;
     let saved = { node, got }, route = [], finger = null, frame = 0, phase = 'play', press = null, dragged = false;
     let wide = false, cols = p.s, rows = p.l, at, xy;
+    // Where the car is drawn: a step behind where it is, so a corner becomes a small arc.
+    let drawn = null, turn = null, gliding = 0;
 
     const goalList = [...p.stops.map(x => stopThumb(x.kind)), homeThumb()];
     const ticks = goalList.map((pic, i) => {
@@ -330,10 +343,10 @@ export default {
       const road = (cls, width, extra = '') => `<path d="${roads}" class="${cls}" fill="none" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
       const big = p.s < 4 && p.l < 4 ? 54 : 44;
       map.innerHTML = art(water + scenery(p, at, W, H) + road('s-sand', big + 12) + road('s-stone', big)
-        + road('s-foam', 3, ' stroke-dasharray="9 11"') + rails + arrows + at2(GARAGE, hx, hy - 8)
+        + road('s-foam', 3, ' stroke-dasharray="9 11"') + rails + arrows + at2(HOUSE, hx, hy)
         + p.pumps.map(n => at2(PUMP, xy(n)[0] - 25, xy(n)[1] - 16, 0.9)).join('')
         + p.stops.map((x, i) => `<g class="stop" data-i="${i}">${at2(stopArt(x.kind), ...xy(x.at))}</g>`).join('')
-        + `<g class="car"><g class="body">${rideArt(ctx.ride, { view: 'top' })}</g></g>` + hill, W, H);
+        + `<g class="car"><g class="body">${rideArt(ctx.ride, { view: 'top' })}${treads(ctx.ride)}</g></g>` + hill, W, H);
       car = map.querySelector('.car');
       stopEls = [...map.querySelectorAll('.stop')];
       for (const [n, b] of btn) {
@@ -355,12 +368,51 @@ export default {
       return [x1 + (x2 - x1) * edge.t, y1 + (y2 - y1) * edge.t];
     };
     function place() {
+      const snap = heading == null;
       if (heading == null) {
         const [x1, y1] = xy(node), [x2, y2] = xy(nextOf(p, node)[0]);
         heading = Math.atan2(x2 - x1, y1 - y2) * 180 / Math.PI;
       }
-      car.setAttribute('transform', `translate(${where()}) rotate(${heading}) scale(.66) translate(-30 -45)`);
+      if (snap || !drawn || lessMotion() || !globalThis.requestAnimationFrame) {
+        cancelAnimationFrame?.(gliding);
+        gliding = 0;
+        const [x, y] = where();
+        drawn = { x, y, a: heading };
+        turn = null;
+        car.classList.remove('rolling');
+        pose();
+      } else {
+        pose();
+        if (!gliding) glide();
+      }
     }
+    const pose = () => car.setAttribute('transform', `translate(${drawn.x},${drawn.y}) rotate(${drawn.a}) scale(.66) translate(-30 -45)`);
+    function glide() {
+      let last = null;
+      car.classList.add('rolling');
+      const tick = time => {
+        if (scope.dead) return;
+        const passed = last == null ? 16 : Math.min(40, time - last);
+        last = time;
+        const [x, y] = where(), k = 1 - Math.exp(-passed / 70);
+        drawn.x += (x - drawn.x) * k;
+        drawn.y += (y - drawn.y) * k;
+        // Turn the short way round, easing in and out over about a third of a second.
+        const to = drawn.a + ((((heading - drawn.a) % 360) + 540) % 360 - 180);
+        if (Math.abs(to - drawn.a) > 0.1 && (!turn || Math.abs(((turn.to - to) % 360 + 540) % 360 - 180) > 0.1)) turn = { from: drawn.a, to, at: time };
+        if (turn) {
+          const t = Math.min(1, (time - turn.at) / 320), ease = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+          drawn.a = turn.from + (turn.to - turn.from) * ease;
+          if (t === 1) turn = null;
+        }
+        const there = !turn && Math.hypot(x - drawn.x, y - drawn.y) < 0.6;
+        if (there) { drawn.x = x; drawn.y = y; car.classList.remove('rolling'); }
+        pose();
+        gliding = there ? 0 : requestAnimationFrame(tick);
+      };
+      gliding = requestAnimationFrame(tick);
+    }
+    scope.add(() => globalThis.cancelAnimationFrame?.(gliding));
     function show() {
       stopEls.forEach((g, i) => { g.style.display = i < got ? 'none' : ''; });
       ticks.forEach((li, i) => {
@@ -429,7 +481,20 @@ export default {
       ticks.at(-1).classList.add('done');
       board.classList.add('home');
       audio.horn?.();
-      scope.after(700, () => ctx.win(board));
+      // The car turns into the doorway, the door comes down in front of it and a friend waves goodnight.
+      scope.after(lessMotion() ? 0 : 400, () => {
+        heading = 0;
+        const [hx, hy] = xy(p.home);
+        const svg = map.querySelector('svg');
+        const pal = PALS.find(name => !p.stops.some(x => x.kind === name)) ?? PALS[0];
+        const right = hx + 100 <= cols * 100;
+        const extra = document.createElement('div');
+        extra.innerHTML = art(`<g transform="translate(${hx} ${hy})">${DOOR}</g>`
+          + `<g transform="translate(${right ? hx + 40 : hx - 88} ${hy - 34}) scale(.48)"><g class="friend">${waver(pal, !right)}</g></g>`);
+        svg.append(...extra.querySelector('svg').childNodes);
+        place();
+      });
+      scope.after(2300, () => ctx.win(board));
     }
 
     // Move at most `reach` units towards the finger, or along the chosen way. Off the road the car waits at the edge.
@@ -492,7 +557,7 @@ export default {
         const passed = last == null ? 16 : Math.min(40, time - last);
         last = time;
         const before = `${node} ${edge?.to} ${edge?.t}`;
-        advance(passed * 0.5);
+        advance(passed * (finger ? 0.5 : 0.35));
         // A finger that has lifted stays the target until the car gets as near as it can.
         if (!press && finger && before === `${node} ${edge?.to} ${edge?.t}`) finger = null;
         frame = (finger || route.length || (edge && !dragged)) && phase === 'play' ? requestAnimationFrame(tick) : 0;
