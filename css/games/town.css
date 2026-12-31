@@ -1,0 +1,76 @@
+/* Town Drive: the 3D street fills the stage, with what comes next above it and the controls below. */
+/* Its own plain panel, so nothing from the scene behind shows between the street and the controls. */
+.g.g-town { position: relative; gap: var(--s-2); padding: var(--s-1); min-height: 0;
+  background: var(--c-paper); }
+.g-town .town-view { position: relative; flex: 1; min-height: 0; width: 100%; overflow: hidden;
+  border-radius: var(--r-m); background: var(--a-sky); }
+.g-town .town-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+.g-town .town-next, .g-town .town-list, .g-town .town-eye, .g-town .town-map { position: absolute; top: 6px;
+  background: var(--c-paper); color: var(--c-ink); border: 2px solid var(--c-ink); border-radius: var(--r-m); }
+.g-town .town-next { left: 6px; display: flex; align-items: center; gap: 4px; padding: 4px 8px; min-height: 44px; }
+.g-town .town-next .town-icon { width: 30px; height: 30px; }
+.g-town .town-next .way { width: 40px; height: 40px; }
+.g-town .town-next:empty { display: none; }
+.g-town .town-eye { right: 6px; width: 48px; height: 48px; display: grid; place-items: center; padding: 0; }
+/* The youngest get a bigger camera button. */
+.g-town.baby .town-eye { width: 4.5rem; height: 4.5rem; }
+.g-town .town-eye[aria-pressed="true"] { background: var(--a-sun); }
+.g-town .town-eye[hidden], .g-town .town-map[hidden] { display: none; }
+.g-town .town-list { left: 50%; transform: translateX(-50%); display: flex; gap: 4px;
+  margin: 0; padding: 3px 6px; list-style: none; }
+.g-town .town-list[hidden] { display: none; }
+.g-town .town-stop { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid transparent; border-radius: 50%; }
+.g-town .town-stop .town-icon { width: 22px; height: 22px; }
+/* Visited places keep their picture, ringed with a dashed line. */
+.g-town .town-stop.done { border: 2px dashed var(--c-ink); background: var(--a-leaf); }
+.g-town .town-icon { display: block; fill: currentColor; fill-rule: evenodd; }
+.g-town .town-icon svg { width: 100%; height: 100%; }
+
+.g-town .town-map { left: 6px; top: 60px; width: min(34%, 190px); max-height: 46%; padding: 4px; display: grid; }
+.g-town .town-map.big { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94%, 560px); max-height: 92%; z-index: 2; }
+.g-town .town-map-art { display: grid; min-height: 0; }
+.g-town .town-map-art svg { width: 100%; height: 100%; max-height: 100%; }
+.g-town .map-road { stroke: var(--a-stone); stroke-width: 9; stroke-linecap: round; fill: none; }
+.g-town .map-way { fill: var(--c-ink); }
+.g-town .map-route { stroke: var(--a-sea); stroke-width: 4; stroke-dasharray: 7 5; stroke-linejoin: round; fill: none; }
+.g-town .map-place circle { fill: var(--a-sun); stroke: var(--c-ink); stroke-width: 1.5; }
+.g-town .map-place svg { fill: var(--c-ink); }
+.g-town .map-place.done circle { fill: var(--a-leaf); stroke-dasharray: 3 2; }
+.g-town .map-car { fill: var(--a-red); stroke: var(--c-ink); stroke-width: 1.5; }
+
+.g-town .town-keys { flex: none; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s-2); }
+.g-town.mode-auto .town-keys { justify-content: center; }
+.g-town .town-pad { display: flex; align-items: flex-end; gap: clamp(4px, 1.6vw, 12px); }
+.g-town .town-key { --key: clamp(52px, 17vw, 88px); width: var(--key); height: var(--key); display: grid; place-items: center; padding: 0;
+  border: 3px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.g-town .town-key .town-icon { width: 55%; height: 55%; }
+.g-town .town-key.go { background: var(--a-leaf); height: calc(var(--key) * 1.15); }
+.g-town .town-key.stop { background: var(--a-pink); }
+.g-town .town-key.small { --key: clamp(44px, 12vw, 64px); }
+.g-town.mode-auto .town-key.go { width: clamp(150px, 48vw, 240px); height: clamp(76px, 13vh, 112px); border-radius: var(--r-pill); }
+.g-town .town-key.down { transform: scale(0.94); }
+.g-town .town-key.asked { background: var(--a-sun); border-style: double; border-width: 6px; }
+
+.g-town.flat .town-canvas { display: none; }
+.g-town.flat .town-map { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(94%, 560px); max-height: 84%; }
+
+/* A screen on its side: the controls sit over the road, under each thumb. */
+@media (orientation: landscape) {
+  .g-town .town-keys { position: absolute; left: 0; bottom: 0; padding: var(--s-2); pointer-events: none; }
+  .g-town .town-pad { pointer-events: auto; }
+  .g-town.mode-auto .town-keys { justify-content: flex-end; }
+}
+@media (max-height: 500px) {
+  .g-town .town-key { --key: clamp(52px, 9vw, 72px); }
+  .g-town .town-key.small { --key: 48px; }
+  .g-town .town-map { width: min(24%, 150px); top: 56px; max-height: 40%; }
+  .g-town.mode-auto .town-key.go { height: 76px; }
+}
+/* A phone on its side: the words take less width, so the street takes more. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .trip-view:has(.g-town) { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); }
+  /* Four lines of words fill this narrow column, so the puffin steps out. */
+  .trip-view:has(.g-town) .bubble > .pic { display: none; }
+}

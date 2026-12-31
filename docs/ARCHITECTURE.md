@@ -1,6 +1,6 @@
 # Architecture and module contract
 
-"The Whale Who Forgot": eight story games and twenty-three small machines on an island that grew on the back of Oona, an old whale who is
+"The Whale Who Forgot": eight story games and thirty-one small machines on an island that grew on the back of Oona, an old whale who is
 losing her memories. Pim the puffin guides the child. Finishing a trip to a place returns one piece of an
 illustrated memory; three pieces finish a page; eight pages finish the book.
 
@@ -95,6 +95,10 @@ Difficulty may never depend on speed. After two slips on one step, show a helpin
   target never moves while it can be tapped. The slow blinking and breathing loops in `css/pals.css` and `css/rest.css` are kept on purpose:
   they are ambient, small and stop with reduced motion. Flashing stays under 3 a second. Reduced motion swaps movement for fades.
 - Creatures with `live=true` may blink and breathe: at most 3 moving, never on a tap target; off under calm and reduced motion.
+- One exception: Town Drive is a driving scene, so more than 3 things move (the view, other cars, people, lights).
+  Other traffic stays at 3 cars or fewer and a person or two, level 0 has none, controls never move while they can be
+  tapped, and with `calm` or reduced motion the camera follows slowly and the car does not lean.
+- Town Drive, Parking School, Car Workshop and Building Site share the 3D engine in `js/road3d/`, described in [ROAD3D.md](ROAD3D.md).
 - After the last correct tap, call `win` within about 1.5 s. No dead waits: any demonstration over 3 s can be skipped by a tap.
 - Every finished round adds one shell to the child's collection (`js/hoard.js`), shown and spoken at every age. It only grows, never gates
   anything and is never shown beside another child's.

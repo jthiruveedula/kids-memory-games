@@ -1,0 +1,84 @@
+/* Parking School: the car park fills the stage; the wheel on one side of it, the pedals on the other. */
+.g.g-parking { position: relative; display: grid; gap: var(--s-2); padding: var(--s-1); min-height: 0; background: var(--c-paper);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "view view" "steer feet"; }
+.g.g-parking.auto { grid-template-areas: "view view" "feet feet"; }
+.g-parking .park-view { grid-area: view; position: relative; min-height: 0; min-width: 0; width: 100%; height: 100%; overflow: hidden;
+  border-radius: var(--r-m); background: var(--a-sky); }
+.g-parking .park-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+.g-parking .park-tools { position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; gap: 6px; }
+.g-parking .park-tool { width: 48px; height: 48px; display: grid; place-items: center; padding: 0;
+  border: 2px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink); }
+.g-parking.baby .park-tool { width: 4.5rem; height: 4.5rem; }
+.g-parking .park-tool[aria-pressed="true"] { background: var(--a-sun); border-style: double; border-width: 6px; }
+.g-parking .park-tool[hidden] { display: none; }
+.g-parking .park-icon { display: block; width: 62%; height: 62%; fill: currentColor; fill-rule: evenodd; }
+.g-parking .park-icon svg { display: block; width: 100%; height: 100%; }
+
+.g-parking .park-wheel { position: absolute; left: 6px; top: 6px; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px;
+  font-size: 1rem; background: var(--c-paper); color: var(--c-ink); border: 2px solid var(--c-ink); border-radius: var(--r-m); pointer-events: none; }
+.g-parking .park-rim-art { display: block; width: 36px; height: 36px; }
+.g-parking .park-rim-art svg { display: block; width: 100%; height: 100%; }
+.g-parking .park-rim { fill: none; stroke: var(--c-ink); stroke-width: 2.5; }
+.g-parking .park-rim rect { fill: var(--a-red); stroke: none; }
+
+.g-parking .park-pad { display: flex; align-items: flex-end; gap: clamp(4px, 1.6vw, 12px); min-width: 0; }
+.g-parking .park-steer { grid-area: steer; justify-content: flex-start; }
+.g-parking .park-feet { grid-area: feet; justify-content: flex-end; }
+.g-parking.auto .park-feet { justify-content: center; }
+.g-parking .park-key { --key: clamp(56px, 18vw, 84px); width: var(--key); height: var(--key); flex: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0;
+  font: inherit; font-size: 1rem; line-height: 1; border: 3px solid var(--c-ink); border-radius: var(--r-m); background: var(--c-paper); color: var(--c-ink);
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.g-parking.baby .park-key { --key: clamp(4.5rem, 21vw, 5.5rem); }
+.g-parking .park-key .park-icon { width: 46%; height: 46%; }
+.g-parking .park-key.go { background: var(--a-leaf); }
+.g-parking .park-key.back { background: var(--a-sun); }
+.g-parking.auto .park-key.go { width: clamp(150px, 52vw, 240px); height: clamp(76px, 13vh, 112px); border-radius: var(--r-pill); }
+.g-parking .park-key.down { transform: scale(0.95); }
+.g-parking .park-key[aria-disabled="true"] { border-style: dashed; opacity: 0.6; }
+
+/* The flat plan: small in a corner when the camera is behind the car, everything when there is no 3D. */
+.g-parking .park-map { display: none; position: absolute; left: 6px; bottom: 6px; width: min(38%, 180px); height: min(34%, 150px);
+  padding: 3px; background: var(--c-paper); border: 2px solid var(--c-ink); border-radius: var(--r-m); pointer-events: none; }
+.g-parking.behind .park-map { display: block; }
+.g-parking.flat .park-map { display: block; inset: 62px 60px 6px 6px; width: auto; height: auto; }
+.g-parking.flat .park-canvas { display: none; }
+.g-parking .park-map-art { display: block; width: 100%; height: 100%; }
+.g-parking .park-map-art svg { display: block; width: 100%; height: 100%; }
+.g-parking .pm-ground { fill: var(--a-stone); }
+.g-parking .pm-bay { fill: var(--c-paper); stroke: var(--c-ink); stroke-width: 0.16; stroke-dasharray: 0.6 0.35; }
+.g-parking .pm-bay.done { fill: var(--a-leaf); stroke-dasharray: none; stroke-width: 0.3; }
+.g-parking .pm-arrow { fill: var(--c-ink); }
+.g-parking .pm-kerb { fill: var(--c-paper); stroke: var(--c-ink); stroke-width: 0.08; }
+.g-parking .pm-cone { fill: var(--a-amber); stroke: var(--c-ink); stroke-width: 0.1; }
+.g-parking .pm-cone-tip { fill: var(--c-paper); }
+.g-parking .pm-car rect, .g-parking .pm-mine rect { stroke: var(--c-ink); stroke-width: 0.12; }
+.g-parking .pm-red rect { fill: var(--a-red); }
+.g-parking .pm-sea rect { fill: var(--a-sea); }
+.g-parking .pm-sun rect { fill: var(--a-sun); }
+.g-parking .pm-leaf rect { fill: var(--a-moss); }
+.g-parking .pm-plum rect { fill: var(--a-plum); }
+.g-parking .pm-pink rect { fill: var(--a-pink); }
+.g-parking .pm-mine rect { stroke-width: 0.24; }
+.g-parking .pm-glass { fill: var(--a-sky); }
+.g-parking .pm-lamp { fill: var(--c-paper); }
+.g-parking .pm-lines { fill: none; stroke: var(--c-ink); stroke-width: 0.22; stroke-linecap: round; }
+.g-parking .pm-lines.pm-back { stroke: var(--a-navy); }
+.g-parking .pm-other { fill: none; stroke: var(--c-ink); stroke-width: 0.1; stroke-dasharray: 0.35 0.45; }
+.g-parking .pm-way { display: none; fill: none; stroke: var(--c-ink); stroke-width: 0.2; stroke-dasharray: 0.8 0.6; }
+.g-parking .show-way .pm-way { display: inline; }
+
+/* A screen on its side: the wheel under the left thumb, the pedals under the right. */
+@media (orientation: landscape) {
+  .g.g-parking { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr); grid-template-areas: "steer view feet"; }
+  .g.g-parking.auto { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "view feet"; }
+  .g-parking .park-pad { flex-direction: column; align-items: center; justify-content: flex-end; }
+  .g-parking .park-key { --key: clamp(56px, 14vh, 88px); }
+  .g-parking.baby .park-key { --key: clamp(4.5rem, 18vh, 5.5rem); }
+  .g-parking.auto .park-key.go { width: clamp(96px, 12vw, 140px); height: clamp(110px, 34vh, 180px); }
+}
+/* A phone on its side: the words take less width, so the car park takes more. */
+@media (max-height: 460px) and (orientation: landscape) {
+  .trip-view:has(.g-parking) { grid-template-columns: minmax(0, 10.5rem) minmax(0, 1fr); }
+}

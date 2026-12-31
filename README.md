@@ -1,6 +1,6 @@
 # The Whale Who Forgot
 
-Eight memory and puzzle games and twenty-three little machines (cars, car and bike racing, patterns, sorting, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
+Eight memory and puzzle games and thirty-one little machines (cars, car and bike racing, patterns, sorting, first maths, early physics and paint mixing) for children aged about 2 and up, held together by one picture-book story, with a colouring studio of more than 300 pages next door. Rounds are made as you play, and the adventure never runs out: three stops, then a new chapter. Every finished round adds a shell to a collection that only grows.
 
 **Play: https://jthiruveedula.github.io/kids-memory-games/**
 
@@ -25,6 +25,10 @@ The little machines sit beside the story, in four groups. A few of them:
 | Drive Home | Steers their own car or bike along a road to the garage | Steering, then planning a route |
 | Out You Go! | Clears a way out of a full car park | Planning ahead |
 | The Road Home | Turns road pieces until they join | Spatial thinking |
+| Town Drive | Drives the child's own car round a 3D town | Steering, road rules, map reading |
+| Parking School | Creeps the child's own car into a bay: forward, backing in, slanted and by the kerb | Judging space, turning, reversing |
+| Car Workshop | Raise the car, swap a wheel, top up fluids and find the fault | Order of work, part names, reasoning from clues |
+| Building Site | Works a digger, a tipper truck and a crane on a 3D site | Cause and effect, shape matching, order of jobs, planning |
 | The Car Parade | Works out which car comes next | Patterns |
 | Tidy Garage | Sorts cars by a rule | Sorting, changing a rule |
 | Fix It With Shapes | Fills a picture with shapes | Geometry |

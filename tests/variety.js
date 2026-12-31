@@ -33,6 +33,10 @@ export const PROBLEM = {
   steps: p => p.seq ? [p.seq, p.gaps] : [p.tray, p.order],
   seek: p => [p.friends.map(creatureKey), p.target, p.clues],
   lanterns: p => [p.n, p.patch, p.given],
+  town: p => [p.stops, p.start, p.edges],
+  parking: p => [p.kind, p.moves, p.things],
+  workshop: p => [p.faults, p.options, p.paint, p.body, p.wheel, p.torque, p.bottles],
+  site: p => p.steps,
 };
 // Fewest different problems in 200 seeds at levels 0, 1, 2 and then 3 upward. Low floors are
 // where the age rules leave few problems: two frogs, one to three wheels, one against three.
