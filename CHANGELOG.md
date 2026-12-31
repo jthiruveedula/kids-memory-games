@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.20.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.1...v2.20.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* clearer pictures, tidier wins and a flat town map that covers nothing ([#157](https://github.com/jthiruveedula/kids-memory-games/issues/157)) ([29e6ba3](https://github.com/jthiruveedula/kids-memory-games/commit/29e6ba33d3930fd780b0a9b1ef004aaec89435c3))
+
 ## [2.20.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.0...v2.20.1) (2026-12-31)
 
 
