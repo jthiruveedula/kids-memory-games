@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.12.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.11.1...v2.12.0) (2026-12-31)
+
+
+### Features
+
+* realistic driving, parking, workshop and building games ([#118](https://github.com/jthiruveedula/kids-memory-games/issues/118)) ([303dca0](https://github.com/jthiruveedula/kids-memory-games/commit/303dca0259368c9647311033b2e459b096c3ac1f))
+
 ## [2.11.1](https://github.com/jthiruveedula/kids-memory-games/compare/v2.11.0...v2.11.1) (2026-12-31)
 
 
