@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.14.0...v2.15.0) (2026-12-31)
+
+
+### Features
+
+* a closer look at colouring pages, clean corners and more animals that wake up ([#130](https://github.com/jthiruveedula/kids-memory-games/issues/130)) ([f0e8203](https://github.com/jthiruveedula/kids-memory-games/commit/f0e82035034c48d9a4b4775b74fe6b1c6bfff0c8))
+
 ## [2.14.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.13.0...v2.14.0) (2026-12-31)
 
 
