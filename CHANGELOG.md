@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.13.0...v2.14.0) (2026-12-31)
+
+
+### Features
+
+* Starlight Mirrors and Field Lab, two deeper games for older children ([#127](https://github.com/jthiruveedula/kids-memory-games/issues/127)) ([f28298b](https://github.com/jthiruveedula/kids-memory-games/commit/f28298b94353880c296ebfb5c966884aa1fd691a))
+
 ## [2.13.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.12.0...v2.13.0) (2026-12-31)
 
 
