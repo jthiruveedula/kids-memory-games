@@ -286,8 +286,8 @@ function hummingbird(g, rng, big, fine) {
   draw(coal, g, [470, 332], [640, 340, 850, 380], [846, 394], [640, 372, 482, 366]);
   eye(g, 420, 340, 34);
   layer(g);
-    for (const [x, y, r, c] of big ? [] : [[140, 790, 70, inner], [640, 810, 60, petals], [300, 830, 46, sun]]) { rod(forest, g, x, 870, x, y, 16); bloom(g, x, y, r, c, sun, 5, k / 3); }
-  if (fine) for (const [x, y] of [[500, 800], [760, 835], [1100, 800]]) { tuft(g, x - 40, 870, 70); bloom(g, x, y, 34, pink, sun); }
+    for (const [x, y, r, c] of big ? [] : [[480, 790, 70, inner], [640, 810, 60, petals], [790, 830, 46, sun]]) { rod(forest, g, x, 870, x, y, 16); bloom(g, x, y, r, c, sun, 5, k / 3); }
+  if (fine) for (const [x, y] of [[560, 760], [715, 760], [1100, 800]]) { tuft(g, x - 40, 870, 70); bloom(g, x, y, 34, pink, sun); }
 }
 
 // ---- a kingfisher above the stream ----
@@ -640,7 +640,7 @@ function pigeon(g, rng, big, fine) {
   draw(snow, g, [290, 296], [316, 262, 350, 292], [330, 316, 290, 296]);
   eye(g, 390, 278, 36);
   layer(g);
-  if (!big) for (const [x, c] of [[160, red], [990, violet]]) { sides(orange, g, x - 55, 650, x + 55, 650, x + 40, 712, x - 40, 712); for (const d of [-1, 1, 0]) bloom(g, x + d * 50, 612 - (d ? 0 : 34), 36, c, sun); }
+  if (!big) for (const [x, c] of [[160, red], [1112, violet]]) { sides(orange, g, x - 55, 650, x + 55, 650, x + 40, 712, x - 40, 712); for (const d of [-1, 1, 0]) bloom(g, x + d * 50, 612 - (d ? 0 : 34), 36, c, sun); }
   if (fine) { for (const [x, y] of [[270, 706], [330, 700], [780, 708], [840, 702], [720, 700]]) fill(sand, g, x, y, 17, 12); for (const [x, y] of [[560, 130], [650, 190]]) draw(snow, g, [x - 60, y - 14], [x - 26, y - 40, x, y], [x + 26, y - 40, x + 60, y - 14], [x + 24, y - 12, x, y + 22], [x - 24, y - 12, x - 60, y - 14]); }
 }
 

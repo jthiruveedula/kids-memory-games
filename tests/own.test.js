@@ -79,3 +79,28 @@ test('a touch lands where it is seen, whatever shape the box is', () => {
   assert.deepEqual(toPaper({ left: 10, top: 20, width: 600, height: 450 }, 10, 20), [0, 0]);
   assert.deepEqual(toPaper({ left: 0, top: 0, width: 600, height: 650 }, 300, 325), [OWN_W / 2, OWN_H / 2]);
 });
+
+test('sharp corners keep their own colour on both sides of the line', () => {
+  // A thin spike: its point is far narrower than the gaps that get closed.
+  const spike = [[200, 700, 600, 120], [600, 120, 700, 700], [700, 700, 200, 700]];
+  const star = [[600, 100, 760, 780], [760, 780, 220, 340], [220, 340, 980, 340], [980, 340, 440, 780], [440, 780, 600, 100]];
+  for (const strokes of [spike, star]) {
+    const ink = inkOf(strokes), { map } = ownMap(strokes);
+    // Every place reached from the edge of the paper without crossing a line is background, and nothing else is.
+    const out = new Uint8Array(OWN_W * OWN_H), queue = [0];
+    out[0] = 1;
+    while (queue.length) {
+      const i = queue.pop(), x = i % OWN_W;
+      for (const to of [x ? i - 1 : -1, x < OWN_W - 1 ? i + 1 : -1, i - OWN_W, i + OWN_W]) {
+        if (to >= 0 && to < ink.length && !ink[to] && !out[to]) { out[to] = 1; queue.push(to); }
+      }
+    }
+    let spilt = 0, bare = 0;
+    for (let i = 0; i < ink.length; i++) {
+      if (ink[i]) continue;
+      if (out[i] && map[i] !== BACKGROUND) spilt++;
+      if (!out[i] && map[i] <= BACKGROUND) bare++;
+    }
+    assert.deepEqual([spilt, bare], [0, 0]);
+  }
+});

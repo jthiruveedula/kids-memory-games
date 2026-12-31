@@ -206,7 +206,7 @@ test('every place has its own paper colour', () => {
 // Opened pages are kept on the device by address, so changed art under an old number would never arrive.
 test('page art never changes without a new packVersion', () => {
   const known = {
-    lion: '1:047d38e6c4dd92f9',
+    lion: '1:b968364d5092290e',
     elephant: '1:c91db2c08480bd4b',
     oona: '1:61e676c633d8bda7',
     car: '1:03cdb1540e3bf401',

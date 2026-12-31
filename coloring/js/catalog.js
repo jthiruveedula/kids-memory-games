@@ -9,7 +9,7 @@ import { DRAWN_VERSION, KINDS, blankPaper, build, drawnId, drawnPage, readId } f
 
 // How far a starter page's places reach under its black lines: raised when only that changes, so new
 // copies are fetched while a saved picture, which knows places by number, stays good.
-const REACH = 2;
+const REACH = 3;
 
 // The picker's shelves. A page may sit on more than one. `few` ones are all the youngest are shown.
 export const THEMES = [

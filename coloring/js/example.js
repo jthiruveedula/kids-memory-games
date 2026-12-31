@@ -12,7 +12,7 @@ const brown = '#b57c4e', wood = '#d69d62', sand = '#f4dba0', skin = '#ffd6a8', g
 
 // Starter pages: every place in the mask, by what it is a picture of. Place 1 is the background.
 export const STARTERS = {
-  lion: { [sky]: [1], '#ea8a35': [2, 6, 8], [yellow]: [3], '#ffcd66': [4, 11], [blush]: [5, 7, 9, 10, 14], '#f7b449': [12, 17, 19, 20, 21], '#9a5a42': [13], [rose]: [15], '#cc6420': [16], [lemon]: [18], [skin]: [22, 23, 24] },
+  lion: { [sky]: [1], '#ea8a35': [2, 6, 8], [yellow]: [3], '#ffcd66': [4, 11], [blush]: [5, 7, 9, 10, 14], '#f7b449': [12, 17, 19, 20, 21], '#9a5a42': [13], [rose]: [15], '#cc6420': [16], [lemon]: [18], [skin]: [22, 23, 24], [snow]: [25, 26] },
   elephant: { [sky]: [1], [aqua]: [2, 3, 6], [blush]: [4, 5], [coral]: [7, 8, 9, 11, 12, 14, 17], [yellow]: [10, 19], [lilac]: [13, 15, 18, 20, 21, 25, 26, 27], '#a9bbec': [16], [green]: [22, 23, 28, 30], '#8c9cd6': [24, 29] },
   oona: { [pale]: [1], [green]: [2], [brown]: [3], '#4a80d8': [4], [blue]: [5], [grass]: [6], [snow]: [7], '#d5e9ff': [8, 9], [orange]: [10], [pink]: [11], [yellow]: [12] },
   car: { [sky]: [1], [snow]: [2, 3, 13, 14], [red]: [4], [pale]: [5, 6], [deepRed]: [7, 8, 9, 12, 22], [yellow]: [10, 11, 16, 19, 20], [coal]: [15, 17], [grey]: [18], [steel]: [21, 23] },

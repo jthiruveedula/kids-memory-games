@@ -214,13 +214,15 @@ function sloth(g, rng, big, fine) {
   if (!big) { sunny(g, 140, 760, 55); cloud(g, 940, 760, 100); cloud(g, 420, 800, 80); }
   const hang = (x, y, t, s) => leaf(green, g, x, y, s, t + int(rng, -2, 2) / 10);
   for (const [x, y, t] of [[150, 190, 3.4], [1060, 190, 2.9], [1000, 185, 3.3], ...(big ? [] : [[180, 190, 2.6], [320, 185, -0.5], [900, 185, 0.4], [120, 170, -0.8], [1030, 165, 0.7]]), ...(fine ? [[250, 180, 3.3], [560, 170, 0.2], [700, 170, -0.3], [430, 180, -0.2], [820, 180, 0.5]] : [])]) hang(x, y, t, big ? 200 : 140);
+  const hung = big ? [] : [[160, 420], [1050, 450], ...(fine ? [[130, 580], [1080, 300], [130, 300]] : [])];
+  // strings first and outside the sloth, so they tie on behind the branch
+  for (const [x, y] of hung) curve(g, x, 195, x - 25, y / 2 + 90, x, y - 40);
   // far limbs behind the branch
   layer(g, 'body');
   tube(brown, g, [[480, 520, 50], [330, 380, 40], [350, 180, 34]]);
   tube(brown, g, [[720, 520, 50], [870, 380, 40], [850, 180, 34]]);
-  layer(g);
+  // the branch comes away too: the sloth keeps hold of it
   tube(wood, g, [[65, 180, 34], [600, 200, 40], [1135, 170, 32]]);
-  layer(g, 'body');
   soft(wood, g, [430, 480], [600, 430], [780, 480], [830, 600], [740, 710], [600, 735], [450, 700], [370, 590]);
   // near limbs reach up and hook over the branch
   for (const [x, ex, sx] of [[280, 260, 450], [920, 940, 750]]) {
@@ -233,7 +235,7 @@ function sloth(g, rng, big, fine) {
   fill(coal, g, 600, 555, 34, 25); grin(g, 600, 592, 48);
   layer(g);
   if (big) return;
-  for (const [x, y] of [[160, 420], [1050, 450], ...(fine ? [[130, 580], [1080, 300], [190, 300]] : [])]) { curve(g, x, 195, x - 25, y / 2 + 90, x, y - 40); posy(g, x, y, 52, [rose, violet, amber][int(rng, 0, 2)]); }
+  for (const [x, y] of hung) posy(g, x, y, 52, [rose, violet, amber][int(rng, 0, 2)]);
   if (fine) { for (const x of [110, 260, 720, 1090, 560]) leaf(forest, g, x, 875, 130, int(rng, -5, 5) / 10); }
 }
 

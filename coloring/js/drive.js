@@ -10,7 +10,12 @@ import { icon } from './icons.js';
 const RUN = 9000, EASE = 1400, SPEED = 90;   // one unhurried trip: milliseconds, and road units a second
 const VW = 600, VH = 260, GROUND = 222;
 
-export const drives = id => { const k = readId(id)?.kind; return !!(k?.wheels || k?.moves); };
+// A painted picture has no drawn layers, so its creature is traced: points on the 1600-wide art.
+const TRACED = {
+  elephant: { moves: 'sway', outline: '1011 198,1046 202,1078 219,1102 246,1120 283,1128 317,1130 357,1119 425,1119 489,1134 473,1147 448,1159 390,1176 374,1190 372,1200 376,1218 396,1247 410,1256 427,1255 439,1244 454,1226 465,1207 541,1191 571,1159 606,1138 621,1091 641,1054 647,1018 646,977 690,977 747,1035 828,1052 878,1051 913,1039 961,1011 1012,1001 1020,983 1025,953 1021,904 996,875 964,894 1034,893 1055,879 1071,860 1080,813 1090,783 1090,733 1078,711 1061,702 1038,683 1039,643 1038,618 1031,616 1045,607 1057,561 1075,516 1076,457 1059,437 1042,427 1017,427 970,444 906,423 817,420 783,410 792,411 817,397 842,374 854,355 846,364 801,372 788,389 777,407 721,423 707,466 628,501 593,461 546,438 493,432 429,445 370,483 308,510 286,544 270,569 265,617 268,648 278,698 308,726 282,755 264,811 244,875 240,928 254,963 218,986 205' },
+};
+const creature = id => readId(id) ?? (TRACED[id] && { kind: TRACED[id], seed: 1 });
+export const drives = id => { const k = creature(id)?.kind; return !!(k?.wheels || k?.moves); };
 
 function blank(w, high) {
   const c = document.createElement('canvas');
@@ -90,11 +95,12 @@ function country(g, gone) {
   for (let x = -(gone % 96); x < VW; x += 96) g.fillRect(x, GROUND + 14, 48, 6);
 }
 
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.matches('.calm, .still');
+// Not `.still`: that stops buzzing only, and it is on whenever the sound is off, as it is to begin with.
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm');
 
 /** A road with the vehicle on it. A tap sends it off again; a calm page shows it standing. */
 export function driveCard(id, shot, scope) {
-  if (readId(id).kind.moves) return aliveCard(id, shot, scope);
+  if (creature(id).kind.moves) return aliveCard(id, shot, scope);
   const [canvas, g] = blank(VW * 2, VH * 2);
   const card = h('button', { type: 'button', class: 'drive', 'aria-label': 'Drive again' }, canvas);
   const { still, wheels, box } = cutOut(id, shot);
@@ -224,19 +230,25 @@ function world(g, place, seed) {
 }
 
 // The creature alone: what is behind it is never kept, and what is drawn in front of it is taken away.
-function creatureMask(id) {
+export function creatureMask(id) {
   const [c, g] = blank(W, H), stack = [];
   g.layer = name => {
     if (name) stack.push(name); else stack.pop();
     g.globalCompositeOperation = stack.includes('body') ? 'source-over' : 'destination-out';
   };
+  if (TRACED[id]) {
+    g.beginPath();
+    for (const point of TRACED[id].outline.split(',')) g.lineTo(...point.split(' ').map(n => n * W / 1600));
+    g.fill();
+    return c;
+  }
   g.globalCompositeOperation = 'destination-out';
   sketch(g, id);
   return c;
 }
 
 function aliveCard(id, shot, scope) {
-  const { kind, seed } = readId(id);
+  const { kind, seed } = creature(id);
   const moves = kind.moves;
   const [still, sg] = blank(W, H);
   sg.drawImage(shot, 0, 0, W, H);

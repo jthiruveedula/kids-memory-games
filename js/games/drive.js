@@ -265,7 +265,7 @@ export default {
     const { scope, audio } = ctx;
     const nodes = nodesOf(p);
     const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      || ['calm', 'still'].some(c => document.documentElement.classList.contains(c));
+      || document.documentElement.classList.contains('calm');   // `still` only stops buzzing
     let node = p.start, got = 0, fuel = p.tank, edge = null, heading = null;
     let saved = { node, got }, route = [], finger = null, frame = 0, phase = 'play', press = null, dragged = false;
     let wide = false, cols = p.s, rows = p.l, at, xy;
