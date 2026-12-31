@@ -51,8 +51,9 @@ const SCENERY = {
     + crystal(14, 186, 34, 96, 'f-plum') + crystal(42, 190, 26, 58, 'f-sea') + crystal(330, 190, 30, 70, 'f-sea')
     + crystal(356, 186, 36, 110, 'f-plum') + '<path d="M0 182Q200 164 400 182V200H0Z" class="f-navy"/>',
   deck: '<rect width="400" height="200" class="f-navy"/>'
-    + '<rect x="40" y="18" width="320" height="118" rx="44" class="f-ink"/>'
-    + '<path d="M0 168H400V200H0Z" class="f-stone"/><path d="M80 168l-20 32M320 168l20 32" class="s-ink" stroke-width="3"/>',
+    + '<path d="M0 118H400M0 142H400" class="s-stone" stroke-width="5"/>'
+    + [20, 92, 164, 236, 308, 380].map(x => `<rect x="${x - 5}" y="110" width="10" height="60" rx="4" class="f-stone"/>`).join('')
+    + '<path d="M0 166H400V200H0Z" class="f-wood s-ink" stroke-width="3"/><path d="M0 178H400M0 189H400" class="s-ink" stroke-width="2"/>',
 };
 const scenery = world => `<svg class="art" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">${SCENERY[world]}</svg>`;
 
