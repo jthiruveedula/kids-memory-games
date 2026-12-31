@@ -17,8 +17,14 @@
 .sc-paper-moth { fill: var(--p-moth); }
 .sc-word { fill: var(--c-ink); font-family: var(--f-main); font-weight: 800; }
 
-/* a memory not found yet is only a faint shape */
-.piece.is-missing { opacity: 0.55; outline: 2px dashed currentColor; outline-offset: -4px; }
+/* A memory not found yet waits as an uncoloured paper shape, like a colouring page. Solid, never see-through. */
+.page-art .piece.is-missing { display: inline; }
+.page-art .is-missing [class^="f-"] { fill: var(--c-page); stroke: var(--a-stone); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.page-art .is-missing [class^="s-"] { stroke: var(--a-stone); }
+.page-art .is-missing .sc-word { fill: var(--a-stone); }
+/* on the night page the paper is dark, so the shapes are too */
+.page-art:has(> .sc-paper-fireflies) .is-missing [class^="f-"] { fill: var(--n-card); stroke: var(--n-soft); }
+.page-art:has(> .sc-paper-fireflies) .is-missing [class^="s-"] { stroke: var(--n-soft); }
 
 /* Oona opens her eye as memories return */
 .oona-lid { transform: scaleY(0.04); transform-box: fill-box; transform-origin: 50% 0; transition: transform var(--d-slow) var(--ease-in-out); }

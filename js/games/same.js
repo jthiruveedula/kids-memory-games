@@ -123,7 +123,9 @@ export default {
       busy = true;
       ctx.slip(el);
       ctx.tell(`Not that one. ${ask}`);
-      scope.after(900, () => { socket.replaceChildren(); busy = false; });
+      // It sits there a moment, then fades before the window is emptied.
+      scope.after(600, () => socket.classList.add('leaving'));
+      scope.after(900, () => { socket.replaceChildren(); socket.classList.remove('leaving'); busy = false; });
     }
   },
 };

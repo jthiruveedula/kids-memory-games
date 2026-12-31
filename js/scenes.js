@@ -197,7 +197,8 @@ function homeIsland(ids, ride) {
 }
 
 // The cover: Oona, large and close, with no places on her. The window's shape chooses how much of her shows.
-const COVER = { port: '40 70 760 700', land: '40 -110 1200 810', low: '40 70 1200 640' };
+// Each ends below the front wave's crest (y 722), so a band of the same deep sea can carry on beneath it.
+const COVER = { port: '40 70 760 700', land: '40 -110 1200 850', low: '40 -20 1200 760' };
 export const HOLE = [122, 340]; // where her spout leaves the water
 export const coverShape = (w, h) => (w < h * 1.1 ? 'port' : h <= 520 ? 'low' : 'land');
 export function coverScene(shape = 'land', { eye = 0 } = {}) {
@@ -251,7 +252,7 @@ export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1, 
     ? P('foam', 'M180 170A75 75 0 1 0 250 262A60 60 0 0 1 180 170Z') +
       many([[30, 90], [150, 330], [880, 60], [1000, 250], [520, 30], [1180, 80], [700, 190], [-120, 200], [400, 120]], (x, y) => sparkle(x, y, 1.6))
     : rays + `<circle class="f-sun" cx="480" cy="310" r="230" fill-opacity="0.35"/>` + C('sun', 480, 310, 180);
-  const lighthouse = at(1150, 396, 1, paint('#ffffff', 'M-20 0L-13-92H13L20 0Z'), P('red', 'M-18-24L-16-48H16L18-24ZM-14-70L-13-92H13L14-70Z'),
+  const lighthouse = at(1258, 396, 1, paint('#ffffff', 'M-20 0L-13-92H13L20 0Z'), P('red', 'M-18-24L-16-48H16L18-24ZM-14-70L-13-92H13L14-70Z'),
     R('navy', -17, -106, 34, 14, 3), R('sun', -10, -122, 20, 16, 3), P('red', 'M-18-122L0-142L18-122Z'), ink('M-20 0L-13-92H13L20 0Z', 4));
   const isle = (x, y, s) => at(x, y, s,
     ink('M-90 0C-70-58 50-70 90 0ZM-104 0Q0-16 104 0Z', 10),
@@ -263,7 +264,7 @@ export function homeScene({ season = 'summer', time = 'dusk' } = {}, { eye = 1, 
     many(SPOTS.map((p, i) => [...p, i]), DRIFT[season] ?? DRIFT.summer) +
     paint(hill2, 'M-3000 470V390C-800 300-500 420-300 360C-160 310-40 330 90 400C200 440 400 430 520 450H760C860 380 1000 320 1120 370C1240 420 1330 300 1500 320C2000 340 3000 420 4240 380V470Z') +
     paint(hill, 'M-3000 470V430C-700 390-200 450-20 400C60 380 140 390 220 430C320 460 620 440 900 446C980 400 1090 380 1190 400C1300 420 1380 440 1520 420C2200 390 3000 450 4240 420V470Z') +
-    lighthouse + paint(far, wave(432, 10, 150, -3000, 4240, 3000)) + isle(-60, 440, 1) + isle(1360, 440, 0.85) +
+    lighthouse + paint(far, wave(432, 10, 150, -3000, 4240, 3000)) + isle(-60, 440, 1) + isle(1394, 440, 0.85) +
     glints + foamLine(500, 120, -700, -20, 6) + foamLine(496, 120, 1240, 1900, 6) +
     ink(WHALE, 18) + mapWhale(true) +
     `<g class="home-isle">${homeIsland(pieces, ride)}</g>` + place('puffin', 236, 352, 0.95) + place('crab', 690, 512, 0.6) +
@@ -313,7 +314,7 @@ function book(label, shown, bg, pieces) {
 }
 
 // One clear picture per game: a flat background and three solid parts that never cover each other
-// by accident. Parts not found yet are not drawn at all (css/art.css).
+// by accident. Parts not found yet are drawn as uncoloured paper shapes (css/scenes.css), so a page is never bare.
 const ground = (c, y = 214) => P(c, `M0 ${y}Q200 ${y - 20} 400 ${y}V260H0Z`);
 const gift = (x, y, w, h) => R('red', x, y, w, h, 5) + R('sun', x + w / 2 - 6, y, 12, h) + R('sun', x - 3, y + 8, w + 6, 10, 4) +
   L('ink', `M${x + w / 2} ${y}q-20-22-16-2M${x + w / 2} ${y}q20-22 16-2`, 5);
