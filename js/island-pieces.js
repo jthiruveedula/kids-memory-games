@@ -13,8 +13,10 @@ const plot = (c = 'sand') => E(c, 0, -2, 32, 7);
 const wheel = (x, y, r) => C('ink', x, y, r) + C('stone', x, y, r * 0.4);
 
 // Columns and rows on the island's back (the rows are 68 apart, the columns 78); the last two sit right of the back row, clear of the speech bubble.
+// The hilltop row stands between the columns of the row below it.
 const row = (y, x, n) => Array.from({ length: n }, (_, i) => [x + i * 78, y]);
-export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230], [352, 216], [278, 288], [313, 420], [392, 420]];
+export const SPOTS = [...row(216, 430, 5), ...row(284, 352, 8), ...row(352, 313, 9), ...row(420, 470, 7), [816, 230], [894, 230], [352, 216], [278, 288], [313, 420], [392, 420],
+  ...row(160, 547, 4)];
 const SKY_LEFT = 29, SKY_RIGHT = 30; // fixed, so spots added later never move the moth or the fireflies
 
 // id: [spot, picture]
@@ -39,6 +41,17 @@ const PIECES = {
   // a signpost that knows the way home
   road: [2, () => plot() + R('wood', -4, -58, 8, 56, 3) + P('foam', 'M-2-56H24L34-47L24-38H-2Z') + P('sun', 'M2-34H-24L-34-25L-24-16H2Z') +
     L('ink', 'M6-47h16M-22-25h16', 3)],
+  // a small car park with one bay free
+  parking: [36, () => plot('stone') + L('foam', 'M-26-4V-40M26-4V-40', 3) + R('sea', -18, -30, 36, 16, 6) + R('sea', -11, -40, 22, 13, 4) +
+    C('ink', -10, -12, 5) + C('ink', 10, -12, 5)],
+  // a digger with its arm up
+  site: [37, () => plot() + R('ink', -26, -12, 30, 9, 4) + R('sun', -20, -28, 20, 17, 3) + L('amber', 'M-6-24 10-44 24-18', 6) +
+    P('ink', 'M18-20h14l-3 12h-8z')],
+  // a car up on the lift
+  workshop: [38, () => plot('stone') + L('ink', 'M-26-2V-26M26-2V-26', 5) + R('stone', -30, -28, 60, 5, 2) + wheel(-15, -33, 6) + wheel(15, -33, 6) +
+    R('red', -26, -48, 52, 13, 6) + R('red', -14, -60, 28, 14, 5)],
+  town: [35, () => plot() + R('sand', -26, -34, 30, 34, 2) + P('red', 'M-30-32-11-52 8-32z') + R('foam', -18, -18, 12, 18, 2) +
+    R('red', 6, -16, 28, 12, 6) + R('red', 11, -24, 17, 10, 4) + C('ink', 12, -3, 4) + C('ink', 28, -3, 4)],
   race: [17, () => plot() + R('wood', -22, -60, 6, 58, 3) + R('foam', -16, -58, 42, 30, 2) +
     many([0, 1, 2, 3, 4, 5], i => R('ink', -16 + i % 3 * 14 + (i > 2 ? 7 : 0), i > 2 ? -43 : -58, 7, 15))],
   bikes: [10, () => plot() + wheel(-19, -15, 13) + wheel(19, -15, 13) + L('red', 'M-19-15L-6-34H11L19-15M-6-34L2-15H-19M2-15L11-34', 4) +

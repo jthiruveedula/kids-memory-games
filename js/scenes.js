@@ -187,7 +187,8 @@ function homeIsland(ids, ride) {
   return islandShape() +
     '<g class="road">' + L('stone', 'M262 456C360 490 500 484 610 472S860 466 966 446', 34) +
     '<path class="s-foam" d="M262 456C360 490 500 484 610 472S860 466 966 446" fill="none" stroke-width="4" stroke-dasharray="18 20"/></g>' +
-    SPOTS_ISLE.map(([x, y], i) => {
+    // Back to front, so a nearer piece stands before the one behind it.
+    SPOTS_ISLE.map(([x, y], i) => [x, y, i]).sort((a, b) => a[1] - b[1]).map(([x, y, i]) => {
       const piece = taken.get(i), [name, s] = GREEN[i] ?? [];
       if (piece) return `<g class="home-piece" data-piece="${piece.kind}" transform="translate(${x} ${y})">${piece.svg}</g>`;
       return name ? place(name, x, y - 40 * s, s) : '';

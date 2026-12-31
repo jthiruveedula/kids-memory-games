@@ -30,7 +30,7 @@ export const isCalm = (settings, size) => settings?.calm ?? isBaby(size);
 // Games gentle enough for ages 2 and 3; SPAN says how far they go. Mixing colours waits until 4.
 export const TODDLER = new Set(['shells', 'frogs', 'fireflies', 'magpie',
   'park', 'wash', 'wheels', 'flag', 'basket', 'picnic', 'same', 'roll', 'steps', 'drop', 'ramp', 'pond', 'seesaw', 'push',
-  'jam', 'road', 'race', 'bikes', 'parade', 'garage', 'fix', 'drive', 'seek', 'choir', 'habitat']);
+  'jam', 'road', 'race', 'bikes', 'parade', 'garage', 'fix', 'drive', 'seek', 'choir', 'habitat', 'town', 'parking', 'workshop', 'site']);
 const gentle = (size, id) => isBaby(size) && TODDLER.has(id);
 const BOX_DAYS = [0, 1, 3, 7, 16]; // Leitner boxes
 const EARLY = 10 * 3600000; // a review is due the next morning, not 24 hours to the minute
