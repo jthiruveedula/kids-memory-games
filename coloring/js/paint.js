@@ -195,7 +195,8 @@ export class Easel {
   size = STAMP;
   reach = REACH;
   // Two fingers look closer. Off for the youngest, whose second finger is never meant.
-  zooms = false;
+  zooms = false;    // a closer look is on offer
+  pinches = false;  // and two fingers or a wheel can ask for it
   stage = 1;
   // 0, 1 or 2: raised on devices that could not keep up, so the next page opens smaller.
   level = 0;
@@ -599,7 +600,7 @@ export class Easel {
     this.stopDemo();
     this.#on.touch();
     const [u, v] = this.#where(e);
-    if (!touch || !this.zooms) { this.#press(u, v, e.pointerId, e.timeStamp); return; }
+    if (!touch || !this.pinches) { this.#press(u, v, e.pointerId, e.timeStamp); return; }
     // Where two fingers can look closer, one finger first shows that it is alone.
     // A fill or a stamp waits for the finger to lift, a brush only a moment.
     this.#wait = { id: e.pointerId, u, v, x: e.clientX, y: e.clientY, time: e.timeStamp };
@@ -612,9 +613,9 @@ export class Easel {
     const mine = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, time: e.timeStamp, extra: true };
     this.#held.set(e.pointerId, mine);
     // Without a pinch to wait for, a finger that draws may take the stroke from one that only rests.
-    if (!this.zooms && this.#resting()) { mine.next = true; return false; }
+    if (!this.pinches && this.#resting()) { mine.next = true; return false; }
     if (this.#pointer !== null || this.#pinch) return false;
-    const partner = this.#wait?.id ?? others.find(([, h]) => this.zooms && h.pinched)?.[0];
+    const partner = this.#wait?.id ?? others.find(([, h]) => this.pinches && h.pinched)?.[0];
     if (partner !== undefined) { this.#grip(partner, e.pointerId); return false; }
     if (e.timeStamp < this.#lock || others.some(([, h]) => e.timeStamp - h.time < TOGETHER)) return false;
     mine.extra = false;
@@ -666,7 +667,7 @@ export class Easel {
 
   // A trackpad pinch or ctrl with the wheel looks closer; plain scrolling moves a page already close.
   #wheel(e) {
-    if (!this.zooms || !this.#page || (!e.ctrlKey && this.#view.z === 1)) return;
+    if (!this.pinches || !this.#page || (!e.ctrlKey && this.#view.z === 1)) return;
     e.preventDefault();
     const r = this.#box.getBoundingClientRect();
     const { z, x, y } = this.#view;

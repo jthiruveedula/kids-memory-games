@@ -205,6 +205,7 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
   width; starter art is enlarged by `finer` in `catalog.js`, with `crisp` sharpening the edges. A finished picture is `KEPT` (2048)
   wide, 1200 on slower devices (`keptWidth`), and a print is `PRINTED` (3000).
 - `view.js` is the closer look: numbers only. A pinch or a zoom never leaves a mark.
+  Ages 4 and up get the zoom and move buttons; pinching is for 8 and up. On a narrow phone they take the row to themselves.
 - `print.js` prints one sheet, and asks the grown-ups' sum first.
 - Colour by sign (`signs.js`): a switch on drawn pages for bands B, C and Studio. Each part gets a sign, and a key pairs each sign
   with a suggested paint from `exampleColours`, near colours merged (8 for B, 12 for C). Signs are a DOM layer over the canvases, so
@@ -282,4 +283,7 @@ After each deploy passes its live check, release-please keeps one release pull r
 the commit titles (`fix:` a patch, `feat:` a minor version), updates every copy of the number and writes `CHANGELOG.md`.
 Merging that pull request tags the version and publishes the GitHub Release.
 The release is titled with the version and the first change in its notes, so write commit titles that read well there.
+
+After a release, run `node scripts/play-live.mjs` from the released code. It opens every game and two colouring screens on the
+live site at phone and laptop size, and names any that do not start, scroll or report an error. It needs `agent-browser`.
 The `RELEASE_TOKEN` repository secret opens it, so that its checks run. If that secret is missing, close and reopen the pull request to start them.

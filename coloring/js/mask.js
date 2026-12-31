@@ -108,22 +108,31 @@ export function findParts(ink, w, h, { gap = 2, smallest = 0.001, tuck = 24, mos
     map[i] = winner.get(label[i]);
     queue[tail++] = i;
   }
-  // Grow outward under the lines so colour never leaves a pale rim.
-  for (let head = 0; head < tail; head++) {
-    const at = queue[head];
-    if (far[at] >= tuck) continue;
-    const x = at % w;
-    const step = (to) => {
-      if (map[to]) return;
-      map[to] = map[at];
-      far[to] = far[at] + 1;
-      queue[tail++] = to;
-    };
-    if (x > 0) step(at - 1);
-    if (x < w - 1) step(at + 1);
-    if (at >= w) step(at - w);
-    if (at < size - w) step(at + w);
-  }
+  const grow = (reach, open) => {
+    for (let head = 0; head < tail; head++) {
+      const at = queue[head];
+      if (far[at] >= reach) continue;
+      const x = at % w;
+      const step = (to) => {
+        if (map[to] || !open(to)) return;
+        map[to] = map[at];
+        far[to] = far[at] + 1;
+        queue[tail++] = to;
+      };
+      if (x > 0) step(at - 1);
+      if (x < w - 1) step(at + 1);
+      if (at >= w) step(at - w);
+      if (at < size - w) step(at + w);
+    }
+  };
+  // White paper first: closing also fills the point of a sharp corner, and that paper
+  // belongs to its own side of the line, however deep the corner goes.
+  grow(65535, (to) => !ink[to]);
+  // Then outward under the lines, so colour never leaves a pale rim.
+  tail = 0;
+  far.fill(0);
+  for (let i = 0; i < size; i++) if (map[i]) queue[tail++] = i;
+  grow(tuck, () => true);
   return { map, parts: describe(map, w, h, wall) };
 }
 

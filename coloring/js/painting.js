@@ -90,7 +90,8 @@ export function painting(app, scope, page) {
   easel.level = app.level ?? 0;
   easel.nib = { A: 56, B: 32 }[band] ?? 0;
   if (big) easel.thick = { brush: SIZES[prefs.widths.brush], rub: SIZES[prefs.widths.rub] };
-  easel.zooms = band === 'C';
+  easel.zooms = big;
+  easel.pinches = band === 'C';   // younger hands rest on the paper: they get the buttons only
   if (!big) { easel.reach = 24; easel.size = 170; }   // small hands land a little to one side
 
   function stir() { last = performance.now(); }
@@ -376,8 +377,9 @@ export function painting(app, scope, page) {
   const small = (name, label, act, text) => button(scope, { class: `small ${text ? 'worded' : ''}`, 'aria-label': label }, () => { stir(); closeTray(); audio.tap(); act(); }, icon(name), text ? h('span', {}, text) : null);
   const other = big ? swapOf(page.id) : null;
   const go = next => easel.look(next(easel.view));
-  const zoom = band === 'C' ? { out: small('minus', 'Smaller', () => go(farther)), in: small('plus', 'Closer', () => go(closer)) } : null;
+  const zoom = big ? { out: small('minus', 'Smaller', () => go(farther)), in: small('plus', 'Closer', () => go(closer)) } : null;
   const moves = zoom ? [small('left', 'Look left', () => go(v => shift(v, .3, 0))), small('up', 'Look up', () => go(v => shift(v, 0, .3))), small('down', 'Look down', () => go(v => shift(v, 0, -.3))), small('right', 'Look right', () => go(v => shift(v, -.3, 0)))] : [];
+  for (const b of zoom ? [zoom.out, zoom.in, ...moves] : []) b.classList.add('nearer');
   // Every mark twice, either side of a dashed line that is never part of the picture.
   const axis = h('div', { class: 'axis', 'aria-hidden': 'true', hidden: true });
   // On kaleidoscope paper the oldest painters get reflections instead, and the others nothing.
@@ -471,6 +473,7 @@ export function painting(app, scope, page) {
     if (!zoom) return;
     const near = easel.view.z > 1;
     for (const b of moves) b.hidden = !near;
+    under.classList.toggle('near', near);
     zoom.out.classList.toggle('asleep', !near); zoom.out.setAttribute('aria-disabled', String(!near));
   }
 
