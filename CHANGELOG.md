@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.21.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.2...v2.21.0) (2026-12-31)
+
+
+### Features
+
+* open the Real World Games from the all-games page ([#161](https://github.com/jthiruveedula/kids-memory-games/issues/161)) ([d234b31](https://github.com/jthiruveedula/kids-memory-games/commit/d234b3184441ce34b2e4068bfc53032aace7dde4))
+
 ## [2.20.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.1...v2.20.2) (2026-12-31)
 
 
