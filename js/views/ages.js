@@ -30,7 +30,9 @@ export function coverArt(scope, view, options, after) {
   const box = h('div', { class: 'cover', 'aria-hidden': 'true' });
   let last;
   const paint = () => {
-    const shape = coverShape(view.clientWidth || innerWidth, view.clientHeight || innerHeight);
+    // The shape of the space the drawing has, which may be less than the whole view.
+    const fits = coverShape(box.clientWidth || view.clientWidth || innerWidth, box.clientHeight || view.clientHeight || innerHeight);
+    const shape = fits === 'port' ? 'land' : fits; // the close-up would cut off her tail
     if (shape !== last) box.replaceChildren(draw(coverScene(last = shape, options), 'cover-draw'));
     after?.(box.querySelector('svg'));
   };

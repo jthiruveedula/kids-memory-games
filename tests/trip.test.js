@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aim, compose, PRAISE } from '../js/trip.js';
+import { aim, clearSpot, compose, PRAISE } from '../js/trip.js';
 import { MOTIFS } from '../js/engine/audio.js';
 import { GAMES, PLAYS } from '../js/games/index.js';
 
@@ -56,4 +56,13 @@ test('every game has praise of five words at most', () => {
 test('the four families each finish with their own tune', () => {
   const tunes = ['cars', 'maths', 'physics', 'colour'].map(f => MOTIFS[f].join());
   assert.equal(new Set(tunes).size, 4);
+});
+
+test('the cheer takes a clear corner, and says so when a full board has none', () => {
+  const room = { w: 300, h: 400 }, size = { w: 90, h: 90 };
+  const answer = { x: 0, y: 300, w: 140, h: 100, weight: 20 };
+  const open = clearSpot(room, size, [answer]);
+  assert.equal(open.cost, 0);
+  assert.ok(open.x >= 140 || open.y + size.h <= 300);
+  assert.ok(clearSpot(room, size, [{ x: 0, y: 0, ...room, weight: 1 }]).cost > 0);
 });

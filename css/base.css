@@ -122,7 +122,7 @@ noscript { display: block; padding: var(--s-5); }
 .bubble .hoard { flex: 1 0 100%; justify-content: center; }
 .trip-view.dark .hoard { color: var(--c-on-sea); }
 .between .go-place { min-height: 0; }
-.between-on { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-3); max-width: 94%; }
+.between-on { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: var(--s-3); max-width: 94%; }
 .btn.onward { min-height: 72px; padding-inline: var(--s-5) var(--s-6); border-radius: var(--r-l); font-size: var(--t-l); }
 .onward .pic { flex: none; width: 36px; height: 36px; }
 .onward-word { display: grid; justify-items: start; line-height: 1.15; }
@@ -138,6 +138,41 @@ noscript { display: block; padding: var(--s-5); }
 .trip-view.baby .cheer-art, .trip-view.baby .cheer-art > svg { width: clamp(104px, 24vmin, 160px); height: clamp(104px, 24vmin, 160px); }
 .cheer-line { min-width: 0; }
 .cheer:empty { display: none; }
+/* Over a board the praise is only the friend and its new shell, like a sticker: no card, no sentence.
+   trip.js puts it where the board is emptiest. */
+.stage-wrap > .cheer { left: 0; bottom: auto; translate: none; display: block; width: clamp(96px, 20vmin, 148px); height: clamp(96px, 20vmin, 148px); padding: 0; border: 0; box-shadow: none; background: none; }
+.trip-view.baby .stage-wrap > .cheer { width: clamp(108px, 26vmin, 164px); height: clamp(108px, 26vmin, 164px); }
+.stage-wrap > .cheer.mid { width: 92px; height: 92px; }
+.trip-view.baby .stage-wrap > .cheer.mid { width: 100px; height: 100px; }
+.stage-wrap > .cheer.small { width: 76px; height: 76px; }
+.trip-view.baby .stage-wrap > .cheer.small { width: 88px; height: 88px; }
+.stage-wrap > .cheer.small.beside, .trip-view.baby .stage-wrap > .cheer.small.beside { width: 60px; height: 60px; }
+/* Oona fades to make way, and is simply there again with the next board. */
+.bubble:has(~ .stage-wrap > .cheer.show.beside) > .pim { opacity: 0; transition: opacity 250ms var(--ease-in-out); }
+.stage-wrap > .cheer:empty { display: none; }
+.stage-wrap > .cheer > .cheer-art, .trip-view.baby .stage-wrap > .cheer > .cheer-art, .stage-wrap > .cheer > .cheer-art > svg { display: block; width: 100%; height: 100%; }
+.stage-wrap > .cheer > .cheer-art { filter: drop-shadow(2px 0 0 var(--c-paper)) drop-shadow(-2px 0 0 var(--c-paper)) drop-shadow(0 -2px 0 var(--c-paper)) drop-shadow(0 2px 0 var(--c-paper)) drop-shadow(0 5px 0 var(--c-shade)); }
+.stage-wrap > .cheer > .cheer-shell { position: absolute; right: -4%; bottom: -4%; width: 44%; height: 44%; filter: drop-shadow(0 0 2px var(--c-paper)) drop-shadow(0 3px 0 var(--c-shade)); }
+.stage-wrap > .cheer.show { animation: cheer-rise 400ms var(--ease-out); }
+.calm .stage-wrap > .cheer.show { animation: arrive 150ms var(--ease-out); }
+@keyframes cheer-rise { from { opacity: 0; transform: translateY(24px); } }
+
+/* A new board comes in as one solid thing, never faded, so there is no empty moment between rounds, and its choices a beat later. */
+.stage.enter { animation: stage-in 350ms var(--ease-out); }
+/* The choices settle a beat later. They only move, so they never compound the fade and turn see-through. */
+.stage.enter .g > .choices { animation: choices-settle 300ms 150ms var(--ease-out) backwards; }
+.calm .stage.enter .g > .choices { animation: none; }
+@keyframes choices-settle { from { transform: translateY(12px); } }
+.calm .stage.enter { animation: none; }
+@keyframes stage-in { from { transform: translateY(12px); } }
+
+/* Same Picnic: the copy flies over the cards, a miss keeps its card solid, and the copy leaves softly. */
+.g-same .matcher { z-index: 1; }
+.g-same .choice.try-again { animation: none; }
+.g-same .socket > * { transition: opacity 280ms var(--ease-in-out); }
+.g-same .socket.leaving > * { opacity: 0; }
+/* The copy travels as a solid card, so nothing shows through it on the way. */
+.g-same .socket > * { border-radius: var(--r-m); background: var(--c-paper); box-shadow: inset 0 0 0 2px var(--a-sand); }
 
 /* Each new screen arrives by fading in: opacity only, and only the screen itself, never a board inside it. */
 #app > .view { animation: arrive var(--d-mid) var(--ease-out); }
@@ -160,6 +195,10 @@ noscript { display: block; padding: var(--s-5); }
   .bubble .hoard-pile .pic { margin-left: 0; }
   .bubble .hoard-pile .pic:not(:last-child) { display: none; }
   .stage-wrap { grid-column: 2; grid-row: 1 / 3; margin-block: var(--s-2); }
+}
+/* A phone on its side has room under the praise, so the friend who stands in Oona's place can be a big one. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .stage-wrap > .cheer.small.beside, .trip-view.baby .stage-wrap > .cheer.small.beside { width: 104px; height: 104px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -211,13 +250,35 @@ html.away *, .unseen, .unseen * { animation-play-state: paused !important; }
 .trip-view.baby .stage.steady { touch-action: none; }
 .trip-view.baby .hoard-total, .trip-view.baby .go-word { display: none; }
 .trip-view.baby .btn.onward, .trip-view.baby .btn.quiet { min-width: var(--tap); min-height: var(--tap); }
-/* The new island piece takes the room that is left, so it never pushes the choices into each other. */
-.new-piece { position: relative; flex: 0 1 clamp(96px, 28vmin, 180px); min-height: 0; width: clamp(96px, 28vmin, 180px); animation: piece-in 900ms var(--ease-out) both; }
+/* The end of a set: a little island to celebrate on, then the choices. */
+.g.between { container-type: size; gap: min(var(--s-4), 3cqh); }
+/* its own sky and sea, so the island never hangs in front of the game's scenery */
+.stage-wrap:has(.between) > .backdrop { display: none; }
+.g.between { isolation: isolate; overflow: clip; background: linear-gradient(var(--c-sky-top), var(--c-sky-low) 60%); }
+.ending-scene::before { content: ''; position: absolute; z-index: -1; inset: 64% -100vw -100vh; background: var(--a-sea); }
+.ending-room { flex: 1 1 0; min-height: 0; max-height: 25rem; width: 100%; display: grid; place-items: center; container-type: size; }
+.ending-scene { position: relative; width: min(96cqw, 160cqh, 540px); aspect-ratio: 8 / 5; }
+.ending-scene > * { position: absolute; }
+.ending-scene > .ending-ground { inset: 0; width: 100%; height: 100%; }
+.new-piece { left: 15%; bottom: 22%; width: 50%; height: 73%; animation: piece-settle 600ms var(--ease-out) both; }
 .new-piece svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.new-piece ~ .go-place { flex: none; }
-.new-piece ~ .go-place .go-art { width: clamp(112px, 22vh, 300px); }
-.new-piece ~ .go-place .go-word { margin-top: calc(-1 * var(--s-2)); }
-@keyframes piece-in { from { opacity: 0; } }
+@keyframes piece-settle { from { opacity: 0; transform: translateY(-24px); } }
+.calm .new-piece { animation-name: arrive; }
+.ending-scene > .ending-friend { right: 7%; bottom: 22%; width: 27%; height: 46%; }
+.ending-friend > svg { display: block; width: 100%; height: 100%; }
+.ending-scene > .ending-friend.oona { right: 0; bottom: 4%; width: 36%; height: 46%; filter: drop-shadow(2px 0 0 var(--c-paper)) drop-shadow(-2px 0 0 var(--c-paper)) drop-shadow(0 -2px 0 var(--c-paper)) drop-shadow(0 2px 0 var(--c-paper)); }
+.ending-shells { left: 12%; bottom: 7%; display: flex; gap: 1%; width: 46%; justify-content: center; }
+.ending-shells .pic { width: 22%; height: auto; aspect-ratio: 1; }
+/* The island is already there; the choices fade in after the piece has landed, and can be tapped at once. */
+.between-on { animation: arrive 300ms 400ms var(--ease-out) backwards; }
+.between .go-place .go-art { width: clamp(84px, 19cqh, 190px); }
+.between .go-place .go-word { margin-top: calc(-1 * var(--s-2)); }
+/* A short board, on a small or sideways phone: the next place lies on its side, so the island keeps its room. */
+@media (max-height: 700px) {
+  .between .go-place { flex-direction: row; gap: var(--s-2); min-height: var(--tap); }
+  .between .go-place .go-art { width: var(--tap); }
+  .between .go-place .go-word { margin-top: 0; }
+}
 .bubble-text { overflow-wrap: anywhere; font-size: min(var(--t-m), 6.4vw); }
 
 /* A small, short phone: with no goal card, the shells sit under Pim, not on a row of their own, so the board gets that height. */

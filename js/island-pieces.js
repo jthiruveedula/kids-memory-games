@@ -117,6 +117,14 @@ const PIECES = {
   habitat: [34, () => R('sand', -14, -30, 28, 30, 6) + P('red', 'M-32-28Q0-78 32-28Z') + C('foam', -11, -40, 5) + C('foam', 10, -46, 4) + R('wood', -6, -18, 12, 18, 5)],
 };
 
+const boulder = (d) => `<path class="f-stone s-ink" stroke-width="3" stroke-linejoin="round" d="${d}"/>`;
+// The rock the My Creature nest sits on, so it never floats on the open sea.
+export const PERCH = '<svg class="art" viewBox="0 0 160 70" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+  boulder('M1 63C0 44 4 24 17 20C30 15 41 28 43 44L45 63Z') + boulder('M115 63L117 42C121 26 132 12 145 17C158 23 160 44 159 63Z') +
+  boulder('M14 65C14 50 28 42 46 45C58 34 76 40 84 43C96 36 112 39 120 46C136 44 147 53 147 65Z') +
+  L('foam', 'M9 34q3-7 10-9M129 28q6-8 14-8M52 50q7-5 15-4', 3.5) + L('ink', 'M24 44l9 8M134 40l-7 11M96 47l6 9', 2.5) +
+  P('moss', 'M5 30Q9 18 19 19Q31 19 36 29Q28 27 25 34Q20 28 16 33Q11 28 5 30Z') +
+  L('foam', 'M3 64q9.6-7 19.25 0t19.25 0t19.25 0t19.25 0t19.25 0t19.25 0t19.25 0t19.25 0', 4.5) + '</svg>';
 const EXTRA = () => plot() + R('wood', -3, -44, 6, 42, 2) + P('red', 'M3-44L26-36L3-28Z');
 
 // A game without a picture of its own still has something to show, but no spot on the island (slot -1).
