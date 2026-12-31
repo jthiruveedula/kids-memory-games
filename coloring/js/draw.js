@@ -25,6 +25,8 @@ import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, named, part, placer, r
 
 export { H, W };
 export const DRAWN_VERSION = 1; // raise it when a drawing below changes: old half-done pages start fresh
+// Pages drawn again since then. Only their half-done copies start fresh, as places there have new numbers.
+const REDRAWN = new Set(['crocodile', 'gorilla', 'hummingbird', 'lions', 'orangutan', 'pig', 'pigeon', 'rhino', 'sloth', 'tiger']);
 
 function face(g, x, y, s) {
   dot(g, x - s * 0.32, y - s * 0.08, s * 0.1); dot(g, x + s * 0.32, y - s * 0.08, s * 0.1);
@@ -288,7 +290,7 @@ export function readId(id) {
 }
 export function drawnPage(id) {
   const r = readId(id);
-  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION, drawn: true, spooky: r.kind.spooky, from: r.kind.from, activity: r.kind.activity, swap: swapOf(id) };
+  return r && { id, title: r.kind.title, say: r.kind.say, set: r.kind.set, tier: r.big ? 1 : 2, alt: r.kind.title, w: W, h: H, packVersion: DRAWN_VERSION + (REDRAWN.has(r.kind.id) ? 1 : 0), drawn: true, spooky: r.kind.spooky, from: r.kind.from, activity: r.kind.activity, swap: swapOf(id) };
 }
 /** The page on the other side of the swap button: whole or cut open, larger or finer. */
 export function swapOf(id) {

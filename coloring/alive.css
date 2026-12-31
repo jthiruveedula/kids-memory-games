@@ -2,7 +2,7 @@
 .alive { display: grid; inline-size: 100%; max-inline-size: 30rem; margin-inline: auto; }
 .alive > * { grid-area: 1 / 1; }
 .alive .drive, .finale .alive .drive { inline-size: 100%; min-inline-size: 0; }
-.alive-where { place-self: end; z-index: 1; display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); margin: var(--s-1); padding: 0; border: 3px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); color: inherit; cursor: pointer; }
+.alive-where { place-self: start end; z-index: 1; display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); margin: var(--s-1); padding: 0; border: 3px solid var(--c-ink); border-radius: var(--r-pill); background: var(--c-paper); color: inherit; cursor: pointer; }
 .alive-where .ico { inline-size: 44px; block-size: 44px; }
 
 .finale .alive { inline-size: min(100%, 40dvh); min-inline-size: min(100%, 12rem); }

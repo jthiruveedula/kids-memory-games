@@ -497,16 +497,16 @@ function pig(g, rng, big, fine) {
   curve(g, x - 80, 518, x, 570, x + 80, 518);
   for (const d of [-1, 1]) { fill(blush, g, x + d * 160, 420, 35, 26); limb(pink, g, [[x + d * 190, 570], [x + d * 120, 680]], [100, 84]); sides(dark, g, x + d * 70, 690, x + d * 125, 650, x + d * 165, 700, x + d * 110, 730); line(g, p => { p.moveTo(x + d * 118, 690); p.lineTo(x + d * 98, 670); }); }
   layer(g);
-  // the mud comes up over the tummy
-  blob(brown, g, [[x - 330, 720], [x - 200, 690], [x - 90, 735], [x + 50, 700], [x + 200, 730], [x + 330, 690], [x + 380, 760], [x, 800], [x - 360, 765]]);
-  for (const [a, b, r] of [[130, 600, 42], [1110, 560, 38], [250, 580, 36], [875, 560, 36]]) fill(brown, g, a + int(rng, -15, 15), b, r, r * 0.88);
+  // mud in front, kept below the tummy so the pig lifts out whole
+  blob(brown, g, [[x - 330, 785], [x - 200, 765], [x - 90, 790], [x + 50, 768], [x + 200, 785], [x + 330, 755], [x + 380, 805], [x, 845], [x - 360, 825]]);
+  for (const [a, b, r] of [[130, 600, 42], [1135, 560, 38], [250, 580, 36], [1090, 700, 36]]) fill(brown, g, a + int(rng, -15, 15), b, r, r * 0.88);
   if (!big) {
     for (const [a, b] of [[190, 760], [870, 780], [1030, 750]]) { line(g, p => p.ellipse(a, b, 55, 17, 0, 0, TAU)); }
     layer(g, 'body');
     fill(brown, g, x + 10, 195, 55, 28, -0.15);
     layer(g);
     tuft(g, 70, 870, 34); tuft(g, 1130, 870, 34);
-    cloud(g, 850, 100, 70);
+    cloud(g, 600, 75, 70);
   }
   if (fine) {
     for (const [a, b] of [[300, 780], [470, 830], [700, 835], [930, 770]]) fill(snow, g, a, b, 24);

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { drives, pose } from '../coloring/js/drive.js';
-import { drawnId, readId, sketch } from '../coloring/js/draw.js';
+import { DRAWN_VERSION, drawnId, drawnPage, readId, sketch } from '../coloring/js/draw.js';
 import { BIRDS } from '../coloring/js/pages-birds.js';
 import { WOODS } from '../coloring/js/pages-woods.js';
 import { FARM } from '../coloring/js/pages-farm.js';
@@ -66,4 +66,15 @@ test('every move ends at home', () => {
     assert.deepEqual(pose(m, 1), { x: 0, y: 0, turn: 0, sx: 1, sy: 1 });
     for (let p = 0; p < 1; p += 0.05) assert.ok(Object.values(pose(m, p)).every(Number.isFinite), m);
   }
+});
+
+test('the big animals wake too, the painted elephant among them', () => {
+  for (const kind of ['rhino', 'tiger', 'leopard', 'gorilla', 'orangutan', 'crocodile', 'lions']) assert.ok(drives(drawnId(kind, 7, false)), kind);
+  assert.ok(drives('elephant'));
+});
+
+test('only the pages drawn again start fresh, so other half-done pictures are kept', () => {
+  const version = id => drawnPage(drawnId(id, 7, false)).packVersion;
+  assert.equal(version('pig'), DRAWN_VERSION + 1);
+  assert.equal(version('leopard'), DRAWN_VERSION);
 });

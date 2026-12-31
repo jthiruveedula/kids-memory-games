@@ -229,6 +229,7 @@ function rhino(g, rng, big, fine) {
     draw(skin, g, [x - w / 2 - 6, 838], [x - w / 2 - 4, 790, x, 790], [x + w / 2 + 4, 790, x + w / 2 + 6, 838], [x, 850, x - w / 2 - 6, 838]);
     if (!big) for (const k of [-0.25, 0.25]) stroke(g, [x + k * w, 815], [x + k * w, 843]);
   };
+  layer(g, 'body');
   tube(skin, g, [960, 440, 1050, 450, 1050, 540, 1060, 590], 60, 42);
   draw(coal, g, [1050, 570], [1005, 650, 1065, 690], [1120, 650, 1070, 570]);
   leg(590, 115); leg(940, 120);
@@ -250,8 +251,9 @@ function rhino(g, rng, big, fine) {
   stroke(g, [110, 655], [200, 690, 270, 640]);
   fill(blush, g, 400, 560 + y, 42, 28);
   bird(g, 720, 310, big ? 58 : 44, red, -1);
-  for (const [x, k] of big ? [[300, 830]] : [[300, 830], [720, 830], [1100, 830]]) tuft(g, x, k, 80);
-  if (fine) { rock(g, 70, 800, 46, 50); tuft(g, 1010, 750, 55); butterfly(g, 720, 190, 45, orange); }
+  layer(g);
+  for (const [x, k] of big ? [[300, 830]] : [[300, 830], [700, 830], [1100, 830]]) tuft(g, x, k, 80);
+  if (fine) { rock(g, 70, 800, 46, 50); tuft(g, 1070, 750, 55); butterfly(g, 600, 120, 45, orange); }
 }
 
 // ---- tiger ----
@@ -264,6 +266,7 @@ function tiger(g, rng, big, fine) {
   } else for (const [x, tn] of [[150, 0.05], [1050, -0.05]]) leaf(forest, g, x, 740, 440, tn);
   ground(grass, g, 700, 24);
   const stripe = (x0, y0, x1, y1, w) => { const n = Math.hypot(x1 - x0, y1 - y0), px = -(y1 - y0) / n * w, py = (x1 - x0) / n * w; draw(coal, g, [x0 + px, y0 + py], [(x0 + x1) / 2 + px * 0.6, (y0 + y1) / 2 + py * 0.6, x1, y1], [(x0 + x1) / 2 - px * 0.6, (y0 + y1) / 2 - py * 0.6, x0 - px, y0 - py]); };
+  layer(g, 'body');
   // tail swung up behind
   const tail = [940, 700, 1210, 720, 1140, 460, 1050, 340];
   marked(g, orange, tubePath(tail, 74, 58), () => { for (const k of big ? [0.55, 0.8] : [0.45, 0.62, 0.79]) tube(coal, g, tail, 120, 120, k - 0.028, k + 0.022); });
@@ -288,8 +291,9 @@ function tiger(g, rng, big, fine) {
   draw(pink, g, [405, 468], [450, 445, 495, 468], [485, 500, 450, 515], [415, 500, 405, 468]);
   stroke(g, [450, 515], [450, 545]); grin(g, 415, 545, 70, 20); grin(g, 485, 545, 70, 20);
   if (!big) for (const d of [-1, 1]) for (const k of [-12, 22]) stroke(g, [450 + d * 105, 535 + k * 0.5], [450 + d * 250, 525 + k]);
+  layer(g);
   for (const x of big ? [130] : [120, 1100]) tuft(g, x, 840, 90);
-  if (fine) { butterfly(g, 800, 240, 60, violet); butterfly(g, 960, 130, 36, sun); for (const [x, k] of [[470, 840], [1010, 845], [200, 730]]) bloom(g, x, k - 16, 36, pink); }
+  if (fine) { butterfly(g, 800, 240, 60, violet); butterfly(g, 960, 130, 36, sun); for (const [x, k] of [[470, 868], [1010, 845], [200, 730]]) bloom(g, x, k - 16, 36, pink); }
 }
 
 // ---- leopard ----
@@ -298,6 +302,7 @@ function leopard(g, rng, big, fine) {
   sunny(g, 1060, 130, big ? 78 : 62);
   if (!big) { cloud(g, 830, 100, 70); hills(g, 790); }
   ground(grass, g, 820, 16);
+  layer(g, 'body');
   // the tree and its long branch
   draw(brown, g, [60, 876], [150, 700, 120, 300], [90, 160], [260, 160], [215, 300, 230, 440], [500, 500, 1130, 450], [1150, 490, 1125, 525], [700, 570, 250, 560], [240, 740, 340, 876]);
   for (const [x, y, t] of big ? [[130, 170, -0.5], [220, 190, 1]] : [[130, 180, -1.2], [160, 160, -0.3], [220, 170, 0.7], [220, 210, 1.7], [1110, 470, 0.5], [1100, 480, 2.3]]) leaf(green, g, x, y, big ? 165 : 120, t);
@@ -324,6 +329,7 @@ function leopard(g, rng, big, fine) {
   draw(pink, g, [350, 378], [380, 366, 410, 378], [400, 398, 380, 408], [360, 398, 350, 378]);
   stroke(g, [380, 408], [380, 424]); grin(g, 355, 424, 50, 13); grin(g, 405, 424, 50, 13);
   for (const d of [-1, 1]) if (!big) for (const k of [-6, 16]) stroke(g, [380 + d * 75, 420 + k * 0.4], [380 + d * 190, 412 + k]);
+  layer(g);
   if (!big) { bird(g, 690, 190, 48, red, -1); for (const x of [620, 1100]) tuft(g, x, 850, 70); }
   if (fine) { butterfly(g, 650, 690, 55, violet); butterfly(g, 420, 90, 40, blue); rock(g, 760, 860, 90, 60); tuft(g, 420, 860, 65); }
 }
@@ -407,6 +413,7 @@ function gorilla(g, rng, big, fine) {
   if (!big) { cloud(g, 340, 100, 64); hills(g, 620, green); for (const [x, h, tn] of [[130, 390, -0.04], [190, 300, 0.45], [1070, 400, 0.04], [1010, 300, -0.45]]) leaf(forest, g, x, 720, h, tn); }
   else for (const [x, tn] of [[150, 0.05], [1050, -0.05]]) leaf(forest, g, x, 740, 430, tn);
   ground(grass, g, 700, 24);
+  layer(g, 'body');
   // wide shoulders, crossed legs, then long arms down to the knuckles
   draw(fur, g, [360, 720], [300, 370, 500, 320], [700, 300, 840, 720]);
   for (const d of [-1, 1]) tube(fur, g, [600 + d * 110, 650, 600 + d * 300, 660, 600 + d * 250, 800, 600 + d * 40, 790], 130, 92);
@@ -424,9 +431,10 @@ function gorilla(g, rng, big, fine) {
   for (const d of [-1, 1]) { eye(g, 600 + d * 52, 295 + t, 30); fill(fur, g, 600 + d * 25, 363 + t, 15, 19, d * -0.5); }
   stroke(g, [550, 343 + t], [600, 320, 650, 343 + t]);
   grin(g, 600, 408 + t, 120, 24);
-  if (!big) { for (const x of [70, 1130]) tuft(g, x, 840, 90); butterfly(g, 870, 230, 52, orange); }
+  layer(g);
+  if (!big) { for (const x of [70, 1130]) tuft(g, x, 840, 90); butterfly(g, 900, 225, 52, orange); }
   else butterfly(g, 930, 250, 80, orange);
-  if (fine) { cloud(g, 820, 90, 70); tube(green, g, [940, 850, 1000, 800, 1040, 760, 1080, 720], 16); for (const [x, y, k] of [[975, 815, -0.9], [1040, 765, 1], [1080, 720, 0.3]]) leaf(lime, g, x, y, 70, k); for (const [x, y] of [[190, 800], [900, 850]]) bloom(g, x, y - 16, 38, pink); }
+  if (fine) { cloud(g, 820, 90, 70); tube(green, g, [990, 860, 1040, 810, 1070, 770, 1105, 725], 16); for (const [x, y, k] of [[1018, 825, -0.9], [1068, 772, 1], [1105, 725, 0.3]]) leaf(lime, g, x, y, 70, k); for (const [x, y] of [[190, 800], [420, 880]]) bloom(g, x, y - 16, 38, pink); }
 }
 
 // ---- orangutan ----
@@ -437,6 +445,7 @@ function orangutan(g, rng, big, fine) {
   ground(green, g, 820, 20);
   draw(brown, g, [24, 90], [300, 60, 600, 100], [900, 140, 1176, 80], [1176, 145], [900, 210, 600, 165], [300, 125, 24, 160]);
   for (const [x, y, k] of big ? [[150, 140, 2.8], [1050, 140, 3.4]] : [[90, 140, 2.5], [180, 140, 3.5], [440, 110, 0.4], [760, 150, 2.6], [1040, 130, 3.6], [1120, 100, 0.7], ...(fine ? [[300, 140, -0.4], [880, 130, 0.2], [620, 150, 3.2]] : [])]) leaf(lime, g, x, y, big ? 165 : 115, k);
+  layer(g, 'body');
   // one long arm holds the branch, the other waves, short legs dangle
   for (const d of [-1, 1]) {
     tube(fur, g, [560 + d * 75, 610, 560 + d * 220, 640, 560 + d * 170, 730, 560 + d * 185, 780], 92, 62);
@@ -455,9 +464,10 @@ function orangutan(g, rng, big, fine) {
   draw(cream, g, [560, 262], [520, 225, 485, 270], [450, 320, 490, 350], [470, 430, 560, 432], [650, 430, 630, 350], [670, 320, 635, 270], [600, 225, 560, 262]);
   for (const d of [-1, 1]) { eye(g, 560 + d * 40, 290, 27); dot(g, 560 + d * 13, 345, 6); }
   grin(g, 560, 375, 90, 24);
-  if (!big) { bird(g, 990, 800, 58, blue, -1); for (const x of [420, 850]) tuft(g, x, 855, 75); }
+  layer(g);
+  if (!big) { bird(g, 990, 800, 58, blue, -1); for (const x of [470, 890]) tuft(g, x, 855, 75); }
   else bird(g, 980, 800, 70, blue, -1);
-  if (fine) { butterfly(g, 930, 320, 45, violet); butterfly(g, 340, 280, 50, pink); for (const [x, y] of [[300, 850], [1060, 850]]) bloom(g, x, y - 16, 36, pink); }
+  if (fine) { butterfly(g, 930, 320, 45, violet); butterfly(g, 255, 290, 50, pink); for (const [x, y] of [[245, 850], [1060, 850]]) bloom(g, x, y - 16, 36, pink); }
 }
 
 // ---- crocodile ----
@@ -471,6 +481,7 @@ function crocodile(g, rng, big, fine) {
     tube(skin, g, [x, 610, x + d * 70, 640, x + d * 70, 700, x + d * 20, 735], 96, 58);
     draw(skin, g, [x + d * 40, 705], [x - d * 20, 705, x - d * 65, 735], [x - d * 45, 752], [x - d * 25, 740], [x - d * 5, 758], [x + d * 15, 742], [x + d * 45, 755, x + d * 40, 705]);
   };
+  layer(g, 'body');
   // far legs, tail, body with its ridge of bumps
   leg(520, -1); leg(790, -1);
   const tail = [770, 590, 990, 640, 1140, 600, 1100, 430 + t];
@@ -489,13 +500,14 @@ function crocodile(g, rng, big, fine) {
   for (const [x, y] of [[150, 475], [215, 490]]) { fill(skin, g, x, y, 34, 28); dot(g, x, y - 4, 9); }
   for (const x of [360, 465]) { fill(skin, g, x, 385, 56, 58); eye(g, x, 380, 34, -5); }
   fill(blush, g, 455, 500, 30, 22);
+  layer(g);
   bird(g, big ? 700 : 760, big ? 280 : 300, big ? 62 : 46, red, -1);
   if (big) return;
   for (const [x, y] of [[180, 820], [520, 800], [850, 835]]) fill(pale, g, x, y, 90, 24);
   lily(g, 1030, 830, 90);
-  for (const x of [70, 120]) { tube(forest, g, rod(x, 700, x, 530 + x % 60), 16); fill(brown, g, x, 530 + x % 60, 19, 44); }
+  for (const x of [28, 58]) { tube(forest, g, rod(x, 700, x, 530 + x % 60), 16); fill(brown, g, x, 530 + x % 60, 19, 44); }
   butterfly(g, 560, 240, 52, orange);
-  if (fine) { lily(g, 350, 850, 62); butterfly(g, 300, 250, 40, violet); rock(g, 950, 520, 60, 45); tuft(g, 260, 500, 60); }
+  if (fine) { lily(g, 350, 850, 62); butterfly(g, 300, 250, 40, violet); rock(g, 950, 520, 60, 45); tuft(g, 75, 445, 60); }
 }
 
 // ---- camel ----
@@ -599,13 +611,15 @@ function lions(g, rng, big, fine) {
   if (!big) { acacia(g, 960, 690, 150, fine); rock(g, 130, 700, 90, 110); }
   // father, mother and cub; the youngest get father and cub
   const dad = big ? 420 : 340, cub = big ? 830 : 600, k = big ? 0.82 : 0.62;
+  layer(g, 'body');
   sitting(g, dad, 800, 1.25, amber, -1);
   cat(g, dad, 390 + t, 1.08, amber, brown);
   if (!big) { sitting(g, 850, 810, 1.1, sun, 1); cat(g, 850, 470 - t, 0.94, sun); }
   sitting(g, cub, 850, big ? 0.95 : 0.72, sun, 1);
   cat(g, cub, (big ? 580 : 640) + t, k, sun);
+  layer(g);
   for (const x of big ? [120] : [100, 1100]) tuft(g, x, 860, 85);
-  if (fine) { butterfly(g, 610, 250, 55, violet); bird(g, 1030, 395, 36, red, -1); for (const [x, y] of [[190, 860], [990, 860]]) bloom(g, x, y - 16, 34, pink); }
+  if (fine) { butterfly(g, 630, 190, 55, violet); bird(g, 1095, 395, 36, red, -1); for (const [x, y] of [[190, 860], [990, 860]]) bloom(g, x, y - 16, 34, pink); }
 }
 
 // ---- warthog ----
@@ -727,17 +741,17 @@ export const SAFARI = [
   wild('giraffe', 'Giraffe', 'A tall giraffe!', giraffe, undefined, { moves: 'sway' }),
   wild('zebra', 'Zebra', 'A stripy zebra!', zebra, undefined, { moves: 'hop' }),
   wild('hippo', 'Hippo', 'A happy hippo!', hippo, undefined, { moves: 'sway' }),
-  wild('rhino', 'Rhino', 'A big rhino!', rhino),
-  wild('tiger', 'Tiger', 'A resting tiger.', tiger),
-  wild('leopard', 'Leopard', 'A leopard up a tree!', leopard),
+  wild('rhino', 'Rhino', 'A big rhino!', rhino, undefined, { moves: 'sway', backdrop: 'desert' }),
+  wild('tiger', 'Tiger', 'A resting tiger.', tiger, undefined, { moves: 'hop' }),
+  wild('leopard', 'Leopard', 'A leopard up a tree!', leopard, undefined, { moves: 'sway' }),
   wild('cheetah', 'Cheetah', 'Run, cheetah, run!', cheetah, undefined, { moves: 'hop' }),
   wild('monkey', 'Monkey', 'A cheeky monkey!', monkey, undefined, { moves: 'sway' }),
-  wild('gorilla', 'Gorilla', 'A gentle gorilla.', gorilla),
-  wild('orangutan', 'Orangutan', 'Swing, orangutan!', orangutan),
-  wild('crocodile', 'Crocodile', 'A smiling crocodile!', crocodile),
+  wild('gorilla', 'Gorilla', 'A gentle gorilla.', gorilla, undefined, { moves: 'sway' }),
+  wild('orangutan', 'Orangutan', 'Swing, orangutan!', orangutan, undefined, { moves: 'sway' }),
+  wild('crocodile', 'Crocodile', 'A smiling crocodile!', crocodile, undefined, { moves: 'swim', backdrop: 'pond' }),
   wild('camel', 'Camel', 'A camel in the sand.', camel, undefined, { moves: 'sway', backdrop: 'desert' }),
   wild('meerkats', 'Meerkats', 'Meerkats keeping watch.', meerkats, undefined, { moves: 'sway', backdrop: 'desert' }),
-  wild('lions', 'Lion Family', 'A family of lions.', lions),
+  wild('lions', 'Lion Family', 'A family of lions.', lions, undefined, { moves: 'sway', backdrop: 'desert' }),
   wild('warthog', 'Warthog', 'Trot, warthog, trot!', warthog, undefined, { moves: 'hop' }),
   wild('lemur', 'Lemur', 'Look at that stripy tail!', lemur, undefined, { moves: 'sway' }),
   wild('savanna', 'Savanna Evening', 'Evening on the savanna.', savanna),

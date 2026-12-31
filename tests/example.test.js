@@ -85,3 +85,10 @@ test('a tapped example is put away by a touch anywhere else, before the control 
   assert.match(code, /scope\.on\(el, 'click', event => \{ if \(latched && !peek\.contains\(event\.target\)\) unshow\(\); \}, true\)/);
   assert.match(code, /show\(\); latched = easel\.showing;/);
 });
+
+test("the lion's eye whites are parts of their own, shown white", () => {
+  const { regions } = JSON.parse(read('pages/lion/page.json'));
+  const whites = STARTERS.lion['#fdfdf8'];
+  assert.deepEqual(whites, [25, 26]);
+  for (const id of whites) assert.ok(regions.some(r => r.id === id), `part ${id}`);
+});
