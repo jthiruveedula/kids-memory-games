@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.11.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.2...v2.11.0) (2026-12-31)
+
+
+### Features
+
+* hatch your own creature, four new games and a new map of places ([#114](https://github.com/jthiruveedula/kids-memory-games/issues/114)) ([9367438](https://github.com/jthiruveedula/kids-memory-games/commit/9367438cb7417a13eb9794ed30f748009d0f08bf))
+
 ## [2.10.2](https://github.com/jthiruveedula/kids-memory-games/compare/v2.10.1...v2.10.2) (2026-12-30)
 
 
