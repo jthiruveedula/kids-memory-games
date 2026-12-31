@@ -1,5 +1,6 @@
 import { h, pic, button, nudge, fit } from '../engine/dom.js';
 import { int, one, shuffle, at } from '../engine/random.js';
+import { still } from './drop.js';
 import { scene } from '../goal.js';
 
 // Per level: objects on the shelf, how many the magpie takes, and the tray's decoys:
@@ -15,6 +16,19 @@ export const POOL = ['sun', 'hat', 'cat', 'bus', 'cup', 'key', 'egg', 'fish', 's
   'carrot', 'moth', 'bottle', 'lantern', 'spoon', 'mushroom'];
 
 const SORRY = ['Oh! The {x}. Sorry!', 'Oops, the {x} fell in my nest.', 'You got me! Here is the {x}.', 'I only borrowed the {x}.'];
+
+// One leaf curtain, drawn for the left side: soft uneven folds, a gathered inner edge in deep shade and a wooden rod.
+const DRAPE = '<svg class="drape" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">'
+  + '<path d="M0 0H95C90 22 82 40 90 52C101 66 101 84 97 100H0Z" class="f-moss"/>'
+  + '<path d="M12 0C17 34 7 68 10 100H24C25 66 27 32 20 0ZM44 0C52 30 40 66 47 100H58C55 64 63 34 51 0Z" class="f-leaf" opacity="0.45"/>'
+  + '<path d="M95 0C90 22 82 40 90 52C101 66 101 84 97 100H86C91 82 90 68 80 53C73 40 81 20 85 0Z" class="f-ink" opacity="0.28"/>'
+  + '<rect width="100" height="5" class="f-wood"/></svg>';
+
+// Where an element sits on screen, or nothing where there is no layout.
+const middle = el => {
+  const r = el.getBoundingClientRect?.();
+  return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height } : null;
+};
 
 const extra = level => level === 0 ? 1 : at(EXTRA, level);
 const here = level => level === 0 ? 0 : at(HERE, level);
@@ -116,8 +130,11 @@ export default {
     fill(objects);
 
     const curtain = h('div', { class: 'curtain', 'aria-hidden': 'true' },
-      ['left', 'right'].map(side => h('div', { class: `half ${side}` },
-        Array.from({ length: 12 }, () => pic('leaf', 'leafy')))));
+      ['left', 'right'].map(side => {
+        const half = h('div', { class: `half ${side}` });
+        half.innerHTML = DRAPE;
+        return half;
+      }));
     const box = h('div', { class: 'box' }, shelf);
     const bird = button(scope, { class: 'bird', 'aria-label': 'Magpie' }, el => {
       audio.note(5, 0.12);
@@ -168,6 +185,15 @@ export default {
       return { el: right, answer: true };
     }
 
+    // The magpie flies by (dx, dy) from its perch; home again with no arguments. It stays put on a still screen.
+    function fly(dx, dy) {
+      if (dx === undefined) return bird.classList.remove('out');
+      if (still()) return;
+      bird.style.setProperty('--mx', `${dx}px`);
+      bird.style.setProperty('--my', `${dy}px`);
+      bird.classList.add('out');
+    }
+
     async function close() {
       if (phase !== 'look') return busy(ready);
       const hadFocus = document.activeElement === ready;
@@ -178,11 +204,15 @@ export default {
       ready.setAttribute('aria-disabled', 'true');
       curtain.classList.add('shut');
       ctx.tell('Shh! The magpie is busy...');
+      // Down to the closed curtain, a slow sweep across it (beak first), and home.
+      const from = middle(bird), to = middle(room);
+      if (from && to) fly(to.x - from.x + to.w * 0.2, to.y - from.y);
       await scope.wait(700);
       fill(after);
-      nudge(scope, bird, 'busy', 1100);
+      if (from && to) fly(to.x - from.x - to.w * 0.2, to.y - from.y);
       for (const i of [3, 1, 4]) { audio.note(i, 0.12); await scope.wait(260); }
       await scope.wait(350);
+      fly();
       curtain.classList.remove('shut');
       await scope.wait(500);
       guess(hadFocus);
@@ -254,7 +284,16 @@ export default {
       back.classList.add('returned');
       shelf.children[i].replaceWith(back);
       ctx.good(back);
-      nudge(scope, bird, 'sheepish', 900);
+      // Carried home: the thing starts in the beak and both travel the same way.
+      const perch = bird.classList.contains('out') ? null : middle(bird), spot = middle(back);
+      if (perch && spot) {
+        const dx = perch.x - perch.w * 0.4 - spot.x, dy = perch.y - perch.h * 0.12 - spot.y;
+        const thing = back.querySelector('.thing');
+        thing.style.setProperty('--fx', `${dx}px`);
+        thing.style.setProperty('--fy', `${dy}px`);
+        fly(-dx, -dy);
+        scope.after(750, () => fly());
+      } else nudge(scope, bird, 'sheepish', 900);
       const sorry = one(ctx.rng, SORRY).replace('{x}', name);
       if (missing.size) {
         ctx.tell(`${sorry} ${missing.size} more.`);
@@ -266,7 +305,7 @@ export default {
       root.classList.add('done');
       ctx.tell(sorry);
       if (root.contains(document.activeElement)) back.focus({ preventScroll: true });
-      scope.after(1100, () => ctx.win(back));
+      scope.after(1500, () => ctx.win(back));
     }
   },
 };

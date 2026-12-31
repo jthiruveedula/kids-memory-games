@@ -2,13 +2,14 @@
 .g-magpie .pic svg { display: block; width: 100%; height: 100%; }
 .g-magpie .bird {
   flex: none; width: clamp(72px, 13vmin, 110px); height: clamp(72px, 13vmin, 110px); padding: 0; border: 0;
-  background: none; border-radius: var(--r-pill); cursor: pointer; transform-origin: 50% 90%;
+  background: none; border-radius: var(--r-pill); cursor: pointer; position: relative; z-index: 3;
+  transition: transform var(--d-slow) var(--ease-in-out);
 }
+.g-magpie .bird.out { transform: translate(var(--mx, 0px), var(--my, 0px)); }
 .g-magpie .bird .pic { width: 100%; height: 100%; }
 .g-magpie .bird.faded:not(.try-again), .g-magpie .choice.faded:not(.try-again) { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
-.g-magpie .bird.busy { animation: mp-busy 1100ms var(--ease-in-out); }
-.g-magpie .bird.sheepish { animation: mp-sheepish 900ms var(--ease-in-out); }
-.g-magpie .room { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; width: 100%; max-width: 44rem; margin-inline: auto; position: relative; overflow: hidden; border-radius: var(--r-l); }
+.g-magpie .bird.sheepish .pic { animation: mp-sheepish 900ms var(--ease-in-out); }
+.g-magpie .room { flex: 1 1 0; min-height: 0; min-width: 0; align-self: stretch; width: 100%; max-width: 44rem; margin-inline: auto; position: relative; border-radius: var(--r-l); }
 /* The box keeps clear of the edge so focus rings are not clipped. */
 .g-magpie .box { position: absolute; inset: var(--s-2); display: grid; place-content: center; }
 .g-magpie .shelf { display: grid; grid-template-columns: repeat(var(--cols, 3), var(--cell, 72px)); grid-auto-rows: var(--cell, 72px); row-gap: var(--gap, 8px); column-gap: var(--gap, 8px); }
@@ -29,20 +30,21 @@
 }
 .g-magpie .peeking .mystery { color: transparent; }
 .g-magpie .nod .thing, .g-magpie .nod .mystery { animation: mp-point 500ms var(--ease-in-out); }
-.g-magpie .returned .thing { animation: mp-back var(--d-slow) var(--ease-out); }
+/* A returned thing rides home from the magpie's beak. */
+.g-magpie .returned .thing { position: relative; z-index: 2; animation: mp-back var(--d-slow) var(--ease-in-out) backwards; }
 
-.g-magpie .curtain { position: absolute; inset: 0; pointer-events: none; }
+/* Two curtains. The frame clips them, so nothing is left at the edges when open. */
+.g-magpie .curtain { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: var(--r-l); }
 .g-magpie .half {
-  position: absolute; top: 0; bottom: 0; width: 51%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(4, minmax(0, 1fr)); background: var(--a-moss); visibility: hidden;
+  position: absolute; top: 0; bottom: 0; width: 55%; visibility: hidden; overflow: hidden;
   transition: transform var(--d-slow) var(--ease-in-out), visibility 0s linear var(--d-slow);
 }
-.g-magpie .half.left { left: 0; transform: translateX(-101%); }
+.g-magpie .drape { display: block; width: 100%; height: 100%; }
+.g-magpie .half.left { left: 0; z-index: 1; transform: translateX(-101%); }
 .g-magpie .half.right { right: 0; transform: translateX(101%); }
 .g-magpie .shut .half { transform: none; visibility: visible; transition: transform var(--d-slow) var(--ease-in-out); }
 .g-magpie .shut { pointer-events: auto; }
-.g-magpie .leafy { width: 100%; height: 100%; min-height: 0; transform: scale(1.35) rotate(-20deg); }
-.g-magpie .leafy:nth-child(even) { transform: scale(1.35) rotate(55deg); }
+.g-magpie .right .drape { transform: scaleX(-1); }
 
 .g-magpie .panel { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); max-width: 100%; }
 .g-magpie .ready, .g-magpie .peek { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 48px; }
@@ -73,9 +75,9 @@
 .g-magpie .choice.glim .thing { animation: mp-point 1.2s var(--ease-in-out) 3; }
 .g-magpie.done .peek { visibility: hidden; }
 
-@keyframes mp-busy { 50% { opacity: 0.55; } }
 @keyframes mp-sheepish { 30%, 70% { transform: translateY(8%); } }
-@keyframes mp-back { from { opacity: 0; } }
+@keyframes mp-back { from { transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.7); } }
+@keyframes mp-fade { from { opacity: 0; } }
 @keyframes mp-in { from { opacity: 0; } }
 @keyframes mp-point { 50% { transform: scale(1.06); } }
 
@@ -95,9 +97,11 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-magpie *, .g-magpie *::before, .g-magpie *::after { animation: none !important; }
-  .g-magpie .half { transition: opacity 250ms, visibility 0s linear 250ms; opacity: 0; }
+  .g-magpie .half { transition: opacity 150ms, visibility 0s linear 150ms; opacity: 0; }
   .g-magpie .half.left, .g-magpie .half.right { transform: none; }
-  .g-magpie .shut .half { opacity: 1; transition: opacity 250ms; }
+  .g-magpie .shut .half { opacity: 1; transition: opacity 150ms; }
+  .g-magpie .bird { transition: none; }
+  .g-magpie .returned .thing { animation: mp-fade 140ms !important; }
   .g-magpie .choice:active { transform: none; }
   .g-magpie .hinting { outline: 3px dashed var(--k-purple); }
 }

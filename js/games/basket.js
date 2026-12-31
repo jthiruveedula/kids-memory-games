@@ -41,18 +41,30 @@ export async function heard(scope, least) {
   for (let i = 0; i < 20 && (voice?.speaking || voice?.pending); i++) await scope.wait(200);
 }
 
-// One elephant in one outline: big ears behind, a head that runs into the body, and a trunk over the basket.
-const EAR = 'M70 38C44 2 4 16 6 62C8 104 44 122 72 92Z';
-const ELEPHANT = '<g stroke="var(--a-navy)" stroke-width="3" stroke-linejoin="round">'
-  + `<path class="f-blue" d="${EAR}"/><path class="f-blue" d="${EAR}" transform="matrix(-1 0 0 1 200 0)"/></g>`
-  + '<path class="f-pink" d="M58 42C42 24 18 34 19 62C20 88 42 100 60 84Z"/>'
-  + '<path class="f-pink" d="M142 42C158 24 182 34 181 62C180 88 158 100 140 84Z"/>'
-  + '<path class="f-blue" stroke="var(--a-navy)" stroke-width="3" d="M38 170C36 134 48 112 64 100C50 86 48 62 52 46C58 18 78 8 100 8S142 18 148 46C152 62 150 86 136 100C152 112 164 134 162 170Z"/>'
-  + '<circle cx="78" cy="50" r="9" class="f-foam"/><circle cx="122" cy="50" r="9" class="f-foam"/>'
-  + '<circle cx="79" cy="52" r="6" class="f-ink"/><circle cx="121" cy="52" r="6" class="f-ink"/>'
-  + '<circle cx="66" cy="68" r="6" class="f-pink"/><circle cx="134" cy="68" r="6" class="f-pink"/>'
-  + '<path class="f-blue" stroke="var(--a-navy)" stroke-width="3" d="M86 60C90 90 82 120 90 140C98 158 130 156 132 134L118 132C118 142 108 144 107 134C104 112 112 90 114 60"/>';
-const elephant = () => frame(ELEPHANT, 200, 170);
+// A whole elephant sitting on the grass, facing the child. The ears and trunk are their own groups so
+// they can answer a delivery; the glad eyes and lifted trunk are drawn hidden and shown when it is thanked.
+const LINE = 'stroke="var(--a-navy)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const EAR = 'M80 40C52 6 10 18 12 64C14 108 56 122 84 90Z';
+const INNER = 'M70 46C52 28 28 36 28 64C30 92 52 100 72 82Z';
+const ear = side => `<g class="ear ear-${side}"><g${side === 'r' ? ' transform="matrix(-1 0 0 1 240 0)"' : ''}>`
+  + `<path class="f-blue" ${LINE} d="M92 34C62 2 20 14 22 62C24 108 68 122 96 90Z"/><path class="f-pink" d="M82 40C60 24 36 34 37 62C39 90 62 100 84 82Z"/></g></g>`;
+const sole = x => `<ellipse class="f-blue" ${LINE} cx="${x}" cy="180" rx="27" ry="22"/><ellipse class="f-pink" cx="${x}" cy="184" rx="15" ry="12"/>`
+  + [-13, 0, 13].map((d, i) => `<circle class="f-foam" cx="${x + d}" cy="${i === 1 ? 164 : 167}" r="4.5"/>`).join('');
+const leg = x => `<path class="f-blue" ${LINE} d="M${x - 16} 134V188Q${x - 16} 200 ${x} 200T${x + 16} 188V134"/>`
+  + [-8, 8].map(d => `<path class="f-foam" d="M${x + d - 5} 198q5-10 10 0q-5 2-10 0Z"/>`).join('');
+const ELEPHANT = '<ellipse class="f-moss" cx="120" cy="198" rx="116" ry="11"/>'
+  + `<path fill="none" ${LINE} d="M178 154q34-4 32-34"/><circle class="f-navy" cx="210" cy="117" r="6"/>`
+  + ear('l') + ear('r')
+  + `<path class="f-blue" ${LINE} d="M62 194C50 140 72 92 120 92S190 140 178 194Q120 208 62 194Z"/>`
+  + sole(52) + sole(188) + leg(94) + leg(146)
+  + `<path class="f-blue" ${LINE} d="M120 14C154 14 174 38 172 68C170 100 148 116 120 116S70 100 68 68C66 38 86 14 120 14Z"/>`
+  + '<path fill="none" stroke="var(--a-navy)" stroke-width="3" stroke-linecap="round" d="M112 16q2-10 10-12M122 16q6-7 14-6"/>'
+  + '<g class="eyes"><circle class="f-foam" cx="96" cy="58" r="10"/><circle class="f-foam" cx="144" cy="58" r="10"/><circle class="f-ink" cx="97" cy="60" r="6.5"/><circle class="f-ink" cx="143" cy="60" r="6.5"/><circle class="f-foam" cx="99" cy="57" r="2.2"/><circle class="f-foam" cx="145" cy="57" r="2.2"/></g>'
+  + '<g class="glad" opacity="0"><path fill="none" stroke="var(--a-ink)" stroke-width="4.5" stroke-linecap="round" d="M86 62q10-13 20 0M134 62q10-13 20 0"/></g>'
+  + '<circle class="f-pink" cx="86" cy="80" r="8"/><circle class="f-pink" cx="154" cy="80" r="8"/>'
+  + `<g class="trunk"><path class="f-blue" ${LINE} d="M106 70C110 100 98 126 110 144C124 164 154 156 152 134L136 132C137 142 127 146 123 137C117 121 134 100 134 70"/></g>`
+  + `<g class="trunk-up" opacity="0"><path class="f-blue" ${LINE} d="M106 70C102 108 124 130 150 120C178 108 170 70 180 50L194 54C200 38 184 28 170 36C154 46 160 82 148 96C140 104 134 92 134 70"/></g>`;
+const elephant = () => frame(ELEPHANT, 240, 212);
 
 // Every tap gets an answer, even while something is moving.
 export function wiggle(ctx, el) {
@@ -209,8 +221,8 @@ export default {
   close: 'Thank you for the picnic, says the elephant.',
   ask: 'Can you bring me two spoons?',
   scene: () => frame(ELEPHANT
-    + '<path class="f-wood" stroke="var(--a-navy)" stroke-width="3" d="M26 138H174L160 196H40Z"/>'
-    + place('apple', 72, 160, 0.34) + place('apple', 128, 160, 0.34), 200, 200),
+    + place('apple', 96, 204, 0.34) + place('apple', 144, 204, 0.34)
+    + '<path class="f-wood" stroke="var(--a-navy)" stroke-width="3" d="M56 206H184L170 246H70Z"/>', 240, 250),
   art() { return this.scene(); },
 
   make(level, rng) {
@@ -271,6 +283,7 @@ export default {
         // One too many: it comes straight back.
         audio.soft();
         nudge(scope, el, 'handed-back', 900);
+        nudge(scope, root, 'offered', 700);
         return ctx.tell(`Here is your ${food} back. The elephant has enough.`);
       }
       got++;
@@ -282,6 +295,7 @@ export default {
       slot.classList.add('full');
       hop(el, thing);
       el.classList.add('gone');
+      nudge(scope, root, 'took', 1100);
       count(audio, got);
       if (tick || got < want) {
         ctx.tell(tick ? `${ask} Then tap the tick.` : ask, { say: false });
@@ -318,9 +332,10 @@ function fill(ctx, { food, sum }) {
     () => add(n), h('b', {}, `+${n}`), pic(food)));
   const back = button(scope, { class: 'back-out', 'aria-label': 'Take the last one back' }, takeBack, '↶');
   const done = button(scope, { class: 'enough', 'aria-label': 'That is enough' }, finish, pic('check'));
+  const figure = h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket);
   const root = h('div', { class: 'g g-basket sums' },
     h('p', { class: 'sum-card', 'aria-label': say(sum) }, text(sum)),
-    h('div', { class: 'figure' }, draw(elephant(), 'friend'), basket),
+    figure,
     h('div', { class: 'supply' }, crates, back, done));
   ctx.stage.append(root);
   const q = say(sum);
@@ -344,6 +359,16 @@ function fill(ctx, { food, sum }) {
     ctx.tell(ask, { say: false });
     ctx.audio.say(`${got}.`);
   }
+  // The crate that was tapped is seen to travel into the basket.
+  function deliver(n, from) {
+    const thing = h('span', { class: 'flying', 'aria-hidden': 'true' }, h('b', {}, `+${n}`), pic(food));
+    figure.append(thing);
+    const r = basket.getBoundingClientRect(), f = figure.getBoundingClientRect();
+    thing.style.setProperty('left', `${r.left - f.left + r.width / 2 - thing.offsetWidth / 2}px`);
+    thing.style.setProperty('top', `${r.top - f.top + r.height / 2 - thing.offsetHeight / 2}px`);
+    hop(from, thing);
+    scope.after(700, () => thing.remove?.());
+  }
   function add(n) {
     if (over || got + n > 120) return wiggle(ctx, basket);
     got += n;
@@ -351,6 +376,8 @@ function fill(ctx, { food, sum }) {
     audio.tap();
     count(audio, load.length % 8 || 8);
     show();
+    deliver(n, crates[CRATES.indexOf(n)]);
+    nudge(scope, root, 'took', 1100);
   }
   function takeBack() {
     if (over || !load.length) return wiggle(ctx, back);

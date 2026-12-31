@@ -30,7 +30,17 @@
 }
 .g-fireflies .lit .fly { opacity: 1; transform: none; }
 .g-fireflies .ghost:not(.lit) .fly { opacity: var(--ghost, 0); transform: none; }
-.g-fireflies .goal { position: absolute; inset: 10%; }
+/* The lantern stone has no firefly of its own: the lantern is its light. */
+.g-fireflies .ff-lantern { position: absolute; inset: 10%; transition: transform var(--d-slow) var(--ease-in-out); }
+.g-fireflies .stone:has(.ff-lantern) .fly { display: none; }
+.g-fireflies .ff-lantern::before {
+  content: ""; position: absolute; inset: -18%; z-index: -1; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--k-yellow) 35%, transparent 70%); transition: opacity var(--d-slow) var(--ease-out);
+}
+.g-fireflies .home .ff-lantern { transform: translate(42%, -34%) scale(0.74); }
+.g-fireflies .home .ff-lantern::before { opacity: 1; }
+.g-fireflies .pim .pic { transition: transform var(--d-slow) var(--ease-in-out); }
+.g-fireflies .home .pim .pic { transform: translate(-22%, 10%); }
 .g-fireflies .glim::after { opacity: 1; animation: ff-glim 1.4s var(--ease-in-out) 3; }
 .g-fireflies .glim .fly { opacity: 0.7; transform: none; }
 .g-fireflies .pim {
@@ -43,7 +53,6 @@
 .g-fireflies .pim.hop .pic { animation: ff-hop var(--d-mid) var(--ease-out); }
 .g-fireflies .pim.wave .pic { animation: ff-hop 500ms var(--ease-in-out); }
 .g-fireflies .hinting .pebble { animation: ff-point 1000ms var(--ease-in-out); }
-.g-fireflies .home .goal { animation: ff-hop 500ms var(--ease-out) 2; }
 .g-fireflies .again { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); min-height: 52px; }
 .g-fireflies .again.big { min-height: var(--tap); min-width: var(--tap); }
 .g-fireflies .again .pic { width: 28px; height: 28px; }
@@ -62,7 +71,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .g-fireflies *, .g-fireflies *::before, .g-fireflies *::after { animation: none !important; }
-  .g-fireflies .pim { transition: none; }
+  .g-fireflies .pim, .g-fireflies .pim .pic, .g-fireflies .ff-lantern { transition: none; }
+  .g-fireflies .ff-lantern::before { transition: opacity 120ms; }
   .g-fireflies .fly, .g-fireflies .stone::before, .g-fireflies .stone::after { transition: opacity 120ms; transform: none; }
   .g-fireflies .stone:active .pebble { transform: none; }
   .g-fireflies .hinting .pebble { border: 5px dashed var(--k-yellow); outline: 3px dashed var(--a-ink); }

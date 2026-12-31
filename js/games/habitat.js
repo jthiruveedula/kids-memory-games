@@ -188,15 +188,17 @@ const THING_ART = {
     + `<path class="f-sand s-ink" d="M12 62H88C86 82 70 92 50 92S14 82 12 62Z" ${INK}/>`,
 };
 export const thingSvg = name => frame(THING_ART[name], 100, 100);
-// A wish as two plots side by side; "not next door" has a cross over the join.
-const PLOT = x => `<rect class="f-foam s-ink" x="${x}" y="4" width="94" height="92" rx="18" stroke-width="5"/>`;
-const CROSS = 'M72 22L128 78M128 22L72 78';
-const pairArt = (thing, other, not) => PLOT(4) + PLOT(102) + at(THING_ART[thing], 9, 8, 0.84) + at(THING_ART[other], 107, 8, 0.84)
-  + (not ? `<path class="s-foam" d="${CROSS}" fill="none" stroke-width="24" stroke-linecap="round"/><path class="s-red" d="${CROSS}" fill="none" stroke-width="13" stroke-linecap="round"/>` : '');
+// A wish as two plots side by side; "not next door" sets them apart with a little fence between.
+const PLOT = (x, w = 94) => `<rect class="f-foam s-ink" x="${x}" y="4" width="${w}" height="92" rx="18" stroke-width="5"/>`;
+const FENCE = '<path class="f-wood s-ink" d="M89 24l5-9l5 9v66H89ZM101 24l5-9l5 9v66H101ZM84 38h32v10H84ZM84 64h32v10H84Z" stroke-width="3" stroke-linejoin="round"/>';
+const pairArt = (thing, other, not) => (not
+  ? PLOT(3, 74) + PLOT(123, 74) + at(THING_ART[thing], 7, 17, 0.66) + at(THING_ART[other], 127, 17, 0.66) + FENCE
+  : PLOT(4) + PLOT(102) + at(THING_ART[thing], 9, 8, 0.84) + at(THING_ART[other], 107, 8, 0.84));
 export const pairSvg = (thing, other, not = false) => frame(pairArt(thing, other, not), 200, 100);
 // The wishes a like holds, each as [other thing, kept apart].
 const wishList = ({ near, near2, away }) => [[near, false], [near2, false], [away, true]].filter(([t]) => t);
-const unknownSvg = () => frame('<path class="s-ink" d="M50 28a30 30 0 1 1 0 60a30 30 0 1 1 0-60Z" fill="none" stroke-width="5" stroke-dasharray="9 9" stroke-linecap="round"/>', 100, 100);
+const unknownSvg = () => frame('<path class="f-stone s-ink" d="M24 36L20 8L42 22Q50 20 58 22L80 8L76 36Q84 46 84 60C84 82 70 92 50 92S16 82 16 60Q16 46 24 36Z" stroke-width="4" stroke-linejoin="round"/>'
+  + '<path class="s-foam" d="M40 50q2-11 12-10t8 11q-1 6-10 10v6M50 78h.1" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>', 100, 100);
 
 const HILLS = '<path class="f-moss" d="M-200 130Q-40 70 90 120T330 100T600 120V300H-200Z" opacity=".55"/>';
 const tree = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><rect x="-5" y="0" width="10" height="34" class="f-wood"/><path class="f-moss" d="M0-52L30 6H-30Z"/></g>`;
@@ -204,8 +206,8 @@ const DAY = {
   forest: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/>' + HILLS + tree(36, 92, 1) + tree(84, 100, 0.7) + tree(352, 90, 1.1)
     + '<path class="f-leaf" d="M-200 140Q80 118 220 138T600 132V500H-200Z" opacity=".75"/>',
   desert: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/><circle cx="330" cy="48" r="26" class="f-sun"/>'
-    + '<path class="f-sand" d="M-200 126Q-20 70 130 128Q260 82 600 130V500H-200Z"/>'
-    + '<path class="s-moss" d="M52 140V70M52 112H34V90M52 100H70V82" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>',
+    + '<path class="f-sand" d="M-200 82Q-20 58 130 84Q260 62 600 86V500H-200Z"/>'
+    + '<g transform="translate(70 -2) scale(.6)"><path class="s-moss" d="M52 140V70M52 112H34V90M52 100H70V82" fill="none" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></g>',
   // Lunar day: a pale sky and bright ground, so evening is a real change.
   moon: '<rect x="-200" y="-200" width="800" height="700" class="f-sky"/><circle cx="328" cy="52" r="24" class="f-sea"/><path class="f-leaf" d="M312 42q14-10 22 4t-12 12z"/>'
     + '<circle cx="62" cy="46" r="20" class="f-sun"/>'
@@ -219,10 +221,10 @@ const DAY = {
     + '<path class="f-sand" d="M-200 128H600V500H-200Z"/><path class="s-wood" d="M-200 128H600" fill="none" stroke-width="10"/>'
     + '<path class="s-wood" d="M-200 170H600M-200 214H600M-200 258H600" fill="none" stroke-width="3" opacity=".45"/>',
 };
-const NIGHT = '<rect x="-200" y="-200" width="800" height="326" class="f-navy"/><rect x="-200" y="126" width="800" height="400" class="f-navy" opacity=".55"/>'
+const NIGHT = '<rect x="-200" y="-200" width="800" height="326" class="f-navy"/><rect x="-200" y="120" width="800" height="400" class="f-navy"/><path class="f-sea" d="M-200 134Q60 104 200 128T600 120V500H-200Z" opacity=".45"/>'
   + '<path class="f-sun" d="M66 20a26 26 0 1 0 22 40a21 21 0 0 1-22-40Z"/>'
   + '<path class="s-foam" d="M136 30h.1M190 62h.1M236 24h.1M284 70h.1M344 34h.1M28 92h.1M376 88h.1M160 98h.1" fill="none" stroke-width="5" stroke-linecap="round"/>';
-const backdrop = (inner, cls) => `<svg class="art ${cls}" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">${inner}</svg>`;
+const backdrop = (inner, cls) => `<svg class="art ${cls}" viewBox="0 0 400 300" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">${inner}</svg>`;
 
 const at = (markup, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">${markup}</g>`;
 const PALS = [{ v: 1, body: 0, eyes: 0, top: 2, legs: 1, colour: 4, accent: 5 }, { v: 1, body: 2, eyes: 1, top: 1, legs: 0, colour: 1, accent: 3, pattern: 1 }];
@@ -400,7 +402,13 @@ export default {
           const pal = draw(creatureSvg(friends[i].creature, { mood: mood[i], stage: stage[i] }), 'pal');
           // What drew a newcomer, shown until morning.
           const why = order >= 0 && night ? draw(thingSvg(thing), 'why') : null;
-          if (order >= 0) for (const part of [pal, why]) if (part) { part.classList.add('arrive'); part.style.setProperty('--n', order); }
+          if (order >= 0) {
+            for (const part of [pal, why]) part?.style.setProperty('--n', order);
+            pal.classList.add('arrive');
+            why?.classList.add('show');
+            const left = p % cols < cols / 2;
+            pal.style.setProperty('--from', `${left ? -(el.offsetLeft + el.offsetWidth) : el.parentElement.offsetWidth - el.offsetLeft}px`);
+          }
           return [item, pal, why];
         });
       });
@@ -562,7 +570,7 @@ export default {
       friends.forEach((_, i) => { if (met(i)) grown.add(i); });
       audio.good();
       arrive(fresh);
-      wait(fresh.length * 500 + 600);
+      wait(fresh.length * 700 + 900);
     }
     function arrive(fresh) {
       arrivals = fresh;
@@ -572,7 +580,7 @@ export default {
         mood[i] = 'happy';
       }
       paint();
-      fresh.forEach((_, n) => scope.after(300 + n * 450, () => count(audio, n + 1)));
+      fresh.forEach((_, n) => scope.after(300 + n * 700, () => count(audio, n + 1)));
       if (fresh.length && guest) {
         guest.classList.add('here');
         scope.after(2600, () => guest.classList.remove('here'));

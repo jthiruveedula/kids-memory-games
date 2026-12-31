@@ -44,17 +44,21 @@
 .g-moth .mo-cell.is-hint:not(.v0) .mo-mark { opacity: 0.55; }
 .g-moth .mo-cell.is-pop { animation: mo-fade var(--d-slow) var(--ease-out); }
 
-.g-moth .mo-body { position: relative; z-index: 1; flex: none; align-self: stretch; width: 12px; }
-.g-moth .mo-belly-box { position: absolute; top: 0; bottom: 0; left: -4px; width: 20px; }
+.g-moth .mo-body { position: relative; z-index: 1; flex: none; align-self: stretch; width: var(--body, 12px); pointer-events: none; }
+.g-moth .mo-belly-box { position: absolute; top: 0; bottom: 0; left: -5px; width: calc(var(--body, 12px) + 10px); }
 .g-moth .mo-belly-box svg { display: block; width: 100%; height: 100%; }
 .g-moth .mo-head-box { position: absolute; left: 50%; top: calc(-1 * var(--head, 24px)); width: 76px; height: 57px; transform: translateX(-50%); pointer-events: none; }
 .g-moth .mo-head-box svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .g-moth .mo-belly, .g-moth .mo-head { fill: var(--a-wood); stroke: var(--c-ink); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
 .g-moth .mo-rings, .g-moth .mo-feeler, .g-moth .mo-fluff, .g-moth .mo-smile { fill: none; stroke: var(--c-ink); stroke-width: 2.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.g-moth .mo-head { fill: var(--a-sand); }
 .g-moth .mo-eye { fill: var(--c-ink); }
-.g-moth .is-tb .mo-body { width: auto; height: 12px; }
-.g-moth .is-tb .mo-belly-box { left: calc(50% - 10px); top: calc(50% - (var(--span) * var(--cell)) / 2 - var(--pad)); bottom: auto; height: calc(var(--span) * var(--cell) + 2 * var(--pad)); transform: rotate(90deg); }
-.g-moth .is-tb .mo-head-box { left: -34px; top: 50%; transform: translate(0, -50%) rotate(-90deg); margin-left: -8px; }
+.g-moth .mo-glint { fill: var(--c-paper); }
+.g-moth .mo-cheek { fill: var(--k-berry); opacity: 0.45; }
+.g-moth .mo-dot { fill: var(--k-berry); }
+.g-moth .is-tb .mo-body { width: auto; height: var(--body, 12px); }
+.g-moth .is-tb .mo-belly-box { left: calc(50% - var(--body, 12px) / 2 - 5px); scale: 1 1; top: calc(50% - (var(--span) * var(--cell)) / 2 - var(--pad)); bottom: auto; height: calc(var(--span) * var(--cell) * 0.8); margin-top: calc(var(--span) * var(--cell) * 0.1); transform: rotate(90deg); }
+.g-moth .is-tb .mo-head-box { left: -34px; top: 50%; transform: translate(0, -50%) rotate(-90deg) scale(1.6); margin-left: calc(var(--span) * var(--cell) * 0.1 - 22px); }
 
 .g-moth .is-lr .mo-given { transform-origin: 100% 50%; }
 .g-moth .is-tb .mo-given { transform-origin: 50% 100%; }
@@ -65,7 +69,11 @@
 .g-moth.is-folded .is-tb .mo-given .mo-shape { inset: 4px 0; width: 100%; height: 16px; transform: none; }
 .g-moth.is-folded .is-lr .mo-given .mo-shape { inset: 0 4px; }
 
-.g-moth.is-done .mo-moth { animation: mo-glide 900ms var(--ease-in-out) forwards; }
+.g-moth .mo-moth.is-turn { animation: mo-turn 400ms var(--ease-in-out); }
+/* She rises the way her head points and is gone, never over the words or buttons. */
+.g-moth.is-done .mo-pool { overflow: hidden; }
+.g-moth.is-done .mo-moth { animation: mo-glide 1600ms var(--ease-in-out) forwards; }
+.g-moth.is-done .mo-moth.is-tb { animation-name: mo-glide-side; }
 
 .g-moth .mo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; min-height: 56px; }
 .g-moth .mo-pots, .g-moth .mo-acts { display: flex; align-items: center; gap: 6px; }
@@ -89,7 +97,9 @@
 
 @keyframes mo-fade { from { opacity: 0.4; } }
 @keyframes mo-call { 50% { transform: scale(1.06); } }
-@keyframes mo-glide { to { transform: translateY(-14px); } }
+@keyframes mo-turn { from { opacity: 0; } }
+@keyframes mo-glide { 30% { transform: translate(0, -5%); opacity: 1; } to { transform: translate(12%, -115%); opacity: 0; } }
+@keyframes mo-glide-side { 30% { transform: translate(-5%, 0); opacity: 1; } to { transform: translate(-115%, -12%); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .g-moth *, .g-moth *::before, .g-moth *::after { animation: none !important; transition: none !important; }

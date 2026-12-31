@@ -24,7 +24,13 @@
 .g-crab .cr-point::after {
   content: ""; position: absolute; inset: 24% 18% 10%; background: var(--a-sun); clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
-.g-crab .cr-dance .cr-body { animation: cr-dance 400ms var(--ease-in-out) 2; }
+/* Home: the house steps back and the crab, smaller, stands at its door, so both are whole. */
+.g-crab .cr-home, .g-crab .cr-body .pic { transition: transform var(--d-slow) var(--ease-in-out); }
+.g-crab .cr-nose { transition: transform var(--d-mid) var(--ease-out), opacity var(--d-mid) var(--ease-out); }
+.g-crab .cr-arrived .cr-home { transform: translate(14%, -16%) scale(0.74); }
+.g-crab .cr-arrived .cr-body .pic, .g-crab .cr-dance .cr-body .pic { transform: translate(-28%, 30%) scale(0.58); }
+.g-crab .cr-dance .cr-nose { opacity: 0; }
+.g-crab .cr-bump .cr-body { animation: cr-bump 560ms var(--ease-in-out); }
 .g-crab .cr-end { box-shadow: inset 0 0 0 4px var(--c-ink); }
 
 .g-crab .cr-panel { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); flex: none; }
@@ -57,11 +63,14 @@
 .g-crab .cr-actions .pic { display: inline-block; width: 26px; height: 26px; vertical-align: middle; }
 .g-crab .cr-play { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-width: 128px; background: var(--k-blue); border-bottom-color: var(--a-navy); }
 .g-crab.running .cr-panel button { cursor: default; }
-.g-crab.running .cr-palette, .g-crab.running .cr-actions { opacity: 0.55; outline: 3px dashed var(--a-ink); outline-offset: 2px; }
+.g-crab.running .cr-palette, .g-crab.running .cr-actions { opacity: 0.55; }
 
 .g-crab.wide.tight { gap: var(--s-2); }
 .g-crab.tight .cr-palette, .g-crab.tight .cr-actions { gap: var(--s-1); }
-.g-crab.tight .cr-play { min-width: 88px; }
+.g-crab.tight .cr-play { min-width: 56px; }
+.g-crab.tight .cr-play > span:not(.pic) { display: none; }
+.g-crab.tight .cr-actions button { min-width: 44px; width: 48px; min-height: 48px; height: 48px; padding: 0; }
+.g-crab.tight .cr-actions .cr-play { width: 56px; }
 
 .g-crab .cr-card[aria-pressed="true"] { outline: 4px solid var(--c-ink); outline-offset: 1px; background: var(--c-paper); color: var(--c-ink); }
 .g-crab .cr-now { outline: 4px solid var(--c-ink); outline-offset: 0; }
@@ -80,7 +89,7 @@
 .g-crab.wide { flex-direction: row; gap: var(--s-5); }
 .g-crab.wide.tight { gap: var(--s-2); }
 
-@keyframes cr-dance { 50% { transform: translateY(-12%); } }
+@keyframes cr-bump { 45%, 55% { transform: translate(calc(var(--bx) * 20%), calc(var(--by) * 20%)); } }
 @keyframes cr-breathe { to { transform: scale(1.06); } }
 @keyframes cr-fade { from { opacity: 0; } }
 
@@ -90,7 +99,9 @@
 @media (prefers-reduced-motion: reduce) {
   .g-crab .cr-token, .g-crab .cr-nose { transition: none; }
   .g-crab .cr-shell .pic { transition: opacity 140ms; }
+  .g-crab .cr-home, .g-crab .cr-body .pic { transition: none; }
   .g-crab .cr-dance .cr-body { animation: cr-fade 140ms; }
+  .g-crab .cr-bump .cr-body { animation: cr-fade 140ms; }
   .g-crab .cr-hint, .g-crab .cr-point-at { animation: none; }
   .g-crab .cr-shell.got .pic, .g-crab .cr-add:active { transform: none; }
 }

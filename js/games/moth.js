@@ -40,18 +40,23 @@ function verify(puzzle, level) {
 }
 
 // Wing outline for the side right of the body. The 0..100 square is the box of spots: the line stays outside it.
-const WING = 'M0 -1Q50 -8 88 -4Q110 -6 106 22Q104 40 101 50Q107 64 105 82Q108 101 86 101Q50 103 12 101Q4 101 0 101Z';
+const WING = 'M0 9C20 -4 70 -17 96 -14C108 -12 107 6 105 22C104 36 101 45 96 50C103 56 107 66 105 80C102 100 92 114 74 109C62 116 46 111 38 104C26 108 10 102 0 92Z';
 const wingShape = () => draw(
-  `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${WING}"/></svg>`, 'mo-shape');
+  `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="${WING}"/>` +
+  '<circle class="mo-dot" cx="98" cy="-6" r="3.5"/><circle class="mo-dot" cx="94" cy="104" r="3"/></svg>', 'mo-shape');
 const BODY = () => draw('<svg viewBox="0 0 40 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
-  '<ellipse class="mo-belly" cx="20" cy="112" rx="11" ry="82"/>' +
-  '<path class="mo-rings" d="M11 112h18M10 134h20M12 156h16M15 175h10"/></svg>', 'mo-belly-box');
+  '<path class="mo-belly" d="M20 84C41 84 43 118 38 148C34 174 28 192 20 195C12 192 6 174 2 148C-3 118 -1 84 20 84Z"/>' +
+  '<path class="mo-rings" d="M3 122q17 9 34 0M4 146q16 9 32 0M8 169q12 8 24 0"/>' +
+  '<path class="mo-belly" d="M20 16Q31 14 33 26Q43 31 39 44Q45 55 38 65Q42 79 33 85Q29 99 20 96Q11 99 7 85Q-2 79 2 65Q-5 55 1 44Q-3 31 7 26Q9 14 20 16Z"/>' +
+  '</svg>', 'mo-belly-box');
 const HEAD = () => draw('<svg viewBox="0 0 80 60" aria-hidden="true" focusable="false">' +
-  '<path class="mo-feeler" d="M34 34C28 18 18 10 7 9M46 34C52 18 62 10 73 9"/>' +
-  '<path class="mo-fluff" d="M12 4l2 11M20 7l0 11M27 13l-3 9M68 4l-2 11M60 7l0 11M53 13l3 9"/>' +
-  '<circle class="mo-head" cx="40" cy="44" r="15"/>' +
-  '<circle class="mo-eye" cx="34" cy="42" r="4"/><circle class="mo-eye" cx="46" cy="42" r="4"/>' +
-  '<path class="mo-smile" d="M35 50q5 4 10 0"/></svg>', 'mo-head-box');
+  '<path class="mo-feeler" d="M32 26C28 12 18 5 6 6M48 26C52 12 62 5 74 6"/>' +
+  '<path class="mo-fluff" d="M9 1l2 11M17 3l0 11M25 8l-3 10M71 1l-2 11M63 3l0 11M55 8l3 10"/>' +
+  '<circle class="mo-head" cx="40" cy="40" r="19"/>' +
+  '<ellipse class="mo-cheek" cx="28" cy="46" rx="4" ry="3"/><ellipse class="mo-cheek" cx="52" cy="46" rx="4" ry="3"/>' +
+  '<circle class="mo-eye" cx="33" cy="38" r="5"/><circle class="mo-eye" cx="47" cy="38" r="5"/>' +
+  '<circle class="mo-glint" cx="34.6" cy="36.4" r="1.8"/><circle class="mo-glint" cx="48.6" cy="36.4" r="1.8"/>' +
+  '<path class="mo-smile" d="M34 48q6 5 12 0"/></svg>', 'mo-head-box');
 
 function mount(ctx, puzzle) {
   const { scope, level, audio } = ctx;
@@ -105,8 +110,12 @@ function mount(ctx, puzzle) {
       : Math.min((W - 60) / span, (H - 52 - sliver) / (wings * depth));
     const other = puzzle.axis === 'lr' ? 'tb' : 'lr';
     const axis = fits(puzzle.axis) >= 44 || fits(puzzle.axis) >= fits(other) ? puzzle.axis : other;
-    const cell = Math.floor(Math.max(44, Math.min(110, fits(axis))));
     const lr = axis === 'lr';
+    // The body sits between the wings, never over a spot: it takes its room from the spots while they stay 44px or more.
+    const room = (lr ? W - 32 : H - 52) - sliver + 12;
+    const cell = Math.floor(Math.max(44, Math.min(110, fits(axis), (room - (lr ? 30 : 46)) / (wings * depth))));
+    const body = Math.floor(Math.max(12, Math.min(lr ? 30 : 46, room - wings * depth * cell)));
+    moth.style.setProperty('--body', `${body}px`);
     moth.classList.toggle('is-tb', !lr);
     moth.classList.toggle('is-lr', lr);
     moth.style.setProperty('--cell', `${cell}px`);
@@ -208,6 +217,9 @@ function mount(ctx, puzzle) {
     else if (v && v === cells[i]) ctx.good(spots[i]);
   }
 
+  // The board takes its new shape unseen and fades in, so nothing is seen to jump.
+  const turn = () => nudge(scope, moth, 'is-turn', 400);
+
   function fold(byKey) {
     if (done) return;
     waiting = false;
@@ -215,6 +227,7 @@ function mount(ctx, puzzle) {
     audio.tap();
     unguide();
     state();
+    turn();
     ctx.guide(guide);
     ctx.tell(paints > 1 ? 'Pick a paint, tap the spots, then tap Look!' : 'Tap the spots from memory, then tap Look!');
     if (byKey) spots[0].focus();
@@ -227,6 +240,7 @@ function mount(ctx, puzzle) {
     audio.tap();
     unguide();
     state();
+    turn();
     ctx.guide(guide);
     ctx.tell('Have a good look. Then tap Ready.');
     if (byKey) ready.focus();
@@ -278,7 +292,7 @@ function mount(ctx, puzzle) {
     root.classList.add('is-done');
     ctx.good(right);
     ctx.tell('Both wings match. Away she flutters!');
-    await scope.wait(1000);
+    await scope.wait(1600);
     ctx.win(moth);
   }
 

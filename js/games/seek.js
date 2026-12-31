@@ -285,7 +285,7 @@ export default {
 
     const buttons = friends.map((c, i) => button(scope, { class: 'sk-friend', 'aria-label': describe(c) }, el => choose(i, el),
       draw(art(HIDES[world].back, '0 0 100 116'), 'sk-hide'),
-      h('span', { class: 'sk-peep', style: { '--wait': `${Math.floor(i / 3) * 300 + (i % 3) * 120}ms` } },
+      h('span', { class: 'sk-peep', style: { '--wait': `${Math.floor(i / 3) * 600}ms` } },
         draw(art(`<g class="sk-before">${critter(c, 'curious')}</g><g class="sk-after">${critter(c, 'happy')}</g>`, '0 0 100 100'), 'sk-body')),
       draw(art(HIDES[world].front, '0 0 100 116'), 'sk-hide sk-front'),
       draw(art(SPARKS, '0 0 100 100'), 'sk-spark')));
@@ -326,7 +326,7 @@ export default {
     } else ctx.tell(teach ? `${teach} ${ask}` : ask);
     if (teach) chips.forEach((el, i) => scope.after(i * 350, () => nudge(scope, el, 'point', 1100)));
 
-    buttons.forEach((b, i) => scope.after(Math.floor(i / 3) * 300 + (i % 3) * 70, () => audio.note(i, 0.3)));
+    buttons.forEach((b, i) => scope.after(Math.floor(i / 3) * 600 + (i % 3) * 70, () => audio.note(i, 0.3)));
     scope.after(600, () => { ready = true; });
     hints(ctx, () => ({
       target: done ? null : buttons[target], gesture: card,

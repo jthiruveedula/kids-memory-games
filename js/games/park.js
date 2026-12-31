@@ -125,6 +125,7 @@ function clues(ctx, puzzle) {
     root.classList.add('won');
     audio.horn();
     ctx.tell('Every clue fits. Everybody is home!');
+    row.setAttribute('data-praise', 'Everybody is home!');
     scope.after(1400, () => ctx.win(row));
   }
 }
@@ -433,6 +434,7 @@ export default {
       audio.horn();
       const who = riders[spots.indexOf(i)];
       ctx.tell(who && asks[now].t === 'who' ? `You found the ${who}! Lights on!` : 'That is the one! Lights on!');
+      el.setAttribute('data-praise', who && asks[now].t === 'who' ? `You found the ${who}!` : 'You found the door!');
       scope.after(1400, () => ctx.win(el));
     }
   },

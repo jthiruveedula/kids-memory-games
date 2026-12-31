@@ -17,7 +17,7 @@
 .g-seek .sk-hide { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* The friend's own square, cut off just under its feet so that it rises out of its spot. */
 .g-seek .sk-peep { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1; overflow: hidden; pointer-events: none; }
-.g-seek .sk-body { width: 100%; height: 100%; transform-origin: 50% 94%; animation: seek-peek 900ms var(--ease-out) var(--wait, 0ms) both; }
+.g-seek .sk-body { width: 100%; height: 100%; transform-origin: 50% 94%; animation: seek-peek 600ms var(--ease-out) var(--wait, 0ms) both; }
 .g-seek .sk-front { pointer-events: none; }
 /* Found: the friend hops right out of its hide-out. */
 .g-seek .sk-found { z-index: 1; }
@@ -37,8 +37,8 @@
 .baby .g-seek .sk-friend { min-width: var(--tap); min-height: var(--tap); }
 
 /* Up far enough to look, a wait, then all the way. */
-@keyframes seek-peek { from { transform: translateY(96%); } 35%, 62% { transform: translateY(46%); } 85% { transform: translateY(-4%); } to { transform: none; } }
-@keyframes seek-hop { 45% { transform: translateY(-16%) scale(1.14); } to { transform: translateY(-5%) scale(1.1); } }
+@keyframes seek-peek { from { transform: translateY(96%); } 40%, 60% { transform: translateY(46%); } to { transform: none; } }
+@keyframes seek-hop { to { transform: translateY(-8%); } }
 @keyframes seek-fade { from { opacity: 0; } }
 @keyframes seek-point { 50% { transform: scale(1.06); } }
 
@@ -56,3 +56,6 @@
   .g-seek .point { animation: none; }
   .g-seek .sk-before, .g-seek .sk-after { transition-duration: 150ms; }
 }
+
+/* The found friend glows. */
+.g-seek .sk-found .sk-body { filter: drop-shadow(0 0 8px var(--a-sun)); }
