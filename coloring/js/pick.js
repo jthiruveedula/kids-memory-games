@@ -133,7 +133,7 @@ export function pick(app, scope, only) {
     // A shelf that shows every page has nothing to roll for, but a car comes back with new paint and a new number.
     const all = WHOLE.includes(theme);
     madeName.textContent = all ? THEMES.find(t => t.id === theme).say : 'New pages';
-    dice.hidden = all && theme !== 'cars' && theme !== 'bikes';
+    dice.hidden = all && !['cars', 'makers', 'bikes'].includes(theme);
     // Picking a kind puts its pages straight under the chips.
     for (const el of [days, nowBox]) if (el) el.hidden = !!theme;
     build.hidden = !BUILDS[theme];

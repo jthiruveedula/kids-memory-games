@@ -17,6 +17,7 @@ export const THEMES = [
   { id: 'animals', say: 'Animals', art: 'cat', few: true },
   { id: 'birds', say: 'Birds', art: 'duck', few: true },
   { id: 'cars', say: 'Cars', art: 'car', few: true },
+  { id: 'makers', say: 'Car Makers', ride: { kind: 'car', body: 2 }, few: true },
   { id: 'bikes', say: 'Bikes', ride: { kind: 'bike', body: 2 }, few: true },
   { id: 'vehicles', say: 'Vehicles', art: 'bus', few: true },
   { id: 'shapes', say: 'Shapes', art: 'shapes', few: true },
@@ -100,7 +101,7 @@ export function todaysPage(day, band, starters = [], spooky = true, south = sout
 
 const whenOf = (k) => k.when ?? (k.spooky ? ['halloween'] : []);
 // These shelves show every page they have: two hold every time of year, and nobody wants to miss an animal, a car or a shape.
-export const WHOLE = ['numbers', 'seasons', 'festivals', 'animals', 'birds', 'cars', 'bikes', 'shapes'];
+export const WHOLE = ['numbers', 'seasons', 'festivals', 'animals', 'birds', 'cars', 'makers', 'bikes', 'shapes'];
 const own = (seed, k, band) => drawnId(k.id, mix(seed, KINDS.indexOf(k) + 1), band === 'A');
 
 /**
@@ -121,7 +122,7 @@ export function rightNow(day, band, { spooky = true, south = southern() } = {}) 
 
 /**
  * n newly drawn pages, each a different kind. `theme` keeps to one shelf, which holds its festival pages all year.
- * The seasons, festivals, animals, birds, cars and shapes shelves give every kind they have, nearest in time first, whatever `n` says.
+ * The seasons, festivals, animals, birds, cars, car makers and shapes shelves give every kind they have, nearest in time first, whatever `n` says.
  */
 export function fresh(seed, band, { n = 6, spooky = true, theme, day = dayOf(), south = southern() } = {}) {
   // Number pictures are a set of their own, and never turn up in the general rolls.
