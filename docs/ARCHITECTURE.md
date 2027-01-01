@@ -185,6 +185,9 @@ Its own page with its own router (`coloring/js/app.js`) and the shared engine. `
 - Page drawings by theme: `pages-autumn.js`, `pages-winter.js`, `pages-spring.js`, `pages-summer.js`, `pages-wonders.js`,
   `pages-cars.js`, `pages-garage.js` (made-up car badges and things around cars), `pages-bikes.js`, `pages-shapes.js` (pictures built from simple shapes)
   and the animals: `pages-farm.js`, `pages-safari.js`, `pages-woods.js`, `pages-ocean.js` and `pages-birds.js`. Birds have a shelf of their own.
+- Car Makers, a shelf of real models (also on Cars and Vehicles): `pages-makers.js` lists one file
+  per car in `makers/`, sharing `makers-kit.js`. Real model names and body shapes,
+  never a maker's logo, badge or lettering.
 - Christmas and New Year: `pages-festive.js`. The New Year number page carries its year in its id, so a saved one keeps its number.
 - Build a car or bike (`build.js`, route `build/car` or `build/bike`, offered on the Cars, Bikes and Vehicles shelves):
   a body, a set of wheels and one extra. `pages-rig.js` draws it, and the choices are letters inside the page's id, so a

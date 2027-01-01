@@ -22,6 +22,7 @@ import { OCEAN } from './pages-ocean.js';
 import { BIRDS } from './pages-birds.js';
 import { FESTIVE, newYear, yearKind, yearPage } from './pages-festive.js';
 import { ACTIVITIES } from './activities.js';
+import { MAKERS } from './pages-makers.js';
 import { H, INK, TAU, W, WHITE, at, box, dot, hill, line, named, part, placer, round, shape } from './pen.js';
 
 export { H, W };
@@ -280,6 +281,8 @@ export const KINDS = [
   ...ACTIVITIES.map(k => ({ ...k, from: 'B' })),
   // Added at the end, so the pages before keep their places on the shelves.
   ...FESTIVE, yearPage(newYear(new Date())),
+  // Car Makers.
+  ...MAKERS,
 ];
 const BY = new Map(KINDS.map(k => [k.id, k]));
 

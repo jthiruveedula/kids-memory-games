@@ -247,7 +247,7 @@ test('the swap button goes there and back', () => {
     assert.notEqual(other.id, page);
     assert.equal(swapOf(other.id).id, page);
   }
-  assert.equal(swaps, 329);
+  assert.equal(swaps, 355);
 });
 
 test('a family can leave Halloween out', () => {
@@ -296,7 +296,7 @@ test('a frame is offered twice at most', () => {
 test('nothing judges a picture, counts it or locks it', () => {
   const banned = /\b(beautiful|pretty|perfect|messy|neat|correct|wrong|smart|talented|best|better|score|points|streak|unlocked?|locked|no more pages)\b/i;
   const words = [JSON.stringify(LINES), JSON.stringify(pages.map(p => [p.title, p.say]))];
-  for (const f of ['index.html', ...readdirSync(new URL('js/', root)).map(f => `js/${f}`)]) {
+  for (const f of ['index.html', ...readdirSync(new URL('js/', root), { recursive: true }).filter(f => f.endsWith('.js')).map(f => `js/${f}`)]) {
     // Whatever a child or parent could see or hear is in quotes. Comments and code names are not.
     const text = String(read(f)).replace(/^\s*(\/\/|\*|\/\*).*$/gm, '');
     words.push(...(f.endsWith('.html') ? [text.replace(/<[^>]+>/g, ' ')] : text.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`[^`]*`/g) ?? []));
@@ -817,6 +817,25 @@ test('every car and bike page names its vehicle and as many wheels as it says it
     sketch(pen, drawnId(id, 7, big), 1);
     assert.equal(stack.length, 0, `${id}: a layer is left open`);
     assert.equal(turning, wheels(big).length, `${id} ${big ? 'a' : 'b'}: wheels drawn and wheels listed differ`);
+  }
+});
+
+test('the car makers shelf has all its cars, each drawn whole at every level and with no lettering', () => {
+  const cars = KINDS.filter(k => themesOf(k).includes('makers'));
+  assert.equal(cars.length, 26);
+  assert.equal(new Set(cars.map(k => k.title)).size, 26);
+  for (const { id, title, say, wheels } of cars) {
+    assert.ok(title && say, `${id}: needs a title and a line to read aloud`);
+    for (const [big, fine] of [[true, false], [false, false], [false, true]]) for (let seed = 1; seed <= 6; seed++) {
+      let depth = 0, turning = 0;
+      const pen = new Proxy({
+        layer(name) { depth += name === undefined ? -1 : 1; if (name === 'wheel') turning++; },
+        fillText() { assert.fail(`${id}: draws lettering`); }, strokeText() { assert.fail(`${id}: draws lettering`); },
+      }, { get: (o, key) => key in o ? o[key] : () => {}, set: () => true });
+      sketch(pen, drawnId(id, seed, big, fine), 1);
+      assert.equal(depth, 0, `${id}: a layer is left open`);
+      assert.equal(turning, wheels(big).length, `${id}: wheels drawn and wheels listed differ`);
+    }
   }
 });
 

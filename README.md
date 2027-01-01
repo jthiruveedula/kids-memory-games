@@ -67,7 +67,7 @@ speaker button turns them on.
 The [colouring studio](https://jthiruveedula.github.io/kids-memory-games/coloring/) opens on a page for today and has more
 than 300 others. The child's age decides which pages are offered.
 
-- **Shelves**: animals, birds, cars, bikes, vehicles, shapes, food, nature, seasons, festivals, patterns, world wonders, puzzles
+- **Shelves**: animals, birds, cars, car makers (26 real models, each in its own scene), bikes, vehicles, shapes, food, nature, seasons, festivals, patterns, world wonders, puzzles
   and colour by number. The seasons and festivals on show follow the calendar.
 - **Kaleidoscope paper**: draw once and watch it repeat round the middle.
 - **Build a car or bike**: pick a shape, the wheels and one extra, then colour what you made.

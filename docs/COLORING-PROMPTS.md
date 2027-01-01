@@ -59,7 +59,7 @@ Any fail rejects the image.
 8. The face is friendly, and its features are lines and dots, not tiny regions to fill.
 9. Background elements within the tier's limit.
 10. Nothing scary, sharp, sad or broken, and nothing that needs one particular colour to be understood.
-11. No licensed or recognisable third-party character, vehicle or logo.
+11. No licensed or recognisable third-party character, vehicle or logo. The drawn Car Makers pages are the one exception: they may use real car model names and body shapes, but never a maker's logo, badge, emblem or lettering, nor a near copy of one.
 12. Subject centred, uncropped and filling the tier's share of the frame.
 
 SATISFIED needs all of these:
