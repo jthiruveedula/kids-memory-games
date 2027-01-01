@@ -90,7 +90,7 @@ export function places(view, scope, app) {
   const play = p => tile({ href: `#/play/${p.id}`, name: p.title, art: draw(p.art(), 'tile-art') });
   const picture = src => h('span', { class: 'pic tile-art' }, h('img', { src, alt: '', width: 560, height: 420, loading: 'lazy', decoding: 'async' }));
   const colouring = tile({ href: 'coloring/', name: 'Colouring', art: picture('images/home/game-colouring.webp') });
-  // The six driving, sailing and flying games are a site of their own, published beside this one.
+  // The driving, sailing and flying games are a site of their own, published beside this one.
   const realWorld = tile({ href: '../real-world-games/', name: 'Real World Games', art: picture('images/home/game-real-world.webp') });
   const shelf = (id, title, tiles) => tiles.length > 0 && h('section', { class: `shelf shelf-${id}` },
     draw(LAND[id], 'land'), h('h2', { tabindex: '-1' }, title),

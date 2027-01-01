@@ -135,6 +135,18 @@ export const colourArt = (season = 'summer') => `<svg class="art colour-pic" vie
   , G('translate(98 92) rotate(38)', P('red', 'M0 0L-9-20H9Z'), P('sand', 'M-9-20H9L5-11H-5Z'), R('red', -9, -78, 18, 58, 3), R('plum', -9, -66, 18, 6), R('plum', -9, -36, 18, 6))
   )}</svg>`;
 
+// The way out to Real World Games: a car on a road by the sea, with a plane going over and a rocket going up.
+export const worldArt = () => `<svg class="art world-pic" viewBox="0 0 170 150" aria-hidden="true" focusable="false">${
+  R('sky', 6, 6, 158, 138, 22)}${C('sun', 34, 34, 13)}${
+  G('translate(96 34) rotate(-8)', R('foam', -30, -7, 56, 14, 7), P('red', 'M-8-2L-18-24H-6L10-2ZM-8 3L-18 22H-6L10 3ZM-28-5L-34-18H-26L-18-5Z'),
+    C('navy', 15, 0, 3.5))}${
+  G('translate(138 62) rotate(18) scale(0.72)', ...ROCKET)}${
+  P('sea', 'M6 78Q30 72 54 78T102 78T164 76V122H6Z')}${L('foam', 'M18 88q8-5 16 0M122 86q8-5 16 0', 3.5)}${
+  P('leaf', 'M6 100Q52 82 104 100T164 100V122Q164 144 142 144H28Q6 144 6 122Z')}${
+  P('stone', 'M6 112Q60 104 164 114V138Q80 128 7 136Z')}${L('foam', 'M16 124h14M48 122h14M122 123h14M150 125h8', 3)}${
+  G('translate(88 112)', P('red', 'M-36 12V-4L-22-7L-12-24H18L30-7L40-3V12Z'), P('foam', 'M-14-7L-7-19H3V-7ZM9-19H15L23-7H9Z'),
+    C('navy', -20, 13, 10), C('foam', -20, 13, 4), C('navy', 24, 13, 10), C('foam', 24, 13, 4))}</svg>`;
+
 // ---------------------------------------------------------------- map
 // Oona on the map, in landscape coordinates. The eye sits at (170,470).
 function mapWhale(big = false) {

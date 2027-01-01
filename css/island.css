@@ -275,15 +275,18 @@
   .island-view .stop-name { margin-top: 3px; }
 }
 
-/* Three boats: Play, Colour and the garage. Each word is sized by its own boat, so they can never meet. */
-.island-view .doors { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); }
+/* Four boats: Play, Colour, the garage and the world. Each word is sized by its own boat, so they can never meet. */
+.island-view .doors { grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr)); gap: var(--s-3); }
 .island-view .door { container-type: inline-size; }
 .island-view .door .door-word { flex-wrap: wrap; align-content: center; gap: 0 var(--s-1); min-width: 0; padding-inline: 2px; font-size: clamp(0.8rem, 17cqi, var(--t-xxl)); white-space: nowrap; }
 .island-view .door-garage .door-word { background: var(--k-purple); }
+.island-view .door-world .door-word { background: var(--k-blue); }
 @media (hover: hover) { .island-view .door-garage:hover .door-art { background: var(--c-paper); } }
 @container (max-width: 190px) { .island-view .door .door-word { flex-direction: column; line-height: 1.1; } }
 
-/* Under four: three big pictures and Oona. The day's places and the list wait behind the held button. */
+/* Under four: three big pictures and Oona. The day's places, the list and the other site wait behind the held button. */
+.island-view.baby:not(.opened) .door-world { display: none; }
+.island-view.baby:not(.opened) .doors { grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); }
 .island-view.baby:not(.opened) :is(.lineup, .more a) { display: none; }
 .island-view.baby .door-word .pic { width: max(32px, 30cqi); height: max(32px, 30cqi); max-width: 56px; max-height: 56px; }
 .island-view .grown-up { min-height: 48px; }
@@ -341,7 +344,7 @@
 @container (max-height: 100px) { .find-sky { display: none; } }
 
 /* Large text grows the words as far as their boat and their stone have room for. */
-@media (max-width: 420px) { .island-view .door .door-word { font-size: min(var(--t-l), 6.4vw); } .island-view .stop-name { font-size: min(var(--t-s), 5.4vw); } }
+@media (max-width: 420px) { .island-view .door .door-word { font-size: min(var(--t-l), 5.3vw); } .island-view .stop-name { font-size: min(var(--t-s), 5.4vw); } }
 
 /* The way to My Creature: the friend, or an egg in its place, in a nest of its own at one side of the ride. */
 .nest-door {
