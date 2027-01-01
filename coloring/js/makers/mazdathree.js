@@ -27,15 +27,15 @@ function wheel(g, x, big) {
   layer(g, 'wheel');
   fill(rubber, g, x, AXLE, TYRE);
   fill(coal, g, x, AXLE, TYRE * 0.72);
-  const w = g.lineWidth;
-  g.lineWidth = w * 0.6;
+  g.save();
+  g.lineWidth *= 0.6;
   line(g, p => {
     for (let i = 0; i < 10; i++) {
       const a = i / 10 * TAU, c = Math.cos(a), s = Math.sin(a);
       p.moveTo(x + c * TYRE * 0.3, AXLE + s * TYRE * 0.3); p.lineTo(x + c * TYRE * 0.6, AXLE + s * TYRE * 0.6);
     }
   });
-  g.lineWidth = w;
+  g.restore();
   fill(grey, g, x, AXLE, TYRE * 0.19);
   layer(g);
 }
