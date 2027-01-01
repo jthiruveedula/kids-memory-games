@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.22.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.21.0...v2.22.0) (2027-01-01)
+
+
+### Features
+
+* **home:** add a door to Real World Games ([60c4925](https://github.com/jthiruveedula/kids-memory-games/commit/60c4925282115fdd39a88d845055bc3f15191348))
+* **home:** add a door to Real World Games ([9e2287a](https://github.com/jthiruveedula/kids-memory-games/commit/9e2287a6878a21bb5a97995418f1d9a2164e561f))
+
 ## [2.21.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.20.2...v2.21.0) (2026-12-31)
 
 
