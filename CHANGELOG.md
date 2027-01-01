@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.23.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.22.0...v2.23.0) (2027-01-01)
+
+
+### Features
+
+* **coloring:** add a Car Makers shelf with 26 real cars to paint ([#175](https://github.com/jthiruveedula/kids-memory-games/issues/175)) ([2d5bf04](https://github.com/jthiruveedula/kids-memory-games/commit/2d5bf04a12a1e7884064874085114cc1dfd385d0))
+
 ## [2.22.0](https://github.com/jthiruveedula/kids-memory-games/compare/v2.21.0...v2.22.0) (2027-01-01)
 
 
