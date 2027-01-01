@@ -1,6 +1,6 @@
-// The one landing screen: Oona large in her sea, and three doors: Play, Colour and the garage. Play opens
+// The one landing screen: Oona large in her sea, and four doors: Play, Colour, the garage and Real World Games. Play opens
 // the memory that is next. Today's three places are named below; everything else is on '#/places'.
-// Under four, only the pictures show; the rest waits behind a held button.
+// Under four, only the pictures show; the rest, and the way to the other site, waits behind a held button.
 import { creatureName, creatureSvg, frame, stageFor } from '../creature.js';
 import { BOWL, RIM, eggSvg } from './nest.js';
 import { button, draw, h, hold, pic } from '../engine/dom.js';
@@ -12,7 +12,7 @@ import { shellWords } from '../hoard.js';
 import { svg } from '../art.js';
 import { PERCH, built } from '../island-pieces.js';
 import { rideSvg } from '../vehicle.js';
-import { colourArt, crabArt, fishArt, homeScene, rainbowArt, shoreArt, skyOf, spotArt } from '../scenes.js';
+import { colourArt, crabArt, fishArt, homeScene, rainbowArt, shoreArt, skyOf, spotArt, worldArt } from '../scenes.js';
 import { INTRO, OONA_MORE, OONA_NEXT, OONA_SAYS } from '../story.js';
 
 export const NOT_SAVING = 'This browser is not saving. Progress will be lost when you close it.';
@@ -86,7 +86,7 @@ export function island(view, scope, app, now = new Date()) {
   const oona = button(scope, { class: 'oona-says', 'aria-label': `Oona says: ${says} ${then} Hear it again.` }, () => tell(true),
     pic('speaker'), h('span', { class: 'oona-text' }, says));
 
-  // Three picture doors. Play is the wider, ringed one; every age gets all three.
+  // Four picture doors. Play is the wider, ringed one. The last leads to another site, so under four it is held back.
   if (baby) view.classList.add('baby');
   const word = (icon, name) => h('span', { class: 'door-word' }, pic(icon), !baby && h('span', {}, name));
   const go = button(scope, { class: 'door door-play', 'aria-label': `Play: ${nameOf(stops[next])}` }, () => open(next),
@@ -98,7 +98,8 @@ export function island(view, scope, app, now = new Date()) {
   };
   const colour = door('door-colour', 'coloring/', 'Colour', colourArt(sky.season), word('crayon', 'Colour'));
   const garage = door('door-garage', '#/garage', 'Garage: your own ride', rideSvg(ride), word('car', 'Garage'));
-  const doors = h('div', { class: 'doors' }, go, colour, garage);
+  const world = door('door-world', '../real-world-games/', 'Real World Games', worldArt(), word('boat', 'World'));
+  const doors = h('div', { class: 'doors' }, go, colour, garage, world);
 
   // Where we have been, where we are, what comes after.
   const lineup = h('ol', { class: 'lineup', 'aria-label': "Today's story" }, stops.map((g, i) => {

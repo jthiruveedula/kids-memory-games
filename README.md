@@ -47,7 +47,8 @@ Creature friends are a fifth group, with made-up animals:
 - **My Creature**: hatch a made-up friend, change its parts and watch it grow with your shells.
 
 The first visit asks one question, how old the child is, and one tap answers it. After that the island is the first
-screen, with three doors: Play, Colour and the garage. Today's story is three stops that lead from one to the next.
+screen, with four doors: Play, Colour, the garage and Real World Games
+(a sister site; under four it waits behind the "Hold for more" button). Today's story is three stops that lead from one to the next.
 
 - **Their own ride**: in the garage a child picks a car or a bike, its shape, colour, wheels and flag. It waits on the
   island and turns up in Drive Home, both races and some of the other car games.

@@ -1,4 +1,5 @@
 // The way in: one question about age, then play. Nobody has to solve anything to choose a player or an age.
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Scope } from '../js/engine/scope.js';
@@ -157,4 +158,16 @@ test('a grown-up is told about the hold, only where one is needed', t => {
     assert.equal(view.named('Change my age').attrs['aria-description'], hint);
     t.mock.timers.reset();
   }
+});
+
+test('home has a door to Real World Games, held back under four until More is opened', async t => {
+  for (const size of ['two', 'little', 'big']) await t.test(size, t => {
+    const view = page(t), store = new Store(disk());
+    store.create({ name: 'Pip', avatar: AVATARS[0], size });
+    island(view, new Scope(), { ...app(store), games: GAMES });
+    assert.equal(view.named('Real World Games').attrs.href, '../real-world-games/');
+    assert.equal(view.classList.contains('baby'), size === 'two');
+  });
+  const css = readFileSync(new URL('../css/island.css', import.meta.url), 'utf8');
+  assert.match(css, /\.island-view\.baby:not\(\.opened\) \.door-world \{ display: none; \}/);
 });

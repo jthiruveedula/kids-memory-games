@@ -144,11 +144,12 @@ On the first visit Oona is asleep and the page asks one thing: "How old are you?
 groups in `js/ages.js`). One tap wakes her and opens the island. Nothing is saved before that tap, and nobody has to solve
 anything to choose a player or an age. The sum for grown-ups guards only settings and deleting.
 
-The island is the landing screen from then on, with three picture doors: Play (the next stop), Colour and the garage
-(`#/garage`). Oona's eye opens further as memory pieces come back. The three stops are shown small and in order. When a stop
+The island is the landing screen from then on, with four picture doors: Play (the next stop), Colour, the garage
+(`#/garage`) and Real World Games (`../real-world-games/`, a separate site; it needs a connection). Oona's eye opens further as memory pieces come back. The three stops are shown small and in order. When a stop
 ends, the island returns, Oona says what comes next, and the next stop opens by itself after a few seconds. After the
 last stop nothing opens. The child's ride stands on a road in the scene, beside the pieces of games already played. For
-ages 2 and 3, "All the places" waits behind a "Hold for more" button, and so does changing the player.
+ages 2 and 3, "All the places" and the Real World Games door wait behind a "Hold for more" button, and so does changing
+the player.
 
 `js/views/places.js` leaves out games marked for older children when a younger child is chosen. Ages 2 and 3 get a grid
 of big pictures two across, cars first with Drive Home leading. Every age gets a tile for Real World Games, a separate site
